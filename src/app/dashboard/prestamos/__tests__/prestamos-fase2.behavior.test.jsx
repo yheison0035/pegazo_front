@@ -136,6 +136,18 @@ describe('Préstamos · fase 2', () => {
     expect(within(detail).getByRole('button', { name: 'Recibo abono 50' })).toBeInTheDocument();
   });
 
+  it('comparte el plan de pagos: tabla completa y enlace de WhatsApp con el resumen', async () => {
+    const detail = await openDetail('PR-000001');
+    await click(within(detail).getByRole('button', { name: 'Compartir plan de pagos' }));
+    const modal = (await screen.findByText('Plan de pagos', { selector: 'h3' })).closest('.fixed');
+    expect(within(modal).getAllByText(money(110000)).length).toBeGreaterThan(0);
+    const wa = within(modal).getByRole('link', { name: 'Enviar resumen por WhatsApp' });
+    const href = decodeURIComponent(wa.getAttribute('href'));
+    expect(href).toMatch(/wa\.me\/3001112233/);
+    expect(href).toMatch(/Préstamo PR-000001/);
+    expect(href).toMatch(/Cuota 2:/);
+  });
+
   it('el COBRADOR no ve abono a capital, liquidar ni refinanciar', async () => {
     resetBehavior({ type: 'FINANCIERA', role: 'COBRADOR' });
     a = api();

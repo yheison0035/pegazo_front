@@ -23,6 +23,7 @@ import WhatsappLink from '@/components/dashboard/tables/segments/contentData/wha
 import AmortizationTable from './AmortizationTable';
 import LoanPaymentModal from './LoanPaymentModal';
 import LoanReceiptModal from './LoanReceiptModal';
+import LoanScheduleModal from './LoanScheduleModal';
 import { ExtraCapitalModal, SettleModal, RefinanceModal } from './LoanActionsModals';
 
 const OWNER = ['SUPER_ADMIN', 'ADMIN'];
@@ -50,6 +51,7 @@ export default function LoanDetailModal({ loanId, initial = null, onClose, onCha
   const [payOpen, setPayOpen] = useState(false);
   const [action, setAction] = useState(null); // 'capital' | 'settle' | 'refinance'
   const [receipt, setReceipt] = useState(null); // { payment, loan }
+  const [schedule, setSchedule] = useState(false);
   const [reminding, setReminding] = useState(false);
   const [confirm, setConfirm] = useState(null); // { kind, paymentId?, title, message }
   const [reason, setReason] = useState('');
@@ -213,7 +215,14 @@ export default function LoanDetailModal({ loanId, initial = null, onClose, onCha
               </div>
 
               {/* Cuotas */}
-              <h4 className="mb-2 mt-5 text-sm font-semibold text-gray-800">Plan de pagos</h4>
+              <div className="mb-2 mt-5 flex items-center justify-between">
+                <h4 className="text-sm font-semibold text-gray-800">Plan de pagos</h4>
+                {loan.installments?.length ? (
+                  <button type="button" onClick={() => setSchedule(true)} className="text-xs font-semibold text-orange-600 hover:underline">
+                    Compartir plan de pagos
+                  </button>
+                ) : null}
+              </div>
               {loan.installments?.length ? (
                 <AmortizationTable installments={loan.installments} withStatus compact />
               ) : (
@@ -315,6 +324,7 @@ export default function LoanDetailModal({ loanId, initial = null, onClose, onCha
         />
       )}
       {receipt && <LoanReceiptModal payment={receipt.payment} loan={receipt.loan} onClose={() => setReceipt(null)} />}
+      {schedule && loan && <LoanScheduleModal loan={loan} onClose={() => setSchedule(false)} />}
 
       <ConfirmModal
         open={!!confirm}
