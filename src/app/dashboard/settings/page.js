@@ -1230,10 +1230,12 @@ function CreditRemindersCard({ initial }) {
           </h2>
           <p className="text-sm text-gray-500">
             Si lo activas, a tus clientes con <b>ventas a crédito (fiado)</b> les
-            llega un <b>correo recordándoles la cuota</b> por vencer y, si se
-            atrasan, otro avisando que está <b>vencida</b>. El recordatorio sale
-            con el nombre y el color de tu negocio. Solo se envía a clientes que
-            tengan correo registrado.
+            llega, al momento de hacer la venta, un <b>correo con el detalle de
+            su crédito</b> (lo que lleva, total, recargo, cuota inicial, plan de
+            cuotas y saldo). Después les llega un <b>recordatorio de la cuota</b>
+            por vencer y, si se atrasan, otro avisando que está <b>vencida</b>.
+            Todo sale con el nombre y el color de tu negocio. Solo se envía a
+            clientes que tengan correo registrado.
           </p>
         </div>
       </div>
