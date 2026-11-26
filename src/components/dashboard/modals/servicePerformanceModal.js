@@ -15,6 +15,15 @@ import useDeliveredSales from '@/lib/api/hooks/useDeliveredSales';
 import { formatCOP } from '@/lib/api/utils/utils';
 import useTerms from '@/hooks/useTerms';
 
+const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+// 'YYYY-MM-DD' (zona Colombia, ya calculada en el backend) -> "mié 24/11".
+function formatDayKey(key) {
+  const [y, m, d] = String(key).split('-').map(Number);
+  if (!y || !m || !d) return key;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return `${DOW[dt.getUTCDay()]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+}
+
 const PAYMENT_LABELS = {
   EFECTIVO: 'Efectivo',
   BANCOLOMBIA: 'Bancolombia',
@@ -37,6 +46,8 @@ export default function ServicePerformanceModal({ onClose }) {
   const [previousRate, setPreviousRate] = useState(0.4);
   const [changeDate, setChangeDate] = useState('');
   const [loading, setLoading] = useState(false);
+  // Qué usuarios tienen abierto su "detalle por día".
+  const [openDaily, setOpenDaily] = useState({});
 
   const { getLocals } = useLocals();
   const { getServicePerformanceReport } = useDeliveredSales();
@@ -231,16 +242,10 @@ export default function ServicePerformanceModal({ onClose }) {
                         </th>
                         <th className="text-right px-4 py-3 border-b">Total</th>
                         <th className="text-right px-4 py-3 border-b text-green-700">
-                          Cortes
-                          <span className="block text-[10px] font-normal normal-case text-gray-400">
-                            se paga el sábado
-                          </span>
+                          Comisión cortes
                         </th>
                         <th className="text-right px-4 py-3 border-b text-blue-700">
-                          Productos
-                          <span className="block text-[10px] font-normal normal-case text-gray-400">
-                            se paga del 3 al 2
-                          </span>
+                          Comisión productos
                         </th>
                       </tr>
                     </thead>
@@ -251,6 +256,10 @@ export default function ServicePerformanceModal({ onClose }) {
                           data.totals.netCommission ??
                           data.totals.servicesCommission ??
                           0;
+                        const dayEntries = Object.entries(
+                          data.daily || {},
+                        ).sort(([a], [b]) => a.localeCompare(b));
+                        const dailyOpen = !!openDaily[user];
                         return (
                           <React.Fragment key={user}>
                             <tr className="bg-gray-50 border-t">
@@ -358,13 +367,13 @@ export default function ServicePerformanceModal({ onClose }) {
                                 </tr>
                               ))}
 
-                            {/* A pagar el sábado: cortes − cargos */}
+                            {/* A pagar por cortes: comisión de cortes − cargos */}
                             <tr className="bg-orange-50 font-bold">
                               <td></td>
                               <td colSpan="3" className="px-4 py-3 text-gray-800">
-                                A pagar el sábado
+                                A pagar — cortes
                                 <span className="ml-1 text-xs font-normal text-gray-500">
-                                  (cortes − cargos)
+                                  (comisión cortes − cargos)
                                 </span>
                               </td>
                               <td className="text-right text-orange-700">
@@ -373,14 +382,11 @@ export default function ServicePerformanceModal({ onClose }) {
                               <td className="text-right text-gray-300">—</td>
                             </tr>
 
-                            {/* A pagar mensual: productos (del 3 al 2) */}
+                            {/* A pagar por productos: comisión de productos */}
                             <tr className="bg-blue-50 font-bold">
                               <td></td>
                               <td colSpan="4" className="px-4 py-3 text-gray-800">
-                                A pagar mensual — productos
-                                <span className="ml-1 text-xs font-normal text-gray-500">
-                                  (del 3 al 2)
-                                </span>
+                                A pagar — productos
                               </td>
                               <td className="text-right text-blue-700">
                                 {data.totals.productsCommission > 0
@@ -388,6 +394,89 @@ export default function ServicePerformanceModal({ onClose }) {
                                   : '—'}
                               </td>
                             </tr>
+
+                            {/* Ver detalle por día de esta persona */}
+                            {dayEntries.length > 0 && (
+                              <tr className="border-t border-gray-200">
+                                <td></td>
+                                <td colSpan="5" className="px-4 py-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setOpenDaily((o) => ({
+                                        ...o,
+                                        [user]: !o[user],
+                                      }))
+                                    }
+                                    className="inline-flex items-center gap-1 text-xs font-semibold text-gray-600 hover:text-gray-900"
+                                  >
+                                    <span className="text-[10px]">
+                                      {dailyOpen ? '▾' : '▸'}
+                                    </span>
+                                    Ver detalle por día ({dayEntries.length})
+                                  </button>
+                                </td>
+                              </tr>
+                            )}
+                            {dailyOpen && dayEntries.length > 0 && (
+                              <tr>
+                                <td></td>
+                                <td colSpan="5" className="px-4 pb-3">
+                                  <div className="overflow-x-auto rounded-xl border border-gray-200">
+                                    <table className="w-full text-xs">
+                                      <thead className="bg-gray-50 text-gray-500 uppercase">
+                                        <tr>
+                                          <th className="text-left px-3 py-2">
+                                            Día
+                                          </th>
+                                          <th className="text-left px-3 py-2">
+                                            Detalle
+                                          </th>
+                                          <th className="text-right px-3 py-2">
+                                            Total
+                                          </th>
+                                          <th className="text-right px-3 py-2 text-green-700">
+                                            Comisión cortes
+                                          </th>
+                                          <th className="text-right px-3 py-2 text-blue-700">
+                                            Comisión productos
+                                          </th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {dayEntries.map(([day, dd]) => (
+                                          <tr
+                                            key={day}
+                                            className="border-t border-gray-100"
+                                          >
+                                            <td className="px-3 py-1.5 font-medium text-gray-700 whitespace-nowrap">
+                                              {formatDayKey(day)}
+                                            </td>
+                                            <td className="px-3 py-1.5 text-gray-500">
+                                              {dd.servicesCount || 0} cortes ·{' '}
+                                              {dd.productsCount || 0} productos
+                                            </td>
+                                            <td className="px-3 py-1.5 text-right font-semibold">
+                                              {formatCOP(dd.total)}
+                                            </td>
+                                            <td className="px-3 py-1.5 text-right text-green-600">
+                                              {dd.servicesCommission > 0
+                                                ? formatCOP(dd.servicesCommission)
+                                                : '—'}
+                                            </td>
+                                            <td className="px-3 py-1.5 text-right text-blue-600">
+                                              {dd.productsCommission > 0
+                                                ? formatCOP(dd.productsCommission)
+                                                : '—'}
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
                           </React.Fragment>
                         );
                       })}
