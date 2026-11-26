@@ -14,6 +14,7 @@ import useLocals from '@/lib/api/hooks/useLocals';
 import useDeliveredSales from '@/lib/api/hooks/useDeliveredSales';
 import { formatCOP } from '@/lib/api/utils/utils';
 import useTerms from '@/hooks/useTerms';
+import ServiceDayDetailModal from './serviceDayDetailModal';
 
 const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // Todos los días (YYYY-MM-DD) entre start y end, inclusive. Así el detalle
@@ -75,8 +76,12 @@ export default function ServicePerformanceModal({ onClose }) {
   const [endDate, setEndDate] = useState('');
 
   const [result, setResult] = useState(null);
-  // Rango con el que se generó el reporte (para mostrar TODOS sus días).
+  // Rango y sede con los que se generó el reporte (para mostrar TODOS sus días
+  // y poder abrir el detalle de un día).
   const [appliedRange, setAppliedRange] = useState({ start: '', end: '' });
+  const [appliedLocalId, setAppliedLocalId] = useState('');
+  // Día abierto en el modal de detalle: { day, userId, userName }.
+  const [dayDetail, setDayDetail] = useState(null);
   const [globalTotal, setGlobalTotal] = useState(0);
   const [paymentBreakdown, setPaymentBreakdown] = useState({});
   const [commissionRate, setCommissionRate] = useState(0.45);
@@ -119,6 +124,7 @@ export default function ServicePerformanceModal({ onClose }) {
 
       setResult(res.data || {});
       setAppliedRange({ start: startDate, end: endDate });
+      setAppliedLocalId(localId);
       setGlobalTotal(res.globalTotal || 0);
       setPaymentBreakdown(res.paymentBreakdown || {});
       setCommissionRate(res.commissionRate ?? 0.45);
@@ -467,10 +473,38 @@ export default function ServicePerformanceModal({ onClose }) {
                                     <div className="divide-y divide-gray-100">
                                       {dailyRows.map(([day, dd]) => {
                                         const zero = !dd || !(dd.total > 0);
+                                        const openable = !zero;
+                                        const openDay = () =>
+                                          setDayDetail({
+                                            day,
+                                            userId: data.userId ?? null,
+                                            userName: user,
+                                          });
                                         return (
                                           <div
                                             key={day}
-                                            className={`flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between ${zero ? 'bg-gray-50/60' : ''}`}
+                                            role={openable ? 'button' : undefined}
+                                            tabIndex={openable ? 0 : undefined}
+                                            onClick={openable ? openDay : undefined}
+                                            onKeyDown={
+                                              openable
+                                                ? (e) => {
+                                                    if (
+                                                      e.key === 'Enter' ||
+                                                      e.key === ' '
+                                                    ) {
+                                                      e.preventDefault();
+                                                      openDay();
+                                                    }
+                                                  }
+                                                : undefined
+                                            }
+                                            title={
+                                              openable
+                                                ? 'Ver el detalle del día'
+                                                : undefined
+                                            }
+                                            className={`flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between ${zero ? 'bg-gray-50/60' : 'cursor-pointer transition hover:bg-orange-50'}`}
                                           >
                                             <div className="flex min-w-0 items-center gap-2">
                                               <span
@@ -485,6 +519,11 @@ export default function ServicePerformanceModal({ onClose }) {
                                                   ? 'Sin ventas'
                                                   : `${dd.servicesCount || 0} cortes · ${dd.productsCount || 0} productos`}
                                               </span>
+                                              {!zero && (
+                                                <span className="hidden text-xs font-semibold text-orange-500 sm:inline">
+                                                  Ver detalle ›
+                                                </span>
+                                              )}
                                             </div>
                                             <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-6">
                                               <DayMetric
@@ -548,6 +587,16 @@ export default function ServicePerformanceModal({ onClose }) {
           )}
         </div>
       </div>
+
+      {dayDetail && (
+        <ServiceDayDetailModal
+          day={dayDetail.day}
+          userId={dayDetail.userId}
+          userName={dayDetail.userName}
+          localId={appliedLocalId}
+          onClose={() => setDayDetail(null)}
+        />
+      )}
     </div>
   );
 }

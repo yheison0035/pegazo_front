@@ -51,6 +51,19 @@ export async function getServicePerformanceReport(dto) {
   });
 }
 
+// Detalle de UN día de UNA persona: todas sus ventas de ese día (hora, cliente,
+// servicios/productos). Alimenta el modal del reporte "Ventas y servicios".
+export async function getServicePerformanceDay(dto) {
+  return apiFetch('/sales/reports/service-performance/day', {
+    method: 'POST',
+    body: JSON.stringify({
+      date: dto.date,
+      localId: Number(dto.localId),
+      userId: dto.userId ?? null,
+    }),
+  });
+}
+
 export async function getDeliveredSales(params = {}) {
   const { page = 1, limit = 10, ...filters } = params;
 

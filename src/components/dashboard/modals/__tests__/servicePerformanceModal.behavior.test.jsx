@@ -10,6 +10,24 @@ vi.mock('@/context/toastContext', async () => (await import('@/test/behaviorHarn
 vi.mock('next/navigation', async () => (await import('@/test/behaviorHarness')).mocks.navigation());
 vi.mock('next/link', async () => (await import('@/test/behaviorHarness')).mocks.link());
 
+
+const DAY_DETAIL = {
+  success: true,
+  data: {
+    date: '2026-11-24', localId: 99, userId: 50, userName: 'CARLOS BARBERO',
+    totals: { count: 2, total: 55000, servicesTotal: 40000, productsTotal: 15000, servicesCommission: 18000, productsCommission: 1500 },
+    sales: [
+      { id: 1, code: 'V-001', time: '2026-11-24T14:30:00.000Z', paymentMethod: 'EFECTIVO', paymentStatus: 'PAGADA', noCommission: false, total: 25000,
+        customer: { id: 7, name: 'ANA PÉREZ', document: '123', phone: '3001234567' },
+        services: [{ name: 'Corte', price: 25000, quantity: 1, subtotal: 25000, commission: 11250 }], products: [] },
+      { id: 2, code: 'V-002', time: '2026-11-24T16:15:00.000Z', paymentMethod: 'TRANSFERENCIA', paymentStatus: 'PAGADA', noCommission: false, total: 30000,
+        customer: null,
+        services: [{ name: 'Corte + barba', price: 15000, quantity: 1, subtotal: 15000, commission: 6750 }],
+        products: [{ name: 'Cera', price: 15000, quantity: 1, subtotal: 15000, commission: 1500, earnsCommission: true }] },
+    ],
+  },
+};
+
 const REPORT = {
   success: true,
   globalTotal: 75000,
@@ -34,6 +52,7 @@ function api() {
   return installApi([
     on('GET', /^\/locals$/, list([{ id: 99, name: 'Sede Centro' }])),
     on('POST', /^\/sales\/reports\/service-performance$/, REPORT),
+    on('POST', /^\/sales\/reports\/service-performance\/day$/, DAY_DETAIL),
   ]);
 }
 
@@ -87,5 +106,48 @@ describe('Reporte Ventas y servicios (por persona y por día)', () => {
     // Total del periodo (suma de los días) visible al pie.
     expect(screen.getByText('Total del periodo')).toBeInTheDocument();
     expect(screen.getAllByText(money(75000)).length).toBeGreaterThan(0);
+  });
+
+  it('al presionar un día con ventas abre el modal con hora, cliente y detalle', async () => {
+    await renderPage(<ServicePerformanceModal onClose={() => {}} />);
+    await waitForCall(apiMock, 'GET', /^\/locals$/);
+    const dates = document.querySelectorAll('input[type="date"]');
+    fireEvent.change(dates[0], { target: { value: '2026-11-24' } });
+    fireEvent.change(dates[1], { target: { value: '2026-11-26' } });
+    fireEvent.change(document.querySelector('select'), { target: { value: '99' } });
+    await settle();
+    await click(button('Generar reporte'));
+    await waitForCall(apiMock, 'POST', /^\/sales\/reports\/service-performance$/);
+    await click(screen.getByRole('button', { name: /Ver detalle por día/ }));
+
+    // El día 24 (con ventas) es clicable; el 26 (sin ventas) no.
+    await click(screen.getByText('mar 24/11'));
+    const call = await waitForCall(apiMock, 'POST', /^\/sales\/reports\/service-performance\/day$/);
+    expect(call.body).toEqual({ date: '2026-11-24', localId: 99, userId: 50 });
+
+    // El modal del día muestra hora, cliente, servicio y venta.
+    const modal = (await screen.findByText('Detalle del día')).closest('.fixed');
+    expect(within(modal).getByText('V-001')).toBeInTheDocument();
+    expect(within(modal).getByText(/ANA PÉREZ/)).toBeInTheDocument();
+    expect(within(modal).getByText('Corte')).toBeInTheDocument();
+    expect(within(modal).getByText('Cera')).toBeInTheDocument();
+    expect(within(modal).getByText('Consumidor final')).toBeInTheDocument(); // venta sin cliente
+    expect(within(modal).getAllByText(money(25000)).length).toBeGreaterThan(0);
+  });
+
+  it('un día sin ventas no es clicable (no abre modal)', async () => {
+    await renderPage(<ServicePerformanceModal onClose={() => {}} />);
+    await waitForCall(apiMock, 'GET', /^\/locals$/);
+    const dates = document.querySelectorAll('input[type="date"]');
+    fireEvent.change(dates[0], { target: { value: '2026-11-24' } });
+    fireEvent.change(dates[1], { target: { value: '2026-11-26' } });
+    fireEvent.change(document.querySelector('select'), { target: { value: '99' } });
+    await settle();
+    await click(button('Generar reporte'));
+    await waitForCall(apiMock, 'POST', /^\/sales\/reports\/service-performance$/);
+    await click(screen.getByRole('button', { name: /Ver detalle por día/ }));
+    await click(screen.getByText('jue 26/11'));
+    await settle();
+    expect(apiMock.count('POST', /^\/sales\/reports\/service-performance\/day$/)).toBe(0);
   });
 });
