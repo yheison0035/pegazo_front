@@ -410,7 +410,11 @@ export default function PosSale({
           : Math.max(1, Math.round(val));
         // No dejar pasar de las existencias (servicios/elaborados: ilimitado).
         val = Math.min(val, maxQty(i));
-        return { ...i, quantity: val };
+        const pctDisc =
+          i.discountMode === 'percent' && i.discountPct !== '' && i.discountPct != null
+            ? { discount: Math.round(i.price * val * (Number(i.discountPct) / 100)) }
+            : {};
+        return { ...i, quantity: val, ...pctDisc };
       })
     );
 
@@ -434,16 +438,62 @@ export default function PosSale({
           clean !== '' && Number.isFinite(num) && num > max
             ? String(max)
             : clean;
-        return { ...i, quantity: capped };
+        const q = Number(capped) || 0;
+        const pctDisc =
+          i.discountMode === 'percent' && i.discountPct !== '' && i.discountPct != null
+            ? { discount: Math.round(i.price * q * (Number(i.discountPct) / 100)) }
+            : {};
+        return { ...i, quantity: capped, ...pctDisc };
       })
     );
   };
 
   // Paso de los botones + / − según el tipo (0,5 kg vs 1 unidad).
   const qtyStep = (i) => (isByWeight(i) ? 0.5 : 1);
-  const setDiscount = (key, d) =>
+  // Descuento por ítem. SIEMPRE se guarda como MONTO (i.discount, lo que va al
+  // backend). El modo '%' es solo de la interfaz: convierte a monto al instante.
+  const setDiscountAmount = (key, amount) =>
     setCart((prev) =>
-      prev.map((i) => (i.key === key ? { ...i, discount: Math.max(0, d) } : i))
+      prev.map((i) =>
+        i.key === key
+          ? {
+              ...i,
+              discount: Math.max(0, amount),
+              discountMode: 'amount',
+              discountPct: null,
+              loyaltyApplied: false,
+            }
+          : i
+      )
+    );
+  // Cambia entre monto ($) y porcentaje (%). Al pasar a %, deriva el % desde el
+  // monto ya puesto para no perderlo.
+  const setDiscountMode = (key, mode) =>
+    setCart((prev) =>
+      prev.map((i) => {
+        if (i.key !== key) return i;
+        const line = i.price * i.quantity;
+        if (mode === 'percent') {
+          const pct =
+            line > 0
+              ? Math.min(100, Math.round((Math.min(i.discount || 0, line) / line) * 100))
+              : 0;
+          return { ...i, discountMode: 'percent', discountPct: pct || '', loyaltyApplied: false };
+        }
+        return { ...i, discountMode: 'amount', discountPct: null };
+      })
+    );
+  // Escribe el porcentaje (0–100) y recalcula el monto del descuento.
+  const setDiscountPct = (key, rawPct) =>
+    setCart((prev) =>
+      prev.map((i) => {
+        if (i.key !== key) return i;
+        const clean = String(rawPct).replace(/[^\d]/g, '');
+        const pct = clean === '' ? '' : Math.min(100, Number(clean));
+        const line = i.price * i.quantity;
+        const discount = pct === '' ? 0 : Math.round(line * (Number(pct) / 100));
+        return { ...i, discountMode: 'percent', discountPct: pct, discount, loyaltyApplied: false };
+      })
     );
   // Precio por línea (solo plan separe: precio congelado editable).
   const setLinePrice = (key, p) =>
@@ -478,7 +528,13 @@ export default function PosSale({
           const want = Math.round(i.price * i.quantity * (pct / 100));
           if (!i.loyaltyApplied || i.discount !== want) {
             changed = true;
-            return { ...i, discount: want, loyaltyApplied: true };
+            return {
+              ...i,
+              discount: want,
+              loyaltyApplied: true,
+              discountMode: 'amount',
+              discountPct: null,
+            };
           }
           return i;
         }
@@ -1243,21 +1299,61 @@ export default function PosSale({
                             {formatCOP(line)}
                           </span>
                         </div>
-                        <div className="mt-1.5 flex items-center gap-2">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
                           <span className="text-[11px] text-gray-400">
-                            Descuento $
+                            Descuento
                           </span>
-                          <input
-                            value={i.discount ? formatCOP(i.discount) : ''}
-                            onChange={(e) =>
-                              setDiscount(
-                                i.key,
-                                Number(e.target.value.replace(/[^\d]/g, '')) || 0
-                              )
-                            }
-                            placeholder="0"
-                            className="w-24 rounded border border-gray-200 px-2 py-0.5 text-xs focus:outline-none"
-                          />
+                          <div className="inline-flex overflow-hidden rounded border border-gray-200 text-[11px] font-semibold">
+                            <button
+                              type="button"
+                              onClick={() => setDiscountMode(i.key, 'amount')}
+                              className={`px-2 py-0.5 ${(i.discountMode || 'amount') === 'amount' ? 'bg-gray-800 text-white' : 'bg-white text-gray-500'}`}
+                            >
+                              $
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDiscountMode(i.key, 'percent')}
+                              className={`px-2 py-0.5 ${i.discountMode === 'percent' ? 'bg-gray-800 text-white' : 'bg-white text-gray-500'}`}
+                            >
+                              %
+                            </button>
+                          </div>
+                          {i.discountMode === 'percent' ? (
+                            <div className="flex items-center gap-1">
+                              <input
+                                inputMode="numeric"
+                                aria-label="Descuento en porcentaje"
+                                value={i.discountPct ?? ''}
+                                onChange={(e) => setDiscountPct(i.key, e.target.value)}
+                                placeholder="0"
+                                className="w-14 rounded border border-gray-200 px-2 py-0.5 text-xs focus:outline-none"
+                              />
+                              <span className="text-[11px] text-gray-400">%</span>
+                            </div>
+                          ) : (
+                            <input
+                              inputMode="numeric"
+                              aria-label="Descuento en pesos"
+                              value={i.discount ? formatCOP(i.discount) : ''}
+                              onChange={(e) =>
+                                setDiscountAmount(
+                                  i.key,
+                                  Number(e.target.value.replace(/[^\d]/g, '')) || 0
+                                )
+                              }
+                              placeholder="0"
+                              className="w-24 rounded border border-gray-200 px-2 py-0.5 text-xs focus:outline-none"
+                            />
+                          )}
+                          {Math.min(i.discount || 0, line) > 0 && (
+                            <span className="text-[11px] font-semibold text-emerald-600">
+                              − {formatCOP(Math.min(i.discount, line))}
+                              {i.discountMode === 'percent' && i.discountPct
+                                ? ` (${i.discountPct}%)`
+                                : ''}
+                            </span>
+                          )}
                         </div>
                       </div>
                     );

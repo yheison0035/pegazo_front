@@ -154,6 +154,61 @@ describe('Ventas (POS) · armar la factura', () => {
   });
 });
 
+describe('Ventas (POS) · descuento por ítem ($ o %)', () => {
+  let api;
+  beforeEach(() => {
+    resetBehavior();
+    api = salesApi();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('por defecto el descuento es en pesos y va como monto en la venta', async () => {
+    await openPos(api);
+    await addItem(api, 'cami', 'CAMISETA BÁSICA');
+    const row = cartRow('CAMISETA BÁSICA');
+    await typeInto(within(row).getByLabelText('Descuento en pesos'), '3000');
+    await click(submitButton());
+    const call = await waitForCall(api, 'POST', /^\/sales$/);
+    expect(call.body.items).toEqual([{ inventoryVariantId: 5, quantity: 1, discount: 3000 }]);
+  });
+
+  it('en modo %, convierte el porcentaje a monto (10% de 25.000 = 2.500) y lo muestra', async () => {
+    await openPos(api);
+    await addItem(api, 'cami', 'CAMISETA BÁSICA');
+    const row = cartRow('CAMISETA BÁSICA');
+    await click(within(row).getByRole('button', { name: '%' }));
+    await typeInto(within(row).getByLabelText('Descuento en porcentaje'), '10');
+    // El vendedor ve el monto final y el %.
+    expect(within(row).getByText(/\(10%\)/)).toBeInTheDocument();
+    await click(submitButton());
+    const call = await waitForCall(api, 'POST', /^\/sales$/);
+    expect(call.body.items).toEqual([{ inventoryVariantId: 5, quantity: 1, discount: 2500 }]);
+  });
+
+  it('al cambiar de % a $ y viceversa conserva el descuento (deriva el %)', async () => {
+    await openPos(api);
+    await addItem(api, 'cami', 'CAMISETA BÁSICA');
+    const row = cartRow('CAMISETA BÁSICA');
+    // Pongo 2.500 en pesos (que es el 10% de 25.000)…
+    await typeInto(within(row).getByLabelText('Descuento en pesos'), '2500');
+    // …y al pasar a %, el campo muestra 10.
+    await click(within(row).getByRole('button', { name: '%' }));
+    expect(within(row).getByLabelText('Descuento en porcentaje').value).toBe('10');
+  });
+
+  it('el % nunca pasa de 100 (se topa)', async () => {
+    await openPos(api);
+    await addItem(api, 'cami', 'CAMISETA BÁSICA');
+    const row = cartRow('CAMISETA BÁSICA');
+    await click(within(row).getByRole('button', { name: '%' }));
+    await typeInto(within(row).getByLabelText('Descuento en porcentaje'), '150');
+    expect(within(row).getByLabelText('Descuento en porcentaje').value).toBe('100');
+    await click(submitButton());
+    const call = await waitForCall(api, 'POST', /^\/sales$/);
+    expect(call.body.items[0].discount).toBe(25000); // 100% de 25.000
+  });
+});
+
 describe('Ventas (POS) · cobrar', () => {
   let api;
   beforeEach(() => {
