@@ -147,12 +147,16 @@ export default function PosSale({
   // Plan de crédito por cuotas (solo cuando el pago es a crédito). Si el número
   // de cuotas queda vacío, la venta se comporta como fiado simple (un solo
   // vencimiento, el campo de fecha de arriba).
-  const [creditCount, setCreditCount] = useState('');
-  const [creditFrequency, setCreditFrequency] = useState('MENSUAL');
-  const [creditInterest, setCreditInterest] = useState('');
-  const [creditDown, setCreditDown] = useState('');
-  const [creditDownMethod, setCreditDownMethod] = useState('EFECTIVO');
-  const [creditStart, setCreditStart] = useState('');
+  const [creditCount, setCreditCount] = useState(initial?.creditCount ?? '');
+  const [creditFrequency, setCreditFrequency] = useState(
+    initial?.creditFrequency || 'MENSUAL'
+  );
+  const [creditInterest, setCreditInterest] = useState(initial?.creditInterest ?? '');
+  const [creditDown, setCreditDown] = useState(initial?.creditDown ?? '');
+  const [creditDownMethod, setCreditDownMethod] = useState(
+    initial?.creditDownMethod || 'EFECTIVO'
+  );
+  const [creditStart, setCreditStart] = useState(initial?.creditStart || '');
   // Efectivo recibido (para calcular el vuelto). Solo ayuda al cajero.
   const [cashReceived, setCashReceived] = useState('');
   // Tipo de venta: 'contado' (normal) o 'layaway' (plan separe / apartado). En

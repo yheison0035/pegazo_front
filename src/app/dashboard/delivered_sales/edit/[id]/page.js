@@ -15,6 +15,23 @@ function toDatetimeLocal(iso) {
   return local.toISOString().slice(0, 16);
 }
 
+// ISO -> fecha YYYY-MM-DD (para los inputs type="date" del crédito). Las fechas
+// de crédito se guardan a medianoche UTC, así que se leen en UTC sin desfase.
+function toDateOnly(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toISOString().slice(0, 10);
+  } catch {
+    return '';
+  }
+}
+// Número de un Decimal (string|number) para los inputs, sin ".00" sobrante.
+function numOrEmpty(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  return Number.isFinite(n) ? String(n) : '';
+}
+
 export default function EditDeliveredSales() {
   const { id } = useParams();
   const { getDeliveredSaleById, updateDeliveredSale } = useDeliveredSales();
@@ -62,6 +79,20 @@ export default function EditDeliveredSales() {
         cart,
         customer,
         paymentMethod: data.paymentMethod,
+        // Plan separe vs. venta normal (contado/crédito lo marca el método).
+        saleType: data.paymentStatus === 'PLAN_SEPARE' ? 'layaway' : 'contado',
+        // Vencimiento del fiado (fiado simple, sin cuotas).
+        dueDate: toDateOnly(data.dueDate),
+        // Plan de crédito por cuotas, para que al editar cargue completo.
+        creditCount:
+          data.creditInstallmentsCount != null
+            ? String(data.creditInstallmentsCount)
+            : '',
+        creditFrequency: data.creditFrequency || 'MENSUAL',
+        creditInterest: numOrEmpty(data.creditInterestPercent),
+        creditDown:
+          data.creditDownPayment != null ? Number(data.creditDownPayment) : '',
+        creditStart: toDateOnly(data.creditStartDate),
         notes: data.notes || '',
         saleDate: toDatetimeLocal(data.saleDate),
         sellerId: data.userId,
