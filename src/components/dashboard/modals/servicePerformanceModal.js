@@ -16,12 +16,47 @@ import { formatCOP } from '@/lib/api/utils/utils';
 import useTerms from '@/hooks/useTerms';
 
 const DOW = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+// Todos los días (YYYY-MM-DD) entre start y end, inclusive. Así el detalle
+// muestra también los días sin ventas (en cero), para que no haya confusión.
+function daysInRange(start, end) {
+  if (!start || !end) return [];
+  const [ys, ms, ds] = String(start).split('-').map(Number);
+  const [ye, me, de] = String(end).split('-').map(Number);
+  let cur = Date.UTC(ys, ms - 1, ds);
+  const last = Date.UTC(ye, me - 1, de);
+  const out = [];
+  let guard = 0;
+  while (cur <= last && guard++ < 400) {
+    const d = new Date(cur);
+    out.push(
+      `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`,
+    );
+    cur += 86400000;
+  }
+  return out;
+}
+
 // 'YYYY-MM-DD' (zona Colombia, ya calculada en el backend) -> "mié 24/11".
 function formatDayKey(key) {
   const [y, m, d] = String(key).split('-').map(Number);
   if (!y || !m || !d) return key;
   const dt = new Date(Date.UTC(y, m - 1, d));
   return `${DOW[dt.getUTCDay()]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+}
+
+// Métrica (Total / Cortes / Productos) del detalle por día. Responsive: la
+// etiqueta arriba y el valor abajo, alineado a la derecha.
+function DayMetric({ label, value, tone = 'text-gray-800', dash = false }) {
+  return (
+    <div className="text-right">
+      <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400">
+        {label}
+      </p>
+      <p className={`text-sm font-semibold tabular-nums ${tone}`}>
+        {dash && !(value > 0) ? '—' : formatCOP(value || 0)}
+      </p>
+    </div>
+  );
 }
 
 const PAYMENT_LABELS = {
@@ -40,6 +75,8 @@ export default function ServicePerformanceModal({ onClose }) {
   const [endDate, setEndDate] = useState('');
 
   const [result, setResult] = useState(null);
+  // Rango con el que se generó el reporte (para mostrar TODOS sus días).
+  const [appliedRange, setAppliedRange] = useState({ start: '', end: '' });
   const [globalTotal, setGlobalTotal] = useState(0);
   const [paymentBreakdown, setPaymentBreakdown] = useState({});
   const [commissionRate, setCommissionRate] = useState(0.45);
@@ -81,6 +118,7 @@ export default function ServicePerformanceModal({ onClose }) {
       });
 
       setResult(res.data || {});
+      setAppliedRange({ start: startDate, end: endDate });
       setGlobalTotal(res.globalTotal || 0);
       setPaymentBreakdown(res.paymentBreakdown || {});
       setCommissionRate(res.commissionRate ?? 0.45);
@@ -256,9 +294,10 @@ export default function ServicePerformanceModal({ onClose }) {
                           data.totals.netCommission ??
                           data.totals.servicesCommission ??
                           0;
-                        const dayEntries = Object.entries(
-                          data.daily || {},
-                        ).sort(([a], [b]) => a.localeCompare(b));
+                        const dailyRows = daysInRange(
+                          appliedRange.start,
+                          appliedRange.end,
+                        ).map((day) => [day, data.daily?.[day] || null]);
                         const dailyOpen = !!openDaily[user];
                         return (
                           <React.Fragment key={user}>
@@ -395,11 +434,11 @@ export default function ServicePerformanceModal({ onClose }) {
                               </td>
                             </tr>
 
-                            {/* Ver detalle por día de esta persona */}
-                            {dayEntries.length > 0 && (
+                            {/* Ver detalle por día de esta persona (todos los días del rango) */}
+                            {dailyRows.length > 0 && (
                               <tr className="border-t border-gray-200">
                                 <td></td>
-                                <td colSpan="5" className="px-4 py-2">
+                                <td colSpan="5" className="px-3 py-2 sm:px-4">
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -408,71 +447,92 @@ export default function ServicePerformanceModal({ onClose }) {
                                         [user]: !o[user],
                                       }))
                                     }
-                                    className="inline-flex items-center gap-1 text-xs font-semibold text-gray-600 hover:text-gray-900"
+                                    className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 shadow-sm transition hover:border-gray-300 hover:text-gray-900"
                                   >
-                                    <span className="text-[10px]">
+                                    <span className="text-[10px] leading-none">
                                       {dailyOpen ? '▾' : '▸'}
                                     </span>
-                                    Ver detalle por día ({dayEntries.length})
+                                    {dailyOpen
+                                      ? 'Ocultar detalle por día'
+                                      : 'Ver detalle por día'}
                                   </button>
                                 </td>
                               </tr>
                             )}
-                            {dailyOpen && dayEntries.length > 0 && (
+                            {dailyOpen && dailyRows.length > 0 && (
                               <tr>
                                 <td></td>
-                                <td colSpan="5" className="px-4 pb-3">
-                                  <div className="overflow-x-auto rounded-xl border border-gray-200">
-                                    <table className="w-full text-xs">
-                                      <thead className="bg-gray-50 text-gray-500 uppercase">
-                                        <tr>
-                                          <th className="text-left px-3 py-2">
-                                            Día
-                                          </th>
-                                          <th className="text-left px-3 py-2">
-                                            Detalle
-                                          </th>
-                                          <th className="text-right px-3 py-2">
-                                            Total
-                                          </th>
-                                          <th className="text-right px-3 py-2 text-green-700">
-                                            Comisión cortes
-                                          </th>
-                                          <th className="text-right px-3 py-2 text-blue-700">
-                                            Comisión productos
-                                          </th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        {dayEntries.map(([day, dd]) => (
-                                          <tr
+                                <td colSpan="5" className="px-3 pb-3 sm:px-4">
+                                  <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                                    <div className="divide-y divide-gray-100">
+                                      {dailyRows.map(([day, dd]) => {
+                                        const zero = !dd || !(dd.total > 0);
+                                        return (
+                                          <div
                                             key={day}
-                                            className="border-t border-gray-100"
+                                            className={`flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between ${zero ? 'bg-gray-50/60' : ''}`}
                                           >
-                                            <td className="px-3 py-1.5 font-medium text-gray-700 whitespace-nowrap">
-                                              {formatDayKey(day)}
-                                            </td>
-                                            <td className="px-3 py-1.5 text-gray-500">
-                                              {dd.servicesCount || 0} cortes ·{' '}
-                                              {dd.productsCount || 0} productos
-                                            </td>
-                                            <td className="px-3 py-1.5 text-right font-semibold">
-                                              {formatCOP(dd.total)}
-                                            </td>
-                                            <td className="px-3 py-1.5 text-right text-green-600">
-                                              {dd.servicesCommission > 0
-                                                ? formatCOP(dd.servicesCommission)
-                                                : '—'}
-                                            </td>
-                                            <td className="px-3 py-1.5 text-right text-blue-600">
-                                              {dd.productsCommission > 0
-                                                ? formatCOP(dd.productsCommission)
-                                                : '—'}
-                                            </td>
-                                          </tr>
-                                        ))}
-                                      </tbody>
-                                    </table>
+                                            <div className="flex min-w-0 items-center gap-2">
+                                              <span
+                                                className={`inline-flex h-7 items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-bold ${zero ? 'bg-gray-100 text-gray-400' : 'bg-gray-900 text-white'}`}
+                                              >
+                                                {formatDayKey(day)}
+                                              </span>
+                                              <span
+                                                className={`truncate text-xs ${zero ? 'italic text-gray-400' : 'text-gray-500'}`}
+                                              >
+                                                {zero
+                                                  ? 'Sin ventas'
+                                                  : `${dd.servicesCount || 0} cortes · ${dd.productsCount || 0} productos`}
+                                              </span>
+                                            </div>
+                                            <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-6">
+                                              <DayMetric
+                                                label="Total"
+                                                value={dd?.total}
+                                                tone="text-gray-800"
+                                              />
+                                              <DayMetric
+                                                label="Cortes"
+                                                value={dd?.servicesCommission}
+                                                tone="text-green-600"
+                                                dash
+                                              />
+                                              <DayMetric
+                                                label="Productos"
+                                                value={dd?.productsCommission}
+                                                tone="text-blue-600"
+                                                dash
+                                              />
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                    <div className="flex flex-col gap-2 border-t border-gray-200 bg-gray-50 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                                      <span className="text-xs font-bold uppercase tracking-wide text-gray-600">
+                                        Total del periodo
+                                      </span>
+                                      <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-6">
+                                        <DayMetric
+                                          label="Total"
+                                          value={data.totals.total}
+                                          tone="text-gray-900"
+                                        />
+                                        <DayMetric
+                                          label="Cortes"
+                                          value={data.totals.servicesCommission}
+                                          tone="text-green-700"
+                                          dash
+                                        />
+                                        <DayMetric
+                                          label="Productos"
+                                          value={data.totals.productsCommission}
+                                          tone="text-blue-700"
+                                          dash
+                                        />
+                                      </div>
+                                    </div>
                                   </div>
                                 </td>
                               </tr>

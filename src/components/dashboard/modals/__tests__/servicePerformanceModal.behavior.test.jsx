@@ -42,7 +42,7 @@ async function runReport(apiMock) {
   await waitForCall(apiMock, 'GET', /^\/locals$/);
   const dates = document.querySelectorAll('input[type="date"]');
   fireEvent.change(dates[0], { target: { value: '2026-11-24' } });
-  fireEvent.change(dates[1], { target: { value: '2026-11-25' } });
+  fireEvent.change(dates[1], { target: { value: '2026-11-26' } });
   fireEvent.change(document.querySelector('select'), { target: { value: '99' } });
   await settle();
   await click(button('Generar reporte'));
@@ -74,12 +74,18 @@ describe('Reporte Ventas y servicios (por persona y por día)', () => {
 
     // El detalle por día está colapsado al inicio.
     expect(screen.queryByText('24/11', { exact: false })).toBeNull();
-    await click(screen.getByRole('button', { name: /Ver detalle por día \(2\)/ }));
+    await click(screen.getByRole('button', { name: /Ver detalle por día/ }));
     // Ahora aparecen los dos días con sus totales y comisiones.
+    // Se muestran TODOS los días del rango, incluido el 26 (sin ventas).
     expect(await screen.findByText('mar 24/11')).toBeInTheDocument();
     expect(screen.getByText('mié 25/11')).toBeInTheDocument();
+    expect(screen.getByText('jue 26/11')).toBeInTheDocument();
+    expect(screen.getByText('Sin ventas')).toBeInTheDocument(); // el día 26, en cero
     expect(screen.getByText('2 cortes · 1 productos')).toBeInTheDocument();
     expect(screen.getAllByText(money(55000)).length).toBeGreaterThan(0); // total del día 24
     expect(screen.getAllByText(money(18000)).length).toBeGreaterThan(0); // comisión cortes del día 24
+    // Total del periodo (suma de los días) visible al pie.
+    expect(screen.getByText('Total del periodo')).toBeInTheDocument();
+    expect(screen.getAllByText(money(75000)).length).toBeGreaterThan(0);
   });
 });
