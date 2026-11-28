@@ -9,6 +9,7 @@ import { roleLabel } from '@/config/roleLabels';
 import Actions from './actions';
 import PhoneContentData from './contentData/phone';
 import InventoryNameCell from './contentData/inventoryNameCell';
+import InventoryOnlineStockCell from './contentData/inventoryOnlineStockCell';
 import { customerWhatsappMessage } from '@/lib/loyaltyMessage';
 import WhatsappLink from './contentData/whatsappLink';
 import LastAudit, { VIEW_TO_ENTITY } from './contentData/lastAudit';
@@ -56,11 +57,17 @@ export default function ContentData({
   onEditImages,
   onEditAvatar,
   onRename,
+  onOnlineStock,
 }) {
   const auth = useAuth();
   const usuario = auth?.usuario;
   const pf = getProductFields(usuario?.company?.type, usuario?.company?.typeProductFields);
   const showOldPrice = canSeeOldPrice(usuario) && pf.oldPrice;
+  // La columna "Cantidad tienda online" solo aparece si la empresa tiene la
+  // tienda online habilitada y con dominio montado (mismo criterio que el header).
+  const hasOnlineStore = !!(
+    usuario?.company?.websiteEnabled && usuario?.company?.domain
+  );
 
   return (
     <>
@@ -206,6 +213,15 @@ export default function ContentData({
                     );
                   })()}
                 </td>
+
+                {hasOnlineStore && (
+                  <td className="px-5 py-4">
+                    <InventoryOnlineStockCell
+                      info={info}
+                      onChanged={onOnlineStock}
+                    />
+                  </td>
+                )}
 
                 <td className="px-5 py-4 whitespace-nowrap">
                   {info.local?.name || '---'}

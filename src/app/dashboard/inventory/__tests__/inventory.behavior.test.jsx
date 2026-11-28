@@ -135,6 +135,10 @@ function inventoryApi() {
       success: true,
       data: { id: 1, name: call.body?.name },
     })),
+    on('PATCH', /^\/inventory\/\d+\/online-stock$/, (call) => ({
+      success: true,
+      data: { id: 1, onlineStock: call.body?.onlineStock },
+    })),
     on('PUT', /^\/inventory\/\d+\/images$/, ok({ id: 1 })),
     on('POST', /^\/stock-requests$/, ok({ id: 3 })),
     on('GET', /^\/stock-requests\/pending-count$/, ok({ count: 0 })),
@@ -503,5 +507,65 @@ describe('Inventario · edición rápida del nombre (doble clic)', () => {
 
     expect(await screen.findByText('El nombre no puede estar vacío.')).toBeInTheDocument();
     expect(api.count('PATCH', /^\/inventory\/\d+\/name$/)).toBe(0);
+  });
+});
+
+describe('Inventario · cantidad tienda online', () => {
+  let api;
+  afterEach(() => vi.restoreAllMocks());
+
+  it('NO muestra la columna si la empresa no tiene tienda online con dominio', async () => {
+    resetBehavior(); // empresa sin websiteEnabled/domain
+    api = inventoryApi();
+    await renderPage(<InventoryPage />);
+    await waitForCall(api, 'GET', /^\/inventory$/);
+    expect(screen.queryByText('Cantidad tienda online')).toBeNull();
+  });
+
+  it('muestra la columna y edita la cantidad online con doble clic (PATCH, sin tocar el stock real)', async () => {
+    resetBehavior({ company: { websiteEnabled: true, domain: 'mitienda.com' } });
+    api = inventoryApi();
+    await renderPage(<InventoryPage />);
+    await waitForCall(api, 'GET', /^\/inventory$/);
+
+    // La columna aparece; el producto sin cantidad online muestra "Stock real".
+    expect(screen.getByText('Cantidad tienda online')).toBeInTheDocument();
+    const cells = screen.getAllByText('Stock real');
+    expect(cells.length).toBeGreaterThan(0);
+
+    await act(async () => fireEvent.doubleClick(cells[0]));
+    const input = await screen.findByLabelText('Editar cantidad de la tienda online');
+    await typeInto(input, '50');
+    await click(button('Guardar cantidad de la tienda online'));
+
+    const call = await waitForCall(api, 'PATCH', /^\/inventory\/1\/online-stock$/);
+    expect(call.body).toEqual({ onlineStock: 50 });
+    // No se dispara ningún PUT del producto (no se toca el stock real).
+    expect(api.count('PUT', /^\/inventory\/\d+$/)).toBe(0);
+    // El badge de la celda muestra la cantidad online guardada.
+    expect(
+      await screen.findByText('50', { selector: '.bg-indigo-50' }),
+    ).toBeInTheDocument();
+  });
+
+  it('dejar el campo vacío lo limpia (la tienda vuelve al stock real)', async () => {
+    resetBehavior({ company: { websiteEnabled: true, domain: 'mitienda.com' } });
+    api = inventoryApi();
+    // Un producto que YA tiene cantidad online definida.
+    api.set('GET', /^\/inventory$/, list(
+      [{ ...PRODUCTS[0], onlineStock: 30 }, PRODUCTS[1]],
+      { total: 2 },
+    ));
+    await renderPage(<InventoryPage />);
+    await waitForCall(api, 'GET', /^\/inventory$/);
+
+    const badge = await screen.findByText('30');
+    await act(async () => fireEvent.doubleClick(badge));
+    const input = await screen.findByLabelText('Editar cantidad de la tienda online');
+    await act(async () => fireEvent.change(input, { target: { value: '' } }));
+    await click(button('Guardar cantidad de la tienda online'));
+
+    const call = await waitForCall(api, 'PATCH', /^\/inventory\/1\/online-stock$/);
+    expect(call.body).toEqual({ onlineStock: null });
   });
 });

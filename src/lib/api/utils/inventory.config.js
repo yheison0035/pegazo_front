@@ -340,6 +340,14 @@ export const getHeaderTableInventory = (usuario) => {
       showInput: fields.barcode,
     },
     { name: 'stock', title: 'Cantidad', show: true, showInput: true },
+    // Cantidad para la tienda online (bucket virtual). Solo si la empresa tiene
+    // tienda online con dominio montado; de lo contrario la columna no aparece.
+    {
+      name: 'onlineStock',
+      title: 'Cantidad tienda online',
+      show: hasOnlineStore,
+      showInput: false,
+    },
     {
       name: 'localId',
       title: 'Local / Punto de Venta',

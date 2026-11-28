@@ -161,6 +161,15 @@ export async function renameProduct(id, name) {
   });
 }
 
+// Edición rápida de la cantidad para la TIENDA ONLINE (bucket virtual). No toca
+// el stock real. `onlineStock` null/'' limpia el campo (la tienda usa el real).
+export async function setOnlineStock(id, onlineStock) {
+  return apiFetch(`/inventory/${id}/online-stock`, {
+    method: 'PATCH',
+    body: JSON.stringify({ onlineStock }),
+  });
+}
+
 // Marca un plato disponible / no disponible (cocina/admin/dueño).
 export async function setProductAvailability(id, available) {
   return apiFetch(`/inventory/${id}/availability`, {

@@ -93,7 +93,11 @@ export default function InventoryNameCell({ info, onRenamed }) {
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={onKeyDown}
             aria-label="Editar nombre del producto"
-            className="w-full min-w-[140px] max-w-[260px] rounded-lg border border-orange-300 bg-white px-2 py-1 text-[13px] text-gray-800 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 sm:text-sm"
+            // El ancho crece con el texto (en 'ch') para que el nombre se vea
+            // COMPLETO al editar; en móvil/tarjeta se acota al contenedor
+            // (max-w-full) y en escritorio la tabla hace scroll si es muy largo.
+            style={{ width: `${Math.max(value.length + 2, 18)}ch` }}
+            className="max-w-full min-w-[160px] rounded-lg border border-orange-300 bg-white px-2 py-1 text-[13px] text-gray-800 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 sm:text-sm"
           />
           <button
             type="button"
