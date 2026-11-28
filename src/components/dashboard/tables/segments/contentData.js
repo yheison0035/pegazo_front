@@ -8,6 +8,7 @@ import { getProductFields } from '@/config/verticalProfiles';
 import { roleLabel } from '@/config/roleLabels';
 import Actions from './actions';
 import PhoneContentData from './contentData/phone';
+import InventoryNameCell from './contentData/inventoryNameCell';
 import { customerWhatsappMessage } from '@/lib/loyaltyMessage';
 import WhatsappLink from './contentData/whatsappLink';
 import LastAudit, { VIEW_TO_ENTITY } from './contentData/lastAudit';
@@ -54,6 +55,7 @@ export default function ContentData({
   setShowModalChangeAdvisor,
   onEditImages,
   onEditAvatar,
+  onRename,
 }) {
   const auth = useAuth();
   const usuario = auth?.usuario;
@@ -156,8 +158,8 @@ export default function ContentData({
                   </button>
                 </td>
 
-                <td className="px-5 py-4 whitespace-nowrap">
-                  {info.name || '---'}
+                <td className="px-5 py-4">
+                  <InventoryNameCell info={info} onRenamed={onRename} />
                 </td>
                 {pf.barcode && (
                   <td className="px-5 py-4 whitespace-nowrap">

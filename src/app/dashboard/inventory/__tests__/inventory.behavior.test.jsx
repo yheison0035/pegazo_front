@@ -26,6 +26,8 @@ import {
   router,
   placeholder,
   formatCOP,
+  fireEvent,
+  act,
 } from '@/test/behaviorHarness';
 import InventoryPage from '../page';
 import NewProductPage from '../new/page';
@@ -129,6 +131,10 @@ function inventoryApi() {
     on('DELETE', /^\/inventory\/\d+$/, ok()),
     on('POST', /^\/inventory$/, ok({ id: 9 })),
     on('PUT', /^\/inventory\/\d+$/, ok({ id: 1 })),
+    on('PATCH', /^\/inventory\/\d+\/name$/, (call) => ({
+      success: true,
+      data: { id: 1, name: call.body?.name },
+    })),
     on('PUT', /^\/inventory\/\d+\/images$/, ok({ id: 1 })),
     on('POST', /^\/stock-requests$/, ok({ id: 3 })),
     on('GET', /^\/stock-requests\/pending-count$/, ok({ count: 0 })),
@@ -430,5 +436,72 @@ describe('Inventario · editar', () => {
     const call = await waitForCall(api, 'PUT', /^\/inventory\/1$/);
     expect(call.body.variants[0].stock).toBe(20);
     expect(screen.queryByText('Solicitar disminución de stock')).toBeNull();
+  });
+});
+
+describe('Inventario · edición rápida del nombre (doble clic)', () => {
+  let api;
+  beforeEach(() => {
+    resetBehavior();
+    api = inventoryApi();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('doble clic sobre el nombre lo hace editable y guarda solo el nombre con PATCH', async () => {
+    await renderPage(<InventoryPage />);
+    await waitForCall(api, 'GET', /^\/inventory$/);
+
+    const nameEl = await screen.findByText('CAMISETA BÁSICA');
+    await act(async () => fireEvent.doubleClick(nameEl));
+
+    const input = await screen.findByLabelText('Editar nombre del producto');
+    expect(input.value).toBe('CAMISETA BÁSICA');
+
+    await typeInto(input, 'CAMISETA PREMIUM');
+    await click(button('Guardar nombre'));
+
+    const call = await waitForCall(api, 'PATCH', /^\/inventory\/1\/name$/);
+    expect(call.body).toEqual({ name: 'CAMISETA PREMIUM' });
+
+    // El nombre mostrado se actualiza y el input desaparece; NO se dispara el
+    // PUT completo (no se toca el resto del producto).
+    expect(await screen.findByText('CAMISETA PREMIUM')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Editar nombre del producto')).toBeNull();
+    expect(api.count('PUT', /^\/inventory\/\d+$/)).toBe(0);
+  });
+
+  it('cancelar (Escape) no guarda y deja el nombre original', async () => {
+    await renderPage(<InventoryPage />);
+    await waitForCall(api, 'GET', /^\/inventory$/);
+
+    const nameEl = await screen.findByText('GORRA NEGRA');
+    await act(async () => fireEvent.doubleClick(nameEl));
+
+    const input = await screen.findByLabelText('Editar nombre del producto');
+    await typeInto(input, 'OTRO NOMBRE');
+    await act(async () => fireEvent.keyDown(input, { key: 'Escape' }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByLabelText('Editar nombre del producto'),
+      ).toBeNull(),
+    );
+    expect(screen.getByText('GORRA NEGRA')).toBeInTheDocument();
+    expect(api.count('PATCH', /^\/inventory\/\d+\/name$/)).toBe(0);
+  });
+
+  it('un nombre vacío no se guarda y avisa', async () => {
+    await renderPage(<InventoryPage />);
+    await waitForCall(api, 'GET', /^\/inventory$/);
+
+    const nameEl = await screen.findByText('CAMISETA BÁSICA');
+    await act(async () => fireEvent.doubleClick(nameEl));
+
+    const input = await screen.findByLabelText('Editar nombre del producto');
+    await act(async () => fireEvent.change(input, { target: { value: '   ' } }));
+    await click(button('Guardar nombre'));
+
+    expect(await screen.findByText('El nombre no puede estar vacío.')).toBeInTheDocument();
+    expect(api.count('PATCH', /^\/inventory\/\d+\/name$/)).toBe(0);
   });
 });

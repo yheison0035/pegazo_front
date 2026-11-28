@@ -26,6 +26,7 @@ const Table = ({
   handleDeleteClick,
   onEditImages,
   onEditAvatar,
+  onRename,
   handleToggleStatus,
   setPrinterInvoice,
   meta,
@@ -221,6 +222,7 @@ const Table = ({
                   setPrinterInvoice={setPrinterInvoice}
                   onEditImages={onEditImages}
                   onEditAvatar={onEditAvatar}
+                  onRename={onRename}
                 />
               )}
             </tbody>

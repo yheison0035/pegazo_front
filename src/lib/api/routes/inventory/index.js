@@ -152,6 +152,15 @@ export async function getPublicCatalog(slug) {
   });
 }
 
+// Edición rápida SOLO del nombre (doble clic en la tabla de inventario). No
+// toca el resto del producto; actualiza únicamente el nombre.
+export async function renameProduct(id, name) {
+  return apiFetch(`/inventory/${id}/name`, {
+    method: 'PATCH',
+    body: JSON.stringify({ name }),
+  });
+}
+
 // Marca un plato disponible / no disponible (cocina/admin/dueño).
 export async function setProductAvailability(id, available) {
   return apiFetch(`/inventory/${id}/availability`, {

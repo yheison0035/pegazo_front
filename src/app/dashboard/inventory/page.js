@@ -275,6 +275,11 @@ export default function Inventory() {
           setSelectedVariants={setSelectedVariants}
           handleDeleteClick={handleDeleteClick}
           onEditImages={setImagesTarget}
+          onRename={(id, name) =>
+            setProducts((prev) =>
+              prev.map((p) => (p.id === id ? { ...p, name } : p)),
+            )
+          }
         />
 
         {meta && (
