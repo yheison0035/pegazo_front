@@ -53,11 +53,19 @@ export default function StorePaymentMethods() {
   const [methods, setMethods] = useState(null);
   const [wompiReady, setWompiReady] = useState(false);
   const [saving, setSaving] = useState(false);
+  // % de descuento por pagar en línea (incentivo al prepago). 0 = sin descuento.
+  const [discount, setDiscount] = useState(0);
+  const [discountInput, setDiscountInput] = useState('0');
+  const [savingDiscount, setSavingDiscount] = useState(false);
+  const [discountMsg, setDiscountMsg] = useState('');
 
   useEffect(() => {
     getStorePayments()
       .then((r) => {
         setWompiReady(!!r?.data?.wompiReady);
+        const pct = Number(r?.data?.onlinePaymentDiscountPercent) || 0;
+        setDiscount(pct);
+        setDiscountInput(String(pct));
         const arr = r?.data?.storePaymentMethods;
         if (Array.isArray(arr) && arr.length > 0) {
           setMethods(arr);
@@ -72,6 +80,27 @@ export default function StorePaymentMethods() {
       })
       .catch(() => setMethods(['COD', 'ONLINE']));
   }, []);
+
+  const saveDiscount = async () => {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(discountInput) || 0)));
+    setSavingDiscount(true);
+    setDiscountMsg('');
+    try {
+      const r = await updateStorePayments(methods, pct);
+      const saved = Number(r?.data?.onlinePaymentDiscountPercent) || 0;
+      setDiscount(saved);
+      setDiscountInput(String(saved));
+      setDiscountMsg(
+        saved > 0
+          ? `Listo: ${saved}% de descuento al pagar en línea.`
+          : 'Descuento desactivado.',
+      );
+    } catch (e) {
+      setDiscountMsg(e?.message || 'No se pudo guardar el descuento.');
+    } finally {
+      setSavingDiscount(false);
+    }
+  };
 
   const has = (m) => methods?.includes(m);
   const toggle = async (m) => {
@@ -128,6 +157,49 @@ export default function StorePaymentMethods() {
           warn="Próximamente: requiere integración con ADDI."
           right={<Toggle checked={false} disabled onChange={() => {}} />}
         />
+      </div>
+
+      {/* Descuento por pago en línea (incentivo al prepago) */}
+      <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50 p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-gray-800">
+              Descuento por pagar en línea
+            </p>
+            <p className="text-xs text-gray-500">
+              Se aplica al elegir <b>“Pagar ahora”</b> (Wompi). Incentiva el
+              prepago frente al contra entrega. Usa <b>0</b> para no dar descuento.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <input
+                type="number"
+                min={0}
+                max={100}
+                inputMode="numeric"
+                value={discountInput}
+                onChange={(e) => setDiscountInput(e.target.value)}
+                className="w-20 rounded-lg border border-gray-200 bg-white px-2 py-1.5 pr-6 text-right text-sm shadow-sm focus:border-orange-300 focus:outline-none focus:ring-2 focus:ring-orange-500/15"
+                aria-label="Porcentaje de descuento por pago en línea"
+              />
+              <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-sm text-gray-400">
+                %
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={saveDiscount}
+              disabled={savingDiscount || String(discount) === discountInput.trim()}
+              className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-orange-600 disabled:opacity-50"
+            >
+              {savingDiscount ? 'Guardando…' : 'Guardar'}
+            </button>
+          </div>
+        </div>
+        {discountMsg && (
+          <p className="mt-2 text-xs font-medium text-emerald-700">{discountMsg}</p>
+        )}
       </div>
     </div>
   );

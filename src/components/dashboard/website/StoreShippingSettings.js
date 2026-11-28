@@ -134,6 +134,9 @@ export default function StoreShippingSettings() {
   const [configured, setConfigured] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  // "El precio ya incluye el envío": oculta los tipos de envío en el checkout y
+  // cobra $0 (el precio del producto ya lo incluye).
+  const [shippingIncluded, setShippingIncluded] = useState(false);
 
   useEffect(() => {
     getStoreShipping()
@@ -148,6 +151,7 @@ export default function StoreShippingSettings() {
             dine_in: { enabled: !!s.dine_in?.enabled },
           });
           setFreeFrom(s.freeFrom ?? s.shipping?.freeFrom ?? '');
+          setShippingIncluded(s.shippingIncluded === true);
           setCarriers(
             Array.isArray(s.carriers) && s.carriers.length
               ? s.carriers.map((c) => ({
@@ -218,6 +222,7 @@ export default function StoreShippingSettings() {
         pickup: { enabled: cfg.pickup.enabled },
         dine_in: { enabled: cfg.dine_in.enabled },
         freeFrom: freeFrom === '' ? null : Number(freeFrom),
+        shippingIncluded,
         carriers: carriers.map((c) => ({
           id: c.id,
           name: c.name,
@@ -246,8 +251,35 @@ export default function StoreShippingSettings() {
 
   return (
     <div className="space-y-5">
-      {/* Métodos de entrega */}
+      {/* El precio ya incluye el envío */}
       <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-gray-800">
+              El precio ya incluye el envío
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Si lo activas, en el checkout <b>se ocultan los tipos de envío y
+              transportadoras</b> y <b>no se cobra envío</b> (el precio del
+              producto ya lo incluye). Si lo apagas, el cliente elige y paga el
+              envío según lo que configures abajo.
+            </p>
+          </div>
+          <Toggle
+            checked={shippingIncluded}
+            onChange={(v) => setShippingIncluded(v)}
+          />
+        </div>
+        {shippingIncluded && (
+          <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+            El envío está <b>incluido en el precio</b>: tu tienda no mostrará
+            costos de envío ni transportadoras en el checkout.
+          </div>
+        )}
+      </div>
+
+      {/* Métodos de entrega */}
+      <div className={`rounded-2xl border border-gray-100 bg-white p-5 shadow-sm ${shippingIncluded ? 'opacity-60' : ''}`}>
         <h2 className="text-base font-bold text-gray-800">Métodos de entrega</h2>
         <p className="mb-4 text-sm text-gray-500">
           Activa los métodos de tu tienda. Al guardar, el cliente verá <b>solo</b> los que actives.

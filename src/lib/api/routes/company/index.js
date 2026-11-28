@@ -166,10 +166,19 @@ export async function getStorePayments() {
   return apiFetch('/company/store-payments');
 }
 
-export async function updateStorePayments(storePaymentMethods) {
+// `onlinePaymentDiscountPercent` es opcional: si se omite, el backend conserva
+// el valor actual (no lo pisa). Así los toggles de métodos no borran el %.
+export async function updateStorePayments(
+  storePaymentMethods,
+  onlinePaymentDiscountPercent,
+) {
+  const body = { storePaymentMethods };
+  if (onlinePaymentDiscountPercent !== undefined) {
+    body.onlinePaymentDiscountPercent = onlinePaymentDiscountPercent;
+  }
   return apiFetch('/company/store-payments', {
     method: 'PATCH',
-    body: JSON.stringify({ storePaymentMethods }),
+    body: JSON.stringify(body),
   });
 }
 
