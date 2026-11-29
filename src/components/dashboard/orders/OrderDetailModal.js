@@ -181,7 +181,7 @@ export default function OrderDetailModal({ orderId, onClose, onUpdated }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-white w-full max-w-3xl max-h-[92vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         {/* Cabecera */}
-        <div className="flex items-center justify-between bg-gradient-to-r from-orange-600 to-[#111827] text-white px-6 py-4">
+        <div className="flex items-center justify-between bg-gradient-to-r from-orange-600 to-[#111827] text-white px-4 py-4 sm:px-6">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold truncate">
@@ -203,7 +203,7 @@ export default function OrderDetailModal({ orderId, onClose, onUpdated }) {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-gray-50/60">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6 bg-gray-50/60">
           {!order ? (
             <p className="text-center text-gray-400 py-10">Cargando pedido...</p>
           ) : (
@@ -494,21 +494,21 @@ export default function OrderDetailModal({ orderId, onClose, onUpdated }) {
               {/* Cancelar / eliminar */}
               {order.saleStatus !== 'CANCELADA' && (
                 <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-100 bg-white p-3">
-                  <p className="text-sm text-gray-500">
+                  <p className="w-full text-sm text-gray-500 sm:w-auto">
                     ¿El cliente desistió o hubo un error?
                   </p>
-                  <div className="ml-auto flex gap-2">
+                  <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
                     <button
                       onClick={doCancel}
                       disabled={saving || loading}
-                      className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-700 hover:bg-amber-100 disabled:opacity-50"
+                      className="flex-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-700 hover:bg-amber-100 disabled:opacity-50 sm:flex-none"
                     >
                       Cancelar y devolver stock
                     </button>
                     <button
                       onClick={doDelete}
                       disabled={saving || loading}
-                      className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-50"
+                      className="flex-1 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-50 sm:flex-none"
                     >
                       Eliminar
                     </button>
