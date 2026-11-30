@@ -10,6 +10,7 @@ import { PLANS, AVAILABLE_PLANS } from '@/lib/plans';
 import LogoUploader from '@/components/ui/LogoUploader';
 import Button from '@/components/ui/Button';
 import { BUSINESS_TYPES as BT } from '@/config/businessTypes';
+import InstallPrompt from '@/components/pwa/InstallPrompt';
 
 // Etiquetas amables por tipo. La LISTA de opciones se deriva de la config (BT),
 // así cualquier vertical nuevo aparece aquí automáticamente, sin editar esto.
@@ -293,6 +294,7 @@ export default function Register() {
 
   return (
     <div className="min-h-screen bg-neutral-100 py-10 px-4">
+      <InstallPrompt />
       <div className="mx-auto max-w-3xl">
         <div className="mb-6 rounded-2xl bg-gradient-to-br from-neutral-900 via-neutral-950 to-black p-6 text-center text-white shadow-lg">
           <img

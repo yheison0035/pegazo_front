@@ -37,6 +37,7 @@ import {
 import VerticalShowcase from '@/components/landing/VerticalShowcase';
 import ClientsMarquee from '@/components/landing/ClientsMarquee';
 import ScrollReveal from '@/components/landing/ScrollReveal';
+import InstallPrompt from '@/components/pwa/InstallPrompt';
 import { getAllSolutions } from '@/content/landings/solutions';
 
 // Cotización directa por WhatsApp (venta punto a punto; los precios se acuerdan
@@ -641,6 +642,7 @@ function PhoneStoreMockup() {
 export default function Landing() {
   return (
     <div className="min-h-screen bg-white text-neutral-800">
+      <InstallPrompt />
       <ScrollReveal />
       <script
         type="application/ld+json"
