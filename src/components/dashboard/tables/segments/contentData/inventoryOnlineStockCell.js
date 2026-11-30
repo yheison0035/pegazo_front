@@ -7,7 +7,8 @@ import usePermissions from '@/hooks/usePermissions';
 
 // Celda "Cantidad tienda online": doble clic para elegir, por COLOR, cuántas
 // unidades muestra y vende la tienda online (bucket virtual, no toca el stock
-// real). Un color vacío usa su stock real. El stock físico se edita entrando al
+// real). La tienda funciona SOLO con esta cantidad: un color vacío queda SIN
+// STOCK en la web (no cae al stock real). El stock físico se edita entrando al
 // producto. La columna solo aparece si la empresa tiene tienda online (lo
 // controla la tabla).
 function toQty(raw) {
@@ -87,7 +88,7 @@ export default function InventoryOnlineStockCell({ info, onChanged }) {
     ? `${totalColors} · colores`
     : single != null
       ? String(single)
-      : 'Stock real';
+      : 'Sin stock';
   const isSet = perColor || single != null;
 
   return (
@@ -163,7 +164,7 @@ export default function InventoryOnlineStockCell({ info, onChanged }) {
                         inputMode="numeric"
                         value={colorMap[v.id] ?? ''}
                         disabled={saving}
-                        placeholder="Stock real"
+                        placeholder="Sin stock"
                         onChange={(e) =>
                           setColorMap((m) => ({ ...m, [v.id]: e.target.value }))
                         }
@@ -173,8 +174,9 @@ export default function InventoryOnlineStockCell({ info, onChanged }) {
                   ))}
                 </div>
                 <p className="mt-2 text-xs text-gray-500">
-                  Deja un color <strong>vacío</strong> para que use su stock
-                  real. El <strong>stock físico</strong> se edita entrando al
+                  La tienda online vende <strong>solo</strong> estas cantidades.
+                  Un color <strong>vacío</strong> queda <strong>sin stock</strong>{' '}
+                  en la web. El <strong>stock físico</strong> se edita entrando al
                   producto.
                 </p>
               </>
