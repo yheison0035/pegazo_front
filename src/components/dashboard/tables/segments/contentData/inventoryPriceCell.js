@@ -20,14 +20,20 @@ export default function InventoryPriceCell({
   const canEdit = can('inventory', 'edit');
   const current = info?.[field];
 
+  // `value` guarda SOLO dígitos (pesos enteros); en pantalla se muestra con
+  // separador de miles. Al guardar se envía el número.
+  const toDigits = (v) => (v == null ? '' : String(Math.round(Number(v))));
+  const grouped = (digits) =>
+    digits === '' ? '' : Number(digits).toLocaleString('es-CO');
+
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(current == null ? '' : String(current));
+  const [value, setValue] = useState(toDigits(current));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const inputRef = useRef(null);
 
   useEffect(() => {
-    if (!editing) setValue(current == null ? '' : String(current));
+    if (!editing) setValue(toDigits(current));
   }, [current, editing]);
 
   useEffect(() => {
@@ -40,7 +46,7 @@ export default function InventoryPriceCell({
   const start = () => {
     if (!canEdit || saving) return;
     setError('');
-    setValue(current == null ? '' : String(current));
+    setValue(toDigits(current));
     setEditing(true);
   };
   const cancel = () => {
@@ -49,17 +55,10 @@ export default function InventoryPriceCell({
   };
 
   const save = async () => {
-    const raw = value.trim();
+    const raw = value; // solo dígitos
     if (raw === '' && !allowEmpty) {
       setError('Obligatorio');
       return;
-    }
-    if (raw !== '') {
-      const n = Number(raw);
-      if (!Number.isFinite(n) || n < 0) {
-        setError('Número ≥ 0');
-        return;
-      }
     }
     const next = raw === '' ? null : Number(raw);
     if (next === (current ?? null)) {
@@ -96,19 +95,24 @@ export default function InventoryPriceCell({
     return (
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-1.5">
-          <input
-            ref={inputRef}
-            type="number"
-            min={0}
-            step="any"
-            inputMode="numeric"
-            value={value}
-            disabled={saving}
-            placeholder={allowEmpty ? 'Sin valor' : '0'}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={onKeyDown}
-            className="w-28 rounded-lg border border-orange-300 bg-white px-2 py-1 text-right text-sm text-gray-800 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-          />
+          <div className="relative">
+            <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-sm text-gray-400">
+              $
+            </span>
+            <input
+              ref={inputRef}
+              type="text"
+              inputMode="numeric"
+              value={grouped(value)}
+              disabled={saving}
+              placeholder={allowEmpty ? 'Sin valor' : '0'}
+              onChange={(e) =>
+                setValue(e.target.value.replace(/\D/g, ''))
+              }
+              onKeyDown={onKeyDown}
+              className="w-32 rounded-lg border border-orange-300 bg-white py-1 pl-5 pr-2 text-right text-sm text-gray-800 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+            />
+          </div>
           <button
             type="button"
             onClick={save}
