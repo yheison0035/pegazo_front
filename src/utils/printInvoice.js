@@ -28,23 +28,37 @@ export function printCustodyTicket(ticket, usuario, settings) {
     ${settings?.washPrice ? `<div class="right">Lavado (c/u): ${formatCOP(settings.washPrice)}</div>` : ''}
   `;
 
+  // Ancho de la impresora POS de la sede (58 u 80 mm): impresión 1:1, sin escalar.
+  const paperWidth = Number(ticket?.local?.posPaperWidth) === 58 ? 58 : 80;
+
   const html = `
   <html>
     <head>
       <title>Comprobante ${ticket.id}</title>
       <style>
+        /* Térmica: negro puro + sin anti-aliasing + ancho real del papel. */
+        @page { size: ${paperWidth}mm auto; margin: 0; }
         * { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 11.5px; line-height: 1.4; }
-        body { margin: 0; padding: 10px; width: 80mm; color: #000; }
+        body {
+          margin: 0;
+          padding: ${paperWidth === 58 ? 7 : 10}px;
+          width: ${paperWidth}mm;
+          color: #000;
+          -webkit-font-smoothing: none;
+          font-smooth: never;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
         .center { text-align: center; }
         .right { text-align: right; }
         .bold { font-weight: 700; }
         .logo { display: flex; justify-content: center; margin-bottom: 6px; }
-        .logo img { max-width: 120px; height: auto; }
+        .logo img { max-width: ${paperWidth === 58 ? 100 : 120}px; height: auto; }
         hr { border: none; border-top: 1px solid #000; margin: 6px 0; }
         .section-title { text-align: center; font-weight: 700; margin: 4px 0; }
         .big { text-align: center; font-weight: 700; font-size: 15px; margin: 4px 0; }
-        .footer { font-size: 10px; text-align: center; margin-top: 8px; color: #333; }
-        @media print { body { width: 80mm; } }
+        .footer { font-size: 10px; text-align: center; margin-top: 8px; color: #000; }
+        @media print { body { width: ${paperWidth}mm; } }
       </style>
     </head>
     <body>
@@ -85,7 +99,7 @@ export function printCustodyTicket(ticket, usuario, settings) {
 
       ${
         ticket.notes
-          ? `<hr /><div style="border:1px solid #f2f4f8; padding:6px; font-size:11px; text-align:left;">
+          ? `<hr /><div style="border:1px solid #000; padding:6px; font-size:11px; text-align:left;">
         <div style="font-weight:700; margin-bottom:4px;">Observaciones:</div>
         <div>${ticket.notes}</div>
       </div>`
@@ -220,7 +234,7 @@ export function printSaleInvoice(sale, usuario, opts = {}) {
     ? `
       <div class="totline" style="margin-top:5px;">
         <span class="k">Abonado</span>
-        <span class="num" style="color:#1b8a4b; font-weight:700;">${formatCOP(paid)}</span>
+        <span class="num" style="color:#000; font-weight:700;">${formatCOP(paid)}</span>
       </div>
       <div class="saldo-box">
         <span>Saldo pendiente</span>
@@ -280,6 +294,13 @@ export function printSaleInvoice(sale, usuario, opts = {}) {
     )}</span></div>` +
     layawayTotalsHTML;
 
+  // Ancho de la impresora POS de la sede (58 u 80 mm). La factura se imprime a
+  // ESE ancho exacto (1:1): si se mandara un diseño de 80mm a una impresora de
+  // 58mm, el driver lo escalaría y saldría borroso. Fuente: la sede de la venta.
+  const paperWidth = Number(sale?.local?.posPaperWidth) === 58 ? 58 : 80;
+  const pad = paperWidth === 58 ? 7 : 12;
+  const base = paperWidth === 58 ? 11 : 11.5;
+
   const html = `
   <html>
     <head>
@@ -287,56 +308,67 @@ export function printSaleInvoice(sale, usuario, opts = {}) {
       <style>
         * { box-sizing: border-box; }
 
+        /* Impresión térmica (1 bit, blanco/negro). Dos reglas de oro:
+           1) TODO el texto en NEGRO PURO (#000). El gris obliga a la impresora a
+              simularlo con puntos dispersos (tramado) y sale BORROSO.
+           2) Sin anti-aliasing (bordes de letra nítidos) y al ancho real del
+              papel para que el driver no escale (escalar = reescalar = borroso). */
+        @page { size: ${paperWidth}mm auto; margin: 0; }
+        html, body { margin: 0; }
+
         body {
           font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-          margin: 0;
-          padding: 12px;
-          width: 80mm;
-          color: #1b1b1b;
-          font-size: 11.5px;
-          line-height: 1.45;
-          -webkit-font-smoothing: antialiased;
+          padding: ${pad}px;
+          width: ${paperWidth}mm;
+          color: #000;
+          font-size: ${base}px;
+          line-height: 1.4;
+          -webkit-font-smoothing: none;
+          font-smooth: never;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
         }
 
         .center { text-align: center; }
         .right { text-align: right; }
         .bold { font-weight: 700; }
-        .muted { color: #888; }
-        .sm { font-size: 10px; }
+        /* En térmica NO hay grises: 'muted' se mantiene negro, solo más pequeño. */
+        .muted { color: #000; }
+        .sm { font-size: ${base - 1.5}px; }
         .num { font-variant-numeric: tabular-nums; }
 
         .logo { display: flex; justify-content: center; margin-bottom: 8px; }
-        .logo img { max-width: 110px; height: auto; }
+        .logo img { max-width: ${paperWidth === 58 ? 90 : 110}px; height: auto; }
 
         .biz-name {
-          font-size: 14px;
+          font-size: ${paperWidth === 58 ? 13 : 14}px;
           font-weight: 800;
           letter-spacing: 0.3px;
           margin-bottom: 1px;
         }
 
-        /* Separador punteado, discreto */
+        /* Separador sólido negro (el punteado gris sale tenue en térmica) */
         hr {
           border: none;
-          border-top: 1px dashed #c4c4c4;
-          margin: 9px 0;
+          border-top: 1px solid #000;
+          margin: ${paperWidth === 58 ? 6 : 9}px 0;
         }
 
         /* Etiqueta de sección (eyebrow) */
         .eyebrow {
-          font-size: 9px;
-          font-weight: 700;
-          letter-spacing: 1.3px;
+          font-size: ${base - 2}px;
+          font-weight: 800;
+          letter-spacing: 0.5px;
           text-transform: uppercase;
-          color: #9a9a9a;
+          color: #000;
           margin-bottom: 4px;
         }
 
         /* Sello (Plan separe / Factura) */
         .stamp {
           display: inline-block;
-          border: 1.5px solid #1b1b1b;
-          border-radius: 7px;
+          border: 1.5px solid #000;
+          border-radius: 4px;
           padding: 4px 12px;
           font-weight: 800;
           letter-spacing: 0.5px;
@@ -344,39 +376,39 @@ export function printSaleInvoice(sale, usuario, opts = {}) {
         }
 
         /* Filas clave:valor */
-        .kv { display: flex; justify-content: space-between; gap: 10px; margin: 2px 0; }
-        .kv .k { color: #888; }
-        .kv .v { font-weight: 600; text-align: right; }
+        .kv { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
+        .kv .k { color: #000; }
+        .kv .v { font-weight: 700; text-align: right; }
 
         table { width: 100%; border-collapse: collapse; }
         thead th {
-          font-size: 9px;
+          font-size: ${base - 2}px;
           text-transform: uppercase;
-          letter-spacing: 0.4px;
-          color: #9a9a9a;
-          font-weight: 700;
+          letter-spacing: 0.3px;
+          color: #000;
+          font-weight: 800;
           padding: 0 0 5px;
-          border-bottom: 1px solid #e0e0e0;
+          border-bottom: 1px solid #000;
         }
-        tbody td { padding: 4px 0; vertical-align: top; border-bottom: 1px dotted #ececec; }
-        .it-name { font-weight: 600; }
-        /* Descuento por ítem: visible, no se pierde */
-        .it-disc { font-size: 11px; font-weight: 700; color: #1b8a4b; margin-top: 1px; }
+        tbody td { padding: 4px 0; vertical-align: top; border-bottom: 1px solid #000; }
+        .it-name { font-weight: 700; }
+        /* Descuento por ítem: visible, no se pierde (negro, no verde) */
+        .it-disc { font-size: ${base - 0.5}px; font-weight: 800; color: #000; margin-top: 1px; }
 
         /* Totales */
         .totals { margin-top: 4px; }
         .totline { display: flex; justify-content: space-between; margin: 2px 0; }
-        .totline .k { color: #888; }
+        .totline .k { color: #000; }
         /* Descuento total: resaltado para que el cliente vea su ahorro */
         .disc-total {
           display: flex;
           justify-content: space-between;
           align-items: center;
           margin-top: 5px;
-          padding: 4px 9px;
-          border: 1.5px dashed #1b8a4b;
-          border-radius: 7px;
-          color: #1b8a4b;
+          padding: 4px 8px;
+          border: 1.5px solid #000;
+          border-radius: 4px;
+          color: #000;
           font-weight: 800;
           font-size: 12.5px;
         }
@@ -386,34 +418,34 @@ export function printSaleInvoice(sale, usuario, opts = {}) {
           align-items: baseline;
           margin-top: 6px;
           padding-top: 6px;
-          border-top: 2px solid #1b1b1b;
+          border-top: 2px solid #000;
           font-weight: 800;
-          font-size: 13.5px;
+          font-size: ${paperWidth === 58 ? 13 : 13.5}px;
         }
         .saldo-box {
           display: flex;
           justify-content: space-between;
           margin-top: 7px;
-          padding: 6px 9px;
-          border: 1.5px solid #1b1b1b;
-          border-radius: 7px;
+          padding: 6px 8px;
+          border: 1.5px solid #000;
+          border-radius: 4px;
           font-weight: 800;
         }
 
         .qr { display: flex; justify-content: center; margin-top: 4px; }
-        .qr img { width: 94px; height: 94px; }
+        .qr img { width: 100px; height: 100px; }
 
         .note-box {
-          border: 1px dashed #d0d0d0;
-          border-radius: 6px;
-          padding: 7px 9px;
-          font-size: 10.5px;
+          border: 1px solid #000;
+          border-radius: 4px;
+          padding: 7px 8px;
+          font-size: ${base - 1}px;
           text-align: left;
         }
 
-        .footer { font-size: 9px; text-align: center; margin-top: 10px; color: #9a9a9a; }
+        .footer { font-size: ${base - 2}px; text-align: center; margin-top: 10px; color: #000; font-weight: 600; }
 
-        @media print { body { width: 80mm; } }
+        @media print { body { width: ${paperWidth}mm; } }
       </style>
     </head>
     <body>

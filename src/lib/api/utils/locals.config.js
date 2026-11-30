@@ -9,6 +9,7 @@ export const getEmptyLocal = () => ({
   email: '',
   managerId: '',
   status: '',
+  posPaperWidth: 80,
 });
 
 export const getFormFieldsLocals = () => [
@@ -35,6 +36,16 @@ export const getFormFieldsLocals = () => [
     label: 'Correo del local (opcional; vacío = correo de la empresa)',
     type: 'text',
     required: false,
+  },
+  {
+    name: 'posPaperWidth',
+    label: 'Ancho de impresora POS (para la factura impresa de esta sede)',
+    type: 'select',
+    required: false,
+    options: [
+      { id: '80', name: '80 mm (estándar)' },
+      { id: '58', name: '58 mm (ticket angosto)' },
+    ],
   },
   {
     name: 'managerId',
