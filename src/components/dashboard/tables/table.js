@@ -28,6 +28,7 @@ const Table = ({
   onEditAvatar,
   onRename,
   onOnlineStock,
+  onQuickEdit,
   handleToggleStatus,
   setPrinterInvoice,
   meta,
@@ -225,6 +226,7 @@ const Table = ({
                   onEditAvatar={onEditAvatar}
                   onRename={onRename}
                   onOnlineStock={onOnlineStock}
+                  onQuickEdit={onQuickEdit}
                 />
               )}
             </tbody>

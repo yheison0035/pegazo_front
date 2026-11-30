@@ -180,6 +180,15 @@ export async function setOnlineStockByColor(id, variants) {
   });
 }
 
+// Edición rápida de campos sueltos desde la tabla (doble clic): se envían solo
+// los que cambian. Campos: salePrice, onlinePrice, oldPrice, categoryId, brandId.
+export async function quickEditProduct(id, patch) {
+  return apiFetch(`/inventory/${id}/quick-edit`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
 // Marca un plato disponible / no disponible (cocina/admin/dueño).
 export async function setProductAvailability(id, available) {
   return apiFetch(`/inventory/${id}/availability`, {

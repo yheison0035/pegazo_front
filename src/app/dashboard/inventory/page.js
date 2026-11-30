@@ -285,6 +285,11 @@ export default function Inventory() {
               prev.map((p) => (p.id === id ? { ...p, ...patch } : p)),
             )
           }
+          onQuickEdit={(id, patch) =>
+            setProducts((prev) =>
+              prev.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+            )
+          }
         />
 
         {meta && (

@@ -348,6 +348,30 @@ export const getHeaderTableInventory = (usuario) => {
       show: hasOnlineStore,
       showInput: false,
     },
+    // Entre "Cantidad tienda online" y "Local": marca, categoría y los tres
+    // precios — todos editables con doble clic desde la tabla.
+    { name: 'brandId', title: 'Marca', show: true, showInput: false },
+    { name: 'categoryId', title: 'Categoría', show: true, showInput: true },
+    {
+      name: 'salePrice',
+      title: hasOnlineStore
+        ? 'Precio de venta (tienda física)'
+        : 'Precio de venta',
+      show: true,
+      showInput: true,
+    },
+    {
+      name: 'onlinePrice',
+      title: 'Precio de venta (tienda online)',
+      show: hasOnlineStore,
+      showInput: false,
+    },
+    {
+      name: 'oldPrice',
+      title: 'Precio anterior (tachado en tienda online)',
+      show: showOldPrice,
+      showInput: true,
+    },
     {
       name: 'localId',
       title: 'Local / Punto de Venta',
@@ -366,20 +390,6 @@ export const getHeaderTableInventory = (usuario) => {
       show: false,
       showInput: false,
     },
-    {
-      name: 'salePrice',
-      title: 'Precio de Venta',
-      show: true,
-      showInput: true,
-    },
-    {
-      name: 'oldPrice',
-      title: 'Precio de Venta (Anteriormente)',
-      show: showOldPrice,
-      showInput: true,
-    },
-    { name: 'categoryId', title: 'Categoría', show: true, showInput: true },
-    { name: 'brandId', title: 'Marca', show: false, showInput: false },
     { name: 'status', title: 'Estado', show: true, showInput: true },
     {
       name: 'stockRequestPending',

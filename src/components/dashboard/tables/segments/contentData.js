@@ -10,6 +10,10 @@ import Actions from './actions';
 import PhoneContentData from './contentData/phone';
 import InventoryNameCell from './contentData/inventoryNameCell';
 import InventoryOnlineStockCell from './contentData/inventoryOnlineStockCell';
+import InventoryPriceCell from './contentData/inventoryPriceCell';
+import InventorySelectCell from './contentData/inventorySelectCell';
+import { getBrands } from '@/lib/api/routes/brands';
+import { getCategories } from '@/lib/api/routes/categories';
 import { customerWhatsappMessage } from '@/lib/loyaltyMessage';
 import WhatsappLink from './contentData/whatsappLink';
 import LastAudit, { VIEW_TO_ENTITY } from './contentData/lastAudit';
@@ -58,16 +62,19 @@ export default function ContentData({
   onEditAvatar,
   onRename,
   onOnlineStock,
+  onQuickEdit,
 }) {
   const auth = useAuth();
   const usuario = auth?.usuario;
   const pf = getProductFields(usuario?.company?.type, usuario?.company?.typeProductFields);
-  const showOldPrice = canSeeOldPrice(usuario) && pf.oldPrice;
   // La columna "Cantidad tienda online" solo aparece si la empresa tiene la
   // tienda online habilitada y con dominio montado (mismo criterio que el header).
   const hasOnlineStore = !!(
     usuario?.company?.websiteEnabled && usuario?.company?.domain
   );
+  // "Precio anterior (tachado)" es un concepto de la tienda online: mismo
+  // criterio que getHeaderTableInventory para no desalinear columnas.
+  const showOldPrice = canSeeOldPrice(usuario) && pf.oldPrice && hasOnlineStore;
 
   return (
     <>
@@ -223,6 +230,62 @@ export default function ContentData({
                   </td>
                 )}
 
+                {/* Marca (editable) */}
+                <td className="px-5 py-4 whitespace-nowrap">
+                  <InventorySelectCell
+                    info={info}
+                    field="brandId"
+                    relKey="brand"
+                    loader={getBrands}
+                    onChanged={onQuickEdit}
+                  />
+                </td>
+
+                {/* Categoría (editable) */}
+                <td className="px-5 py-4 whitespace-nowrap">
+                  <InventorySelectCell
+                    info={info}
+                    field="categoryId"
+                    relKey="category"
+                    loader={getCategories}
+                    onChanged={onQuickEdit}
+                  />
+                </td>
+
+                {/* Precio de venta (tienda física) — editable */}
+                <td className="px-5 py-4 whitespace-nowrap">
+                  <InventoryPriceCell
+                    info={info}
+                    field="salePrice"
+                    onChanged={onQuickEdit}
+                  />
+                </td>
+
+                {/* Precio de venta (tienda online) — editable */}
+                {hasOnlineStore && (
+                  <td className="px-5 py-4 whitespace-nowrap">
+                    <InventoryPriceCell
+                      info={info}
+                      field="onlinePrice"
+                      allowEmpty
+                      emptyLabel="Usa físico"
+                      onChanged={onQuickEdit}
+                    />
+                  </td>
+                )}
+
+                {/* Precio anterior (tachado en tienda online) — editable */}
+                {showOldPrice && (
+                  <td className="px-5 py-4 whitespace-nowrap">
+                    <InventoryPriceCell
+                      info={info}
+                      field="oldPrice"
+                      allowEmpty
+                      onChanged={onQuickEdit}
+                    />
+                  </td>
+                )}
+
                 <td className="px-5 py-4 whitespace-nowrap">
                   {info.local?.name || '---'}
                 </td>
@@ -231,19 +294,6 @@ export default function ContentData({
                     {info.provider?.name || '---'}
                   </td>
                 )}
-                <td className="px-5 py-4 whitespace-nowrap">
-                  {formatCOP(info.salePrice) || '---'}
-                </td>
-
-                {showOldPrice && (
-                  <td className="px-5 py-4 whitespace-nowrap">
-                    {formatCOP(info.oldPrice || 0) || '---'}
-                  </td>
-                )}
-
-                <td className="px-5 py-4 whitespace-nowrap">
-                  {info.category?.name || '---'}
-                </td>
 
                 <td className="px-5 py-4 whitespace-nowrap">
                   <StatusBadge status={info.status} />
