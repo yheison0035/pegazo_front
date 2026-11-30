@@ -17,6 +17,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useAuth } from '@/context/authContext';
 import { accountantLogin } from '@/lib/api/routes/accountant';
+import InstallPrompt from '@/components/pwa/InstallPrompt';
 
 const HIGHLIGHTS = [
   {
@@ -106,6 +107,9 @@ export default function Login() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#08080a] text-white">
+      {/* Banner para instalar Pegazo como app */}
+      <InstallPrompt />
+
       {/* ===== Fondo inmersivo ===== */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="absolute inset-0 bg-gradient-to-br from-[#0b0b0e] via-[#0a0a0c] to-black" />
