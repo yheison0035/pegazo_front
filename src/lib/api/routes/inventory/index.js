@@ -170,6 +170,16 @@ export async function setOnlineStock(id, onlineStock) {
   });
 }
 
+// Igual que el anterior pero POR COLOR: `variants` es un arreglo de
+// { variantId, onlineStock } (null/'' limpia el bucket de esa variante). Fijar
+// por color limpia el número único del producto (modos excluyentes).
+export async function setOnlineStockByColor(id, variants) {
+  return apiFetch(`/inventory/${id}/online-stock`, {
+    method: 'PATCH',
+    body: JSON.stringify({ variants }),
+  });
+}
+
 // Marca un plato disponible / no disponible (cocina/admin/dueño).
 export async function setProductAvailability(id, available) {
   return apiFetch(`/inventory/${id}/availability`, {

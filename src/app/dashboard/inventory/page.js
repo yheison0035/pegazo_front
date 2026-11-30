@@ -280,9 +280,9 @@ export default function Inventory() {
               prev.map((p) => (p.id === id ? { ...p, name } : p)),
             )
           }
-          onOnlineStock={(id, onlineStock) =>
+          onOnlineStock={(id, patch) =>
             setProducts((prev) =>
-              prev.map((p) => (p.id === id ? { ...p, onlineStock } : p)),
+              prev.map((p) => (p.id === id ? { ...p, ...patch } : p)),
             )
           }
         />
