@@ -42,9 +42,34 @@ import { getAllSolutions } from '@/content/landings/solutions';
 
 // Cotización directa por WhatsApp (venta punto a punto; los precios se acuerdan
 // con cada cliente). Los planes y sus límites siguen aplicados en el CRM.
-const WHATSAPP =
-  'https://wa.me/573186356609?text=' +
-  encodeURIComponent('Hola, quiero cotizar Pegazo para mi negocio.');
+//
+// El número NO está hardcodeado: lo administra el SUPER_PLATFORM_ADMIN desde el
+// CRM (Plataforma → Configuración → Landing). La landing lo lee de un endpoint
+// público y, si no responde, usa este valor por defecto.
+const DEFAULT_LANDING_PHONE = '573133274389';
+const QUOTE_TEXT = 'Hola, quiero cotizar Pegazo para mi negocio.';
+
+function buildWhatsapp(phone) {
+  return `https://wa.me/${phone}?text=${encodeURIComponent(QUOTE_TEXT)}`;
+}
+
+// Lee el teléfono de la plataforma (endpoint público). Se cachea ~5 min para
+// que la landing siga siendo rápida y el cambio se refleje casi al instante.
+async function getLandingPhone() {
+  const base = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
+  if (!base) return DEFAULT_LANDING_PHONE;
+  try {
+    const res = await fetch(`${base}/platform-settings/public`, {
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return DEFAULT_LANDING_PHONE;
+    const data = await res.json();
+    const digits = String(data?.landingPhone || '').replace(/\D/g, '');
+    return digits || DEFAULT_LANDING_PHONE;
+  } catch {
+    return DEFAULT_LANDING_PHONE;
+  }
+}
 
 // Todo lo que incluye la plataforma (para el plan a la medida).
 const INCLUDED = [
@@ -437,7 +462,8 @@ const FAQ = [
   },
 ];
 
-const JSON_LD = {
+function buildJsonLd(phone) {
+  return {
   '@context': 'https://schema.org',
   '@graph': [
     {
@@ -454,9 +480,9 @@ const JSON_LD = {
       contactPoint: {
         '@type': 'ContactPoint',
         contactType: 'customer support',
-        telephone: '+573186356609',
+        telephone: `+${phone}`,
         availableLanguage: ['es'],
-        url: 'https://wa.me/573186356609',
+        url: `https://wa.me/${phone}`,
       },
     },
     {
@@ -512,7 +538,8 @@ const JSON_LD = {
       })),
     },
   ],
-};
+  };
+}
 
 // ─────────────────────────────────────────────────────────────
 // Mockups visuales (para "mostrar" el sistema sin capturas reales)
@@ -639,14 +666,18 @@ function PhoneStoreMockup() {
   );
 }
 
-export default function Landing() {
+export default async function Landing() {
+  const phone = await getLandingPhone();
+  const whatsapp = buildWhatsapp(phone);
+  const jsonLd = buildJsonLd(phone);
+
   return (
     <div className="min-h-screen bg-white text-neutral-800">
       <InstallPrompt />
       <ScrollReveal />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
       {/* HEADER */}
@@ -737,7 +768,7 @@ export default function Landing() {
                 Crear cuenta
               </Link>
               <a
-                href={WHATSAPP}
+                href={whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-1 block rounded-lg border border-white/15 px-3 py-2 text-center text-sm text-neutral-200"
@@ -788,7 +819,7 @@ export default function Landing() {
                 <RocketLaunchIcon className="h-5 w-5" /> Crear mi cuenta
               </Link>
               <a
-                href={WHATSAPP}
+                href={whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-7 py-3 text-center font-semibold text-white hover:bg-white/5 sm:w-auto"
@@ -1285,7 +1316,7 @@ export default function Landing() {
               <RocketLaunchIcon className="h-5 w-5" /> Crear mi cuenta
             </Link>
             <a
-              href={WHATSAPP}
+              href={whatsapp}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-7 py-3 font-semibold text-neutral-700 hover:bg-neutral-50"
@@ -1457,7 +1488,7 @@ export default function Landing() {
                     Crear mi cuenta
                   </Link>
                   <a
-                    href={WHATSAPP}
+                    href={whatsapp}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-6 py-3.5 text-sm font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
@@ -1656,7 +1687,7 @@ export default function Landing() {
               <RocketLaunchIcon className="h-5 w-5" /> Crear mi cuenta
             </Link>
             <a
-              href={WHATSAPP}
+              href={whatsapp}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/40 px-8 py-3.5 text-center font-semibold text-white hover:bg-white/10 sm:w-auto"

@@ -10,6 +10,7 @@ import {
   CheckCircleIcon,
   Square3Stack3DIcon,
   SparklesIcon,
+  ChatBubbleLeftRightIcon,
 } from '@heroicons/react/24/outline';
 
 import RoleGuard from '@/auth/roleGuard';
@@ -56,6 +57,13 @@ const CARDS = [
     title: 'Comunicados',
     desc: 'Mensajes a los negocios, segmentados por tipo o plan.',
     accent: 'text-amber-600',
+  },
+  {
+    href: '/platform/landing',
+    icon: ChatBubbleLeftRightIcon,
+    title: 'Landing — Cotizar',
+    desc: 'Número de WhatsApp para cotizar que aparece en pegazo.co.',
+    accent: 'text-green-600',
   },
   {
     href: '/platform/statistics',
