@@ -92,7 +92,7 @@ function BillingInner() {
         <div className="space-y-5">
           {/* Estado de la suscripción */}
           <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
                   Estado de la suscripción

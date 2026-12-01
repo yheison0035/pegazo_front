@@ -186,7 +186,7 @@ export default function ContentData({
                       <DriveUploadButton
                         url={info.driveFolderUrl}
                         compact
-                        hasImages={(info.images?.length || 0) > 0}
+                        hasFiles={!!info.driveHasFiles}
                       />
                     ) : (
                       <span className="text-xs text-gray-400">Sin carpeta</span>

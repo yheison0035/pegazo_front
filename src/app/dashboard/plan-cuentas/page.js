@@ -129,7 +129,7 @@ export default function PlanCuentasPage() {
       <div className="relative mx-auto w-full max-w-4xl p-4">
         <LoadingOverlay show={loading} text="Cargando plan de cuentas..." />
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-semibold text-gray-800">
               <ListBulletIcon className="h-6 w-6 text-orange-500" /> Plan de

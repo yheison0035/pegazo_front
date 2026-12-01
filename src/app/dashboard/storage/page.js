@@ -527,7 +527,7 @@ export default function StoragePage() {
   return (
     <RoleGuard allowedRoles={[Roles.SUPER_ADMIN, Roles.ADMIN, Roles.RECEPCIONISTA, Roles.ASESOR, Roles.CAJA]}>
       <div className="w-full p-2 sm:p-4">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           <h1 className="text-2xl font-semibold text-gray-800">Guarda cascos</h1>
           <div className="flex items-center gap-2">
             {isOwner && (

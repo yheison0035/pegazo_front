@@ -5,19 +5,20 @@ import { CloudArrowUpIcon } from '@heroicons/react/24/outline';
 // Botón "Subir fotos / videos para editar": abre la carpeta de Google Drive del
 // producto para que el cliente suba sus fotos/videos (la IA de contenido ya lee
 // esa carpeta). Solo aparece si el producto tiene carpeta conectada
-// (driveFolderUrl). `compact` = versión chica para la tabla. `hasImages` cambia
-// el color: verde si el producto YA tiene imágenes cargadas, azul si aún no
-// (para ver de un vistazo cuáles faltan).
+// (driveFolderUrl). `compact` = versión chica para la tabla. `hasFiles` cambia
+// el color: VERDE si la carpeta del Drive YA tiene fotos/videos (no hace falta
+// abrirla), AZUL si aún está vacía (el cliente debe subir). Lo marca la IA de
+// contenido vía driveHasFiles.
 export default function DriveUploadButton({
   url,
   compact = false,
   label,
-  hasImages = false,
+  hasFiles = false,
 }) {
   if (!url) return null;
 
   if (compact) {
-    const cls = hasImages
+    const cls = hasFiles
       ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
       : 'bg-sky-50 text-sky-600 hover:bg-sky-100';
     return (
@@ -35,7 +36,7 @@ export default function DriveUploadButton({
     );
   }
 
-  const cls = hasImages
+  const cls = hasFiles
     ? 'bg-emerald-600 hover:bg-emerald-700'
     : 'bg-sky-600 hover:bg-sky-700';
   return (

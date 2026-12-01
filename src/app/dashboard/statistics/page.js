@@ -342,7 +342,7 @@ export default function Statistics() {
         </div>
 
         {/* Pestañas + exportar */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5 shadow-sm print:hidden">
             {TABS.map((tb) =>
               tb.id === 'inventario'

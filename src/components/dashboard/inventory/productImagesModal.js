@@ -64,7 +64,7 @@ export default function ProductImagesModal({ product, onClose, onSaved }) {
               </p>
               <DriveUploadButton
                 url={product.driveFolderUrl}
-                hasImages={(images?.length || 0) > 0}
+                hasFiles={!!product.driveHasFiles}
               />
             </div>
           )}

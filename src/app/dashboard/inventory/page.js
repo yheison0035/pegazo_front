@@ -146,7 +146,7 @@ export default function Inventory() {
         limit,
         ...debouncedFilters,
         ...(viewLocal ? { localId: viewLocal } : {}),
-        ...(onlyNoImages ? { noImages: 'true' } : {}),
+        ...(onlyNoImages ? { noDriveFiles: 'true' } : {}),
       });
 
       setProducts(res.data);
@@ -229,7 +229,7 @@ export default function Inventory() {
 
   return (
     <div className="w-full p-2 sm:p-4">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <h1 className="text-xl font-semibold sm:text-2xl">
           Listado de {t.productPlural}
         </h1>

@@ -99,7 +99,7 @@ export default function NotificationsPage() {
 
   return (
     <div className="mx-auto mt-6 max-w-3xl">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-800">
             <BellIcon className="h-6 w-6 text-orange-500" /> Notificaciones

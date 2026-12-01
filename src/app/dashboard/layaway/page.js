@@ -195,7 +195,7 @@ export default function LayawayPage() {
       ]}
     >
       <div className="w-full p-2 sm:p-4">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           <h1 className="text-xl font-semibold text-gray-800 sm:text-2xl">
             Plan separe
           </h1>

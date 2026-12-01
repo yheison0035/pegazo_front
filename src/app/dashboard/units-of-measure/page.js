@@ -90,7 +90,7 @@ export default function UnitsOfMeasurePage() {
       <div className="relative mx-auto w-full max-w-2xl p-4">
         <LoadingOverlay show={loading} text="Cargando..." />
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-gray-800">
               Unidades de medida

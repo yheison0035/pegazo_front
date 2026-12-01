@@ -188,7 +188,7 @@ export default function MobileCards({
                   {info.driveFolderUrl ? (
                     <DriveUploadButton
                       url={info.driveFolderUrl}
-                      hasImages={(info.images?.length || 0) > 0}
+                      hasFiles={!!info.driveHasFiles}
                     />
                   ) : (
                     <span className="text-xs text-gray-400">
