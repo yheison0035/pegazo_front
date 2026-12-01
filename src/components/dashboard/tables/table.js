@@ -36,6 +36,9 @@ const Table = ({
   limit,
   setPage,
   setLimit,
+  onLoadMore,
+  hasMore,
+  loadingMore,
 }) => {
   const scrollRef = useRef(null);
   const tableRef = useRef(null);
@@ -111,7 +114,11 @@ const Table = ({
   return (
     <div className="w-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.12)]">
       {meta && setPage && (
-        <div className="border-b border-gray-100">
+        <div
+          className={`border-b border-gray-100 ${
+            onLoadMore ? 'hidden sm:block' : ''
+          }`}
+        >
           <Pagination
             page={meta.page}
             totalPages={meta.totalPages}
@@ -213,21 +220,37 @@ const Table = ({
               <p className="text-xs">Ajusta los filtros o crea un registro.</p>
             </div>
           ) : (
-            <MobileCards
-              view={view}
-              paginatedData={info}
-              rol={rol}
-              setSelected={setSelected}
-              setSelectedVariants={setSelectedVariants}
-              handleDeleteClick={handleDeleteClick}
-              handleToggleStatus={handleToggleStatus}
-              setPrinterInvoice={setPrinterInvoice}
-              onEditImages={onEditImages}
-              onEditAvatar={onEditAvatar}
-              onRename={onRename}
-              onOnlineStock={onOnlineStock}
-              onQuickEdit={onQuickEdit}
-            />
+            <>
+              <MobileCards
+                view={view}
+                paginatedData={info}
+                rol={rol}
+                setSelected={setSelected}
+                setSelectedVariants={setSelectedVariants}
+                handleDeleteClick={handleDeleteClick}
+                handleToggleStatus={handleToggleStatus}
+                setPrinterInvoice={setPrinterInvoice}
+                onEditImages={onEditImages}
+                onEditAvatar={onEditAvatar}
+                onRename={onRename}
+                onOnlineStock={onOnlineStock}
+                onQuickEdit={onQuickEdit}
+              />
+              {/* "Cargar más" en móvil (en vez de paginación): carga la
+                  siguiente tanda y la agrega al final. */}
+              {onLoadMore && hasMore && (
+                <div className="p-3">
+                  <button
+                    type="button"
+                    onClick={onLoadMore}
+                    disabled={loadingMore}
+                    className="w-full rounded-xl border border-gray-200 bg-white py-3 text-sm font-semibold text-gray-700 shadow-sm transition hover:border-orange-300 hover:text-orange-600 disabled:opacity-60"
+                  >
+                    {loadingMore ? 'Cargando…' : 'Cargar más'}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

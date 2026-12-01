@@ -138,6 +138,11 @@ export default function Inventory() {
   // y el buscador "no servía").
   const initialLoad = useRef(true);
 
+  // En móvil se usa "Cargar más" (agrega la siguiente tanda al final) en vez de
+  // paginación. appendNext lo activa SOLO el botón "Cargar más"; cualquier otro
+  // refetch (filtro/sede/página de escritorio) reemplaza la lista.
+  const appendNext = useRef(false);
+
   const fetchProducts = useCallback(async () => {
     const background = !initialLoad.current;
     if (background) beginBackgroundRefresh();
@@ -150,13 +155,36 @@ export default function Inventory() {
         ...(onlyNoImages ? { noDriveFiles: 'true' } : {}),
       });
 
-      setProducts(res.data);
+      if (appendNext.current) {
+        setProducts((prev) => [...prev, ...(res.data || [])]);
+        appendNext.current = false;
+      } else {
+        setProducts(res.data);
+      }
       setMeta(res.meta);
     } finally {
       initialLoad.current = false;
       if (background) setTimeout(endBackgroundRefresh, 300);
     }
   }, [getProducts, page, limit, debouncedFilters, viewLocal, onlyNoImages]);
+
+  // Al cambiar filtros/sede/cantidad, vuelve a la página 1 (y así no queda una
+  // lista "acumulada" de otra búsqueda). Se salta el primer render.
+  const firstFilterRun = useRef(true);
+  useEffect(() => {
+    if (firstFilterRun.current) {
+      firstFilterRun.current = false;
+      return;
+    }
+    appendNext.current = false;
+    setPage(1);
+  }, [debouncedFilters, viewLocal, onlyNoImages, limit]);
+
+  // Cargar la siguiente tanda (móvil): agrega al final sin perder lo cargado.
+  const loadMore = useCallback(() => {
+    appendNext.current = true;
+    setPage((p) => p + 1);
+  }, []);
 
   useEffect(() => {
     fetchProducts();
@@ -284,6 +312,9 @@ export default function Inventory() {
           limit={limit}
           setPage={setPage}
           setLimit={setLimit}
+          onLoadMore={loadMore}
+          hasMore={!!meta && meta.page < meta.totalPages}
+          loadingMore={loading}
           loading={loading}
           filters={filters}
           handleFilterChange={handleFilterChange}
