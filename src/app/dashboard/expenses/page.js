@@ -205,6 +205,7 @@ export default function Expenses() {
 
         {meta && (
           <Pagination
+            hideOnMobile
             page={meta.page}
             totalPages={meta.totalPages}
             limit={limit}

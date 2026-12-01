@@ -123,6 +123,7 @@ export default function Categories() {
 
           {meta && (
             <Pagination
+            hideOnMobile
               page={meta.page}
               totalPages={meta.totalPages}
               limit={limit}

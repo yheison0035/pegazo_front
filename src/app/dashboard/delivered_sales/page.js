@@ -276,6 +276,7 @@ export default function Delivered_Sales() {
 
         {meta && (
           <Pagination
+            hideOnMobile
             page={meta.page}
             totalPages={meta.totalPages}
             limit={limit}

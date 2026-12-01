@@ -310,6 +310,7 @@ export default function Inventory() {
 
         {meta && (
           <Pagination
+            hideOnMobile
             page={meta.page}
             totalPages={meta.totalPages}
             limit={limit}

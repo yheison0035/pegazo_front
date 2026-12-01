@@ -121,6 +121,7 @@ export default function Brands() {
 
           {meta && (
             <Pagination
+            hideOnMobile
               page={meta.page}
               totalPages={meta.totalPages}
               limit={limit}

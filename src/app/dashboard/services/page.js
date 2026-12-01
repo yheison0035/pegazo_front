@@ -129,6 +129,7 @@ export default function Services() {
 
           {meta && (
             <Pagination
+            hideOnMobile
               page={meta.page}
               totalPages={meta.totalPages}
               limit={limit}
