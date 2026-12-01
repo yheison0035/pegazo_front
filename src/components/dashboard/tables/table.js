@@ -58,7 +58,13 @@ const Table = ({
 
   // Vistas con TARJETAS en móvil (más fáciles que la tabla apilada). En esas,
   // la tabla se oculta en <640px y se muestran tarjetas; el resto sigue igual.
-  const MOBILE_CARD_VIEWS = ['inventory', 'categories', 'brands'];
+  const MOBILE_CARD_VIEWS = [
+    'inventory',
+    'categories',
+    'brands',
+    'providers',
+    'locals',
+  ];
   const hasMobileCards = MOBILE_CARD_VIEWS.includes(view);
 
   // Muestra una sombra en el borde derecho cuando hay más columnas por ver.
