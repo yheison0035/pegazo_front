@@ -329,10 +329,19 @@ export const getHeaderTableInventory = (usuario) => {
     usuario?.company?.websiteEnabled && usuario?.company?.domain
   );
   const showOldPrice = canOldPrice && fields.oldPrice && hasOnlineStore;
+  // "Drive Contenido": subir fotos/videos a la carpeta de Drive del producto.
+  // Solo si la empresa tiene la función activa (Company.driveParentFolderId).
+  const hasDriveContent = !!usuario?.company?.driveParentFolderId;
 
   return [
     { name: 'image', title: 'Imagen Principal', show: true, showInput: false },
     { name: 'name', title: 'Nombre del Producto', show: true, showInput: true },
+    {
+      name: 'driveFolder',
+      title: 'Drive Contenido',
+      show: hasDriveContent,
+      showInput: false,
+    },
     {
       name: 'barcode',
       title: 'Codigo de barras',
