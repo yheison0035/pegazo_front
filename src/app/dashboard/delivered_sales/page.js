@@ -38,6 +38,7 @@ import useColumnFilters from '@/components/dashboard/tables/hooks/useColumnFilte
 import { useDebounce } from '@/components/dashboard/tables/hooks/useDebounce';
 import SalesRangeGeneralModal from '@/components/dashboard/modals/salesRangeGeneralModal';
 import ServicePerformanceModal from '@/components/dashboard/modals/servicePerformanceModal';
+import OptionsMenu from '@/components/ui/OptionsMenu';
 
 export default function Delivered_Sales() {
   const auth = useAuth();
@@ -212,69 +213,44 @@ export default function Delivered_Sales() {
       <div className="flex flex-col md:flex-row justify-between mb-6 gap-4">
         <h1 className="text-2xl font-semibold">Listado de Ventas Realizadas</h1>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {isServices ? (
-            <Button
-              variant="info"
-              icon={Squares2X2Icon}
-              onClick={() => setShowServiceReport(true)}
-              className="w-full sm:w-auto"
-            >
-              Ventas y Servicios
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="info"
-                icon={CalendarDaysIcon}
-                onClick={() => setShowDailyReport(true)}
-                className="w-full sm:w-auto"
-              >
-                Venta por Día
-              </Button>
-
-              <Button
-                variant="info"
-                icon={CalendarIcon}
-                onClick={() => setShowRangeReport(true)}
-                className="w-full sm:w-auto"
-              >
-                Venta por Semana
-              </Button>
-
-              <Button
-                variant="info"
-                icon={ChartBarIcon}
-                onClick={() => setShowGeneralReport(true)}
-                className="w-full sm:w-auto"
-              >
-                Ventas Generales
-              </Button>
-            </>
-          )}
-
-          {/* Reactivar clientes: útil para cualquier negocio con clientes. */}
-          <Button
-            variant="add"
-            icon={UserPlusIcon}
-            onClick={() => setShowReactivate(true)}
-            className="w-full sm:w-auto"
-          >
-            Reactivar clientes
-          </Button>
-
-          {/* Exportar CSV: solo el dueño o el administrador. */}
-          {['SUPER_ADMIN', 'ADMIN'].includes(usuario?.role) && (
-            <Button
-              variant="secondary"
-              icon={ArrowDownTrayIcon}
-              onClick={exportCsv}
-              loading={exporting}
-              className="w-full sm:w-auto"
-            >
-              Exportar CSV
-            </Button>
-          )}
+        {/* Acciones (reportes, reactivar, exportar) recogidas en "⋯ Opciones"
+            para que el header no se amontone, sobre todo en móvil. */}
+        <div className="flex items-center">
+          <OptionsMenu
+            items={[
+              isServices && {
+                label: 'Ventas y Servicios',
+                icon: Squares2X2Icon,
+                onClick: () => setShowServiceReport(true),
+              },
+              !isServices && {
+                label: 'Venta por Día',
+                icon: CalendarDaysIcon,
+                onClick: () => setShowDailyReport(true),
+              },
+              !isServices && {
+                label: 'Venta por Semana',
+                icon: CalendarIcon,
+                onClick: () => setShowRangeReport(true),
+              },
+              !isServices && {
+                label: 'Ventas Generales',
+                icon: ChartBarIcon,
+                onClick: () => setShowGeneralReport(true),
+              },
+              {
+                label: 'Reactivar clientes',
+                icon: UserPlusIcon,
+                onClick: () => setShowReactivate(true),
+              },
+              ['SUPER_ADMIN', 'ADMIN'].includes(usuario?.role) && {
+                label: exporting ? 'Exportando…' : 'Exportar CSV',
+                icon: ArrowDownTrayIcon,
+                onClick: exportCsv,
+                disabled: exporting,
+              },
+            ]}
+          />
         </div>
       </div>
 

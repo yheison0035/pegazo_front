@@ -36,9 +36,6 @@ const Table = ({
   limit,
   setPage,
   setLimit,
-  onLoadMore,
-  hasMore,
-  loadingMore,
 }) => {
   const scrollRef = useRef(null);
   const tableRef = useRef(null);
@@ -76,6 +73,15 @@ const Table = ({
     'companies',
   ];
   const hasMobileCards = MOBILE_CARD_VIEWS.includes(view);
+
+  // En móvil, las vistas de tarjetas usan "Cargar más" (sube el límite y recarga
+  // desde el inicio: sin bugs al borrar/refrescar) en vez de paginación.
+  const canLoadMore =
+    hasMobileCards && !!setLimit && !!meta && meta.page < meta.totalPages;
+  const loadMoreMobile = () => {
+    setPage?.(1);
+    setLimit?.((limit || 10) + 10);
+  };
 
   // Muestra una sombra en el borde derecho cuando hay más columnas por ver.
   const updateShadow = () => {
@@ -116,7 +122,7 @@ const Table = ({
       {meta && setPage && (
         <div
           className={`border-b border-gray-100 ${
-            onLoadMore ? 'hidden sm:block' : ''
+            hasMobileCards ? 'hidden sm:block' : ''
           }`}
         >
           <Pagination
@@ -236,17 +242,17 @@ const Table = ({
                 onOnlineStock={onOnlineStock}
                 onQuickEdit={onQuickEdit}
               />
-              {/* "Cargar más" en móvil (en vez de paginación): carga la
-                  siguiente tanda y la agrega al final. */}
-              {onLoadMore && hasMore && (
+              {/* "Cargar más" en móvil (en vez de paginación): sube el límite y
+                  recarga mostrando más tarjetas. */}
+              {canLoadMore && (
                 <div className="p-3">
                   <button
                     type="button"
-                    onClick={onLoadMore}
-                    disabled={loadingMore}
+                    onClick={loadMoreMobile}
+                    disabled={loading}
                     className="w-full rounded-xl border border-gray-200 bg-white py-3 text-sm font-semibold text-gray-700 shadow-sm transition hover:border-orange-300 hover:text-orange-600 disabled:opacity-60"
                   >
-                    {loadingMore ? 'Cargando…' : 'Cargar más'}
+                    {loading ? 'Cargando…' : 'Cargar más'}
                   </button>
                 </div>
               )}
