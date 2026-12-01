@@ -64,6 +64,8 @@ const Table = ({
     'brands',
     'providers',
     'locals',
+    'customers',
+    'delivered_sales',
   ];
   const hasMobileCards = MOBILE_CARD_VIEWS.includes(view);
 

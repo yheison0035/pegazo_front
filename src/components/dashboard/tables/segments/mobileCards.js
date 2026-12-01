@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useAuth } from '@/context/authContext';
 import { stockLabel } from '@/lib/pos/weight';
 import { canSeeOldPrice } from '@/hooks/inventory.permissions';
@@ -10,7 +11,8 @@ import InventoryNameCell from './contentData/inventoryNameCell';
 import InventoryOnlineStockCell from './contentData/inventoryOnlineStockCell';
 import DriveUploadButton from '@/components/dashboard/inventory/driveUploadButton';
 import WhatsappLink from './contentData/whatsappLink';
-import { formatCOP } from '@/lib/api/utils/utils';
+import { customerWhatsappMessage } from '@/lib/loyaltyMessage';
+import { formatCOP, formatDateTime } from '@/lib/api/utils/utils';
 
 // Vista de TARJETAS para móvil (reemplaza la tabla en inventario/categorías/
 // marcas, donde apilar todas las columnas se vuelve confuso). Muestra solo lo
@@ -157,6 +159,123 @@ export default function MobileCards({
               )}
 
               {/* Acciones */}
+              <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50/60 px-2 py-2">
+                {renderActions(info)}
+              </div>
+            </div>
+          );
+        }
+
+        if (view === 'customers') {
+          const realDoc = info.document !== '222222222222';
+          const rows = [
+            [
+              'Documento',
+              info.document
+                ? `${info.type_document ? info.type_document + ' ' : ''}${info.document}`
+                : '',
+            ],
+            ['Correo', info.email],
+            ['Ciudad', info.city],
+            ['Local', info.local?.name],
+          ];
+          return (
+            <div
+              key={info.id}
+              className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-3 p-3">
+                <Link
+                  href={`/dashboard/customers/${info.id}`}
+                  className="min-w-0 truncate text-sm font-semibold text-orange-600 hover:underline"
+                >
+                  {info.name || '---'}
+                </Link>
+                <div className="flex flex-none flex-col items-end gap-1">
+                  <StatusBadge status={info.status} />
+                </div>
+              </div>
+              <div className="divide-y divide-gray-100 border-t border-gray-100 text-sm">
+                {rows
+                  .filter(([, v]) => v)
+                  .map(([label, value]) => (
+                    <Fact key={label} label={label}>
+                      {value}
+                    </Fact>
+                  ))}
+                <Fact label="Teléfono">
+                  {info.phone ? (
+                    <WhatsappLink
+                      phone={info.phone}
+                      message={
+                        realDoc ? customerWhatsappMessage(info) : undefined
+                      }
+                    />
+                  ) : (
+                    '—'
+                  )}
+                </Fact>
+              </div>
+              <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50/60 px-2 py-2">
+                {renderActions(info)}
+              </div>
+            </div>
+          );
+        }
+
+        if (view === 'delivered_sales') {
+          const custReal = info.customer?.document !== '222222222222';
+          return (
+            <div
+              key={info.id}
+              className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-gray-800">
+                    {info.code || 'Venta'}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-gray-400">
+                    {formatDateTime(info.saleDate) || ''}
+                  </p>
+                </div>
+                <div className="flex flex-none flex-col items-end gap-1">
+                  <span className="text-base font-bold text-gray-900">
+                    {formatCOP(info.totalAmount)}
+                  </span>
+                  <StatusBadge status={info.paymentStatus} />
+                </div>
+              </div>
+              <div className="divide-y divide-gray-100 border-t border-gray-100 text-sm">
+                <Fact label="Cliente">
+                  <span className="flex flex-col items-end">
+                    {info.customer?.id && custReal ? (
+                      <Link
+                        href={`/dashboard/customers/${info.customer.id}`}
+                        className="font-medium text-orange-600 hover:underline"
+                      >
+                        {info.customer?.name || '---'}
+                      </Link>
+                    ) : (
+                      <span>{info.customer?.name || '---'}</span>
+                    )}
+                    {custReal && info.customer?.phone && (
+                      <WhatsappLink
+                        phone={info.customer.phone}
+                        message={customerWhatsappMessage(info.customer)}
+                        className="text-xs"
+                      />
+                    )}
+                  </span>
+                </Fact>
+                <Fact label="Pago">{info.paymentMethod || '—'}</Fact>
+                {info.local?.name && (
+                  <Fact label="Local">{info.local.name}</Fact>
+                )}
+                {info.user?.name && (
+                  <Fact label="Vendedor">{info.user.name}</Fact>
+                )}
+              </div>
               <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50/60 px-2 py-2">
                 {renderActions(info)}
               </div>
