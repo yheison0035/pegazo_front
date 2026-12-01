@@ -95,7 +95,7 @@ export default function DashboardShell({ children }) {
           <div className="w-full flex-none md:w-20">
             <SideNavigation />
           </div>
-          <div className="relative isolate grow bg-gray-50 p-6 pt-16 text-gray-800 md:overflow-y-auto md:p-10 md:pt-10">
+          <div className="relative isolate grow bg-gray-50 px-2.5 py-5 pt-16 text-gray-800 sm:px-5 sm:py-6 md:overflow-y-auto md:p-10 md:pt-10">
             {logo && (
               <div
                 aria-hidden

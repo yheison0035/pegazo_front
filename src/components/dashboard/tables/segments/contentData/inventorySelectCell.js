@@ -92,50 +92,67 @@ export default function InventorySelectCell({
         {canEdit && <ChevronUpDownIcon className="h-3.5 w-3.5 text-gray-300" />}
       </span>
 
-      {open && (
-        <div
-          className={`absolute top-full z-50 mt-1 w-56 rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl ${
-            tapToEdit ? 'right-0' : 'left-0'
-          }`}
-        >
-          <input
-            autoFocus
-            value={q}
-            disabled={saving}
-            placeholder="Buscar…"
-            onChange={(e) => setQ(e.target.value)}
-            className="mb-1 w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm outline-none focus:border-orange-300 focus:ring-2 focus:ring-orange-500/15"
-          />
-          <div className="max-h-56 overflow-y-auto">
-            <button
-              type="button"
-              onClick={() => choose(null)}
-              className="block w-full rounded-lg px-2.5 py-1.5 text-left text-sm text-gray-400 transition hover:bg-gray-50"
-            >
-              Sin asignar
-            </button>
-            {filtered.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => choose(o)}
-                className={`block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-sm transition hover:bg-orange-50 ${
-                  info?.[field] === o.id
-                    ? 'font-semibold text-orange-600'
-                    : 'text-gray-700'
-                }`}
-              >
-                {o.name}
-              </button>
-            ))}
-            {filtered.length === 0 && (
-              <p className="px-2.5 py-2 text-center text-xs text-gray-400">
-                Sin resultados
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+      {open &&
+        (() => {
+          const panel = (
+            <>
+              <input
+                autoFocus
+                value={q}
+                disabled={saving}
+                placeholder="Buscar…"
+                onChange={(e) => setQ(e.target.value)}
+                className="mb-1 w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm outline-none focus:border-orange-300 focus:ring-2 focus:ring-orange-500/15"
+              />
+              <div className="max-h-56 overflow-y-auto">
+                <button
+                  type="button"
+                  onClick={() => choose(null)}
+                  className="block w-full rounded-lg px-2.5 py-1.5 text-left text-sm text-gray-400 transition hover:bg-gray-50"
+                >
+                  Sin asignar
+                </button>
+                {filtered.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => choose(o)}
+                    className={`block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-sm transition hover:bg-orange-50 ${
+                      info?.[field] === o.id
+                        ? 'font-semibold text-orange-600'
+                        : 'text-gray-700'
+                    }`}
+                  >
+                    {o.name}
+                  </button>
+                ))}
+                {filtered.length === 0 && (
+                  <p className="px-2.5 py-2 text-center text-xs text-gray-400">
+                    Sin resultados
+                  </p>
+                )}
+              </div>
+            </>
+          );
+
+          // Móvil (tapToEdit): mini-modal centrado para no recortarse ni
+          // desbordar en la cuadrícula angosta. Escritorio: desplegable normal.
+          return tapToEdit ? (
+            <>
+              <div
+                className="fixed inset-0 z-[998] bg-black/30"
+                onClick={() => setOpen(false)}
+              />
+              <div className="fixed inset-x-6 top-24 z-[999] mx-auto max-w-xs rounded-2xl border border-gray-200 bg-white p-2 text-left shadow-2xl">
+                {panel}
+              </div>
+            </>
+          ) : (
+            <div className="absolute left-0 top-full z-50 mt-1 w-56 rounded-xl border border-gray-200 bg-white p-1.5 text-left shadow-xl">
+              {panel}
+            </div>
+          );
+        })()}
     </div>
   );
 }

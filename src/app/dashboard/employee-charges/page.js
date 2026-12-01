@@ -249,7 +249,7 @@ export default function EmployeeChargesPage() {
 
   return (
     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'BARBERO', 'PROFESIONAL']}>
-      <div className="w-full p-4">
+      <div className="w-full p-2 sm:p-4">
         <div className="mb-1 flex items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold text-gray-800">
             Cargos a empleados

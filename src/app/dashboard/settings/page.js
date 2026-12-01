@@ -1995,7 +1995,7 @@ export default function Settings() {
 
   return (
     <RoleGuard allowedRoles={ALL_EXCEPT_BARBER}>
-      <div className="w-full p-4">
+      <div className="w-full p-2 sm:p-4">
         <div className="mb-4 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
           <h1 className="text-xl font-semibold text-gray-800 md:text-2xl">
             Configuraciones

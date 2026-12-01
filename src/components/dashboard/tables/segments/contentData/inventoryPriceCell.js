@@ -111,7 +111,7 @@ export default function InventoryPriceCell({
                 setValue(e.target.value.replace(/\D/g, ''))
               }
               onKeyDown={onKeyDown}
-              className="w-32 rounded-lg border border-orange-300 bg-white py-1 pl-5 pr-2 text-right text-sm text-gray-800 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+              className="w-24 min-w-0 flex-1 rounded-lg border border-orange-300 bg-white py-1 pl-5 pr-2 text-right text-sm text-gray-800 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 sm:w-32 sm:flex-none"
             />
           </div>
           <button

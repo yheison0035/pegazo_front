@@ -286,7 +286,7 @@ export default function Mesas() {
   );
 
   return (
-    <div className="w-full p-4">
+    <div className="w-full p-2 sm:p-4">
       {/* Encabezado + herramientas */}
       <div className="mb-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">

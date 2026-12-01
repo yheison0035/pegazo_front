@@ -73,7 +73,7 @@ export default function MobileCards({
   );
 
   return (
-    <div className="space-y-3 p-3">
+    <div className="space-y-2.5 p-2">
       {paginatedData.map((info) => {
         if (view === 'inventory') {
           const s = Number(info.stock) || 0;
@@ -108,10 +108,10 @@ export default function MobileCards({
                 </div>
               </div>
 
-              {/* Datos clave — editables con un toque (sin entrar al producto).
-                  La cantidad (stock) es solo lectura: se maneja por variantes. */}
-              <div className="divide-y divide-gray-100 border-t border-gray-100 text-sm">
-                <EditRow label="Marca">
+              {/* Datos clave en 2 columnas — editables con un toque (sin entrar
+                  al producto). La cantidad (stock) es solo lectura. */}
+              <div className="grid grid-cols-2 gap-px border-t border-gray-100 bg-gray-100 text-sm">
+                <GridField label="Marca">
                   <InventorySelectCell
                     info={info}
                     field="brandId"
@@ -120,8 +120,8 @@ export default function MobileCards({
                     onChanged={onQuickEdit}
                     tapToEdit
                   />
-                </EditRow>
-                <EditRow label="Categoría">
+                </GridField>
+                <GridField label="Categoría">
                   <InventorySelectCell
                     info={info}
                     field="categoryId"
@@ -130,8 +130,8 @@ export default function MobileCards({
                     onChanged={onQuickEdit}
                     tapToEdit
                   />
-                </EditRow>
-                <EditRow label="Cantidad">
+                </GridField>
+                <GridField label="Cantidad">
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                       low ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'
@@ -139,17 +139,17 @@ export default function MobileCards({
                   >
                     {stockLabel(info.stock, info.unit)}
                   </span>
-                </EditRow>
-                <EditRow label={hasOnlineStore ? 'Precio físico' : 'Precio'}>
+                </GridField>
+                <GridField label={hasOnlineStore ? 'Precio físico' : 'Precio'}>
                   <InventoryPriceCell
                     info={info}
                     field="salePrice"
                     onChanged={onQuickEdit}
                     tapToEdit
                   />
-                </EditRow>
+                </GridField>
                 {hasOnlineStore && (
-                  <EditRow label="Precio online">
+                  <GridField label="Precio online">
                     <InventoryPriceCell
                       info={info}
                       field="onlinePrice"
@@ -158,10 +158,10 @@ export default function MobileCards({
                       onChanged={onQuickEdit}
                       tapToEdit
                     />
-                  </EditRow>
+                  </GridField>
                 )}
                 {showOldPrice && (
-                  <EditRow label="Precio anterior">
+                  <GridField label="Precio anterior">
                     <InventoryPriceCell
                       info={info}
                       field="oldPrice"
@@ -169,16 +169,16 @@ export default function MobileCards({
                       onChanged={onQuickEdit}
                       tapToEdit
                     />
-                  </EditRow>
+                  </GridField>
                 )}
                 {hasOnlineStore && (
-                  <EditRow label="Tienda online">
+                  <GridField label="Tienda online">
                     <InventoryOnlineStockCell
                       info={info}
                       onChanged={onOnlineStock}
                       tapToEdit
                     />
-                  </EditRow>
+                  </GridField>
                 )}
               </div>
 
@@ -673,16 +673,16 @@ function Fact({ label, children }) {
   );
 }
 
-// Fila editable: etiqueta a la izquierda y el campo (editable con un toque) a la
-// derecha, con espacio para el editor. El valor va en un div (no span) para
-// poder alojar inputs/desplegables sin romper el HTML.
-function EditRow({ label, children }) {
+// Celda de datos en la cuadrícula de 2 columnas: etiqueta arriba y el campo
+// (editable con un toque) abajo, para que el editor tenga ancho. El valor va en
+// un div (no span) para alojar inputs/desplegables sin romper el HTML.
+function GridField({ label, children }) {
   return (
-    <div className="flex items-center justify-between gap-2 bg-white px-3 py-2.5">
-      <span className="flex-none text-[10px] font-bold uppercase tracking-wide text-gray-400">
+    <div className="min-w-0 bg-white px-3 py-2">
+      <div className="text-[10px] font-bold uppercase tracking-wide text-gray-400">
         {label}
-      </span>
-      <div className="min-w-0 text-right text-gray-700">{children}</div>
+      </div>
+      <div className="mt-0.5 min-w-0 text-gray-700">{children}</div>
     </div>
   );
 }

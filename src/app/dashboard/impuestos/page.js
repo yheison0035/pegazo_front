@@ -52,7 +52,7 @@ export default function ImpuestosPage() {
 
   return (
     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-      <div className="w-full p-4">
+      <div className="w-full p-2 sm:p-4">
         {loading && <LoadingOverlay />}
 
         <div className="mb-5">

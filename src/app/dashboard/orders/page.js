@@ -68,7 +68,7 @@ export default function Orders() {
 
   return (
     <RoleGuard allowedRoles={ALL_EXCEPT_BARBER}>
-      <div className="w-full p-4">
+      <div className="w-full p-2 sm:p-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
           <div>
             <h1 className="text-2xl font-semibold text-gray-800">Pedidos</h1>

@@ -117,7 +117,7 @@ export default function PrestamosPage() {
 
   return (
     <LoanGuard roles={LOAN_ROLES}>
-      <div className="w-full p-4">
+      <div className="w-full p-2 sm:p-4">
         {loading && <LoadingOverlay />}
 
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">

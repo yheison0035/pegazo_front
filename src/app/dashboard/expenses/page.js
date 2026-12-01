@@ -127,7 +127,7 @@ export default function Expenses() {
   const [tab, setTab] = useState('movimientos');
 
   return (
-    <div className="w-full p-4">
+    <div className="w-full p-2 sm:p-4">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">
           {tab === 'fijos' ? 'Gastos fijos' : 'Listado de Gastos'}

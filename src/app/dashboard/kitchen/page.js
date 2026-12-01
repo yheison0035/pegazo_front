@@ -121,7 +121,7 @@ export default function Kitchen() {
   const columns = ['PENDIENTE', 'PREPARANDO', 'LISTO'];
 
   return (
-    <div className="w-full p-4">
+    <div className="w-full p-2 sm:p-4">
       <h1 className="mb-4 flex items-center gap-2 text-2xl font-semibold text-gray-800">
         <FireIcon className="h-6 w-6 text-orange-500" />
         Cocina

@@ -108,7 +108,7 @@ export default function Appointments() {
 
   return (
     <RoleGuard allowedRoles={Object.values(Roles)}>
-      <div className="w-full p-4">
+      <div className="w-full p-2 sm:p-4">
         <div className="flex flex-col md:flex-row justify-between mb-4 gap-4">
           <h1 className="text-2xl font-semibold">
             {['BARBERO', 'PROFESIONAL'].includes(usuario?.role)

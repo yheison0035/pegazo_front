@@ -250,7 +250,7 @@ export default function QuotesPage() {
 
   return (
     <RoleGuard allowedRoles={ALL_EXCEPT_BARBER}>
-      <div className="w-full p-4">
+      <div className="w-full p-2 sm:p-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
             <h1 className="text-2xl font-semibold text-gray-800">Cotizaciones</h1>

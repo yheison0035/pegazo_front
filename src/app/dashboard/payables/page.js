@@ -231,7 +231,7 @@ export default function PayablesPage() {
 
   return (
     <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN', 'RECEPCIONISTA']}>
-      <div className="w-full p-4">
+      <div className="w-full p-2 sm:p-4">
         <div className="mb-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold text-gray-800">

@@ -228,7 +228,7 @@ export default function Inventory() {
   const { can } = usePermissions();
 
   return (
-    <div className="w-full p-4">
+    <div className="w-full p-2 sm:p-4">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold sm:text-2xl">
           Listado de {t.productPlural}

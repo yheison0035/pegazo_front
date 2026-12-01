@@ -225,7 +225,7 @@ export default function MembershipsPage() {
 
   return (
     <RoleGuard allowedRoles={[Roles.SUPER_ADMIN, Roles.ADMIN, Roles.RECEPCIONISTA]}>
-      <div className="w-full p-4">
+      <div className="w-full p-2 sm:p-4">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold text-gray-800">Membresías</h1>
           <div className="flex items-center gap-2">
