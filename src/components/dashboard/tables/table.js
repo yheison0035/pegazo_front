@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Thead from './segments/thead';
 import InputFilters from './segments/InputsFilters';
 import ContentData from './segments/contentData';
+import MobileCards from './segments/mobileCards';
 import TableSkeleton from '@/components/ui/tableSkeleton';
 import Pagination from './segments/pagination';
 import SearchFilter from './segments/inputSearch/searchFilter';
@@ -54,6 +55,11 @@ const Table = ({
   const searchableCols = (header || []).filter((f) => f.show && f.showInput);
   const activeFilters = searchableCols.filter((f) => filters?.[f.name]).length;
   const [shadowRight, setShadowRight] = useState(false);
+
+  // Vistas con TARJETAS en móvil (más fáciles que la tabla apilada). En esas,
+  // la tabla se oculta en <640px y se muestran tarjetas; el resto sigue igual.
+  const MOBILE_CARD_VIEWS = ['inventory', 'categories', 'brands'];
+  const hasMobileCards = MOBILE_CARD_VIEWS.includes(view);
 
   // Muestra una sombra en el borde derecho cuando hay más columnas por ver.
   const updateShadow = () => {
@@ -172,7 +178,47 @@ const Table = ({
         </div>
       )}
 
-      <div className="relative">
+      {/* TARJETAS en móvil para vistas seleccionadas (inventario/categorías/
+          marcas): la tabla se oculta en <640px y se muestran tarjetas. */}
+      {hasMobileCards && (
+        <div className="sm:hidden">
+          {loading && info.length === 0 ? (
+            <div className="space-y-3 p-3">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-28 animate-pulse rounded-2xl border border-gray-100 bg-gray-50"
+                />
+              ))}
+            </div>
+          ) : info.length === 0 ? (
+            <div className="flex flex-col items-center gap-1 px-5 py-14 text-center text-gray-400">
+              <InboxIcon className="h-10 w-10 text-gray-300" />
+              <p className="text-sm font-medium text-gray-500">
+                No se encontraron resultados
+              </p>
+              <p className="text-xs">Ajusta los filtros o crea un registro.</p>
+            </div>
+          ) : (
+            <MobileCards
+              view={view}
+              paginatedData={info}
+              rol={rol}
+              setSelected={setSelected}
+              setSelectedVariants={setSelectedVariants}
+              handleDeleteClick={handleDeleteClick}
+              handleToggleStatus={handleToggleStatus}
+              setPrinterInvoice={setPrinterInvoice}
+              onEditImages={onEditImages}
+              onRename={onRename}
+              onOnlineStock={onOnlineStock}
+              onQuickEdit={onQuickEdit}
+            />
+          )}
+        </div>
+      )}
+
+      <div className={`relative ${hasMobileCards ? 'hidden sm:block' : ''}`}>
         <div
           ref={scrollRef}
           onScroll={updateShadow}
