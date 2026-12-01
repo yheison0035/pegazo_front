@@ -19,7 +19,7 @@ function toQty(raw) {
   return { ok: true, value: n };
 }
 
-export default function InventoryOnlineStockCell({ info, onChanged }) {
+export default function InventoryOnlineStockCell({ info, onChanged, tapToEdit = false }) {
   const { can } = usePermissions();
   const canEdit = can('inventory', 'edit');
 
@@ -94,10 +94,13 @@ export default function InventoryOnlineStockCell({ info, onChanged }) {
   return (
     <div className="flex justify-center">
       <span
-        onDoubleClick={startEdit}
+        onDoubleClick={tapToEdit ? undefined : startEdit}
+        onClick={tapToEdit ? startEdit : undefined}
         title={
           canEdit
-            ? 'Doble clic para elegir la cantidad por color de la tienda online'
+            ? tapToEdit
+              ? 'Toca para elegir la cantidad por color'
+              : 'Doble clic para elegir la cantidad por color de la tienda online'
             : undefined
         }
         className={`inline-flex min-w-[2.5rem] items-center justify-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${

@@ -18,6 +18,7 @@ export default function InventorySelectCell({
   relKey,
   loader,
   onChanged,
+  tapToEdit = false,
 }) {
   const { can } = usePermissions();
   const canEdit = can('inventory', 'edit');
@@ -80,8 +81,9 @@ export default function InventorySelectCell({
   return (
     <div ref={ref} className="relative">
       <span
-        onDoubleClick={() => canEdit && setOpen(true)}
-        title={canEdit ? 'Doble clic para cambiar' : undefined}
+        onDoubleClick={tapToEdit ? undefined : () => canEdit && setOpen(true)}
+        onClick={tapToEdit ? () => canEdit && setOpen(true) : undefined}
+        title={canEdit ? (tapToEdit ? 'Toca para cambiar' : 'Doble clic para cambiar') : undefined}
         className={`inline-flex items-center gap-1 rounded px-1 ${
           currentName ? 'text-gray-700' : 'text-gray-400'
         } ${canEdit ? 'cursor-pointer hover:bg-orange-50' : ''}`}
@@ -91,7 +93,11 @@ export default function InventorySelectCell({
       </span>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-56 rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl">
+        <div
+          className={`absolute top-full z-50 mt-1 w-56 rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl ${
+            tapToEdit ? 'right-0' : 'left-0'
+          }`}
+        >
           <input
             autoFocus
             value={q}

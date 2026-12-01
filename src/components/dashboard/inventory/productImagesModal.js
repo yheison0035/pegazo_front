@@ -62,7 +62,10 @@ export default function ProductImagesModal({ product, onClose, onSaved }) {
                 ¿Tienes fotos o videos nuevos? Súbelos a la carpeta del producto
                 y la IA de contenido se encarga del resto.
               </p>
-              <DriveUploadButton url={product.driveFolderUrl} />
+              <DriveUploadButton
+                url={product.driveFolderUrl}
+                hasImages={(images?.length || 0) > 0}
+              />
             </div>
           )}
           <ImageUploader

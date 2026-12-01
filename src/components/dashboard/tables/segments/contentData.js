@@ -183,7 +183,11 @@ export default function ContentData({
                 {hasDriveContent && (
                   <td className="px-5 py-4">
                     {info.driveFolderUrl ? (
-                      <DriveUploadButton url={info.driveFolderUrl} compact />
+                      <DriveUploadButton
+                        url={info.driveFolderUrl}
+                        compact
+                        hasImages={(info.images?.length || 0) > 0}
+                      />
                     ) : (
                       <span className="text-xs text-gray-400">Sin carpeta</span>
                     )}

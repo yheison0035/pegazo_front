@@ -15,6 +15,7 @@ export default function InventoryPriceCell({
   allowEmpty = false,
   emptyLabel = '—',
   onChanged,
+  tapToEdit = false,
 }) {
   const { can } = usePermissions();
   const canEdit = can('inventory', 'edit');
@@ -140,8 +141,9 @@ export default function InventoryPriceCell({
   const hasValue = current != null && current !== '';
   return (
     <span
-      onDoubleClick={start}
-      title={canEdit ? 'Doble clic para editar' : undefined}
+      onDoubleClick={tapToEdit ? undefined : start}
+      onClick={tapToEdit ? start : undefined}
+      title={canEdit ? (tapToEdit ? 'Toca para editar' : 'Doble clic para editar') : undefined}
       className={`inline-block rounded px-1 ${
         hasValue ? 'text-gray-700' : 'text-gray-400'
       } ${canEdit ? 'cursor-pointer hover:bg-orange-50' : ''}`}
