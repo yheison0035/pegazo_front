@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { XMarkIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import ImageUploader from './imageUploader';
+import DriveUploadButton from './driveUploadButton';
 import Button from '@/components/ui/Button';
 import useProducts from '@/lib/api/hooks/useProducts';
 
@@ -55,6 +56,15 @@ export default function ProductImagesModal({ product, onClose, onSaved }) {
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
+          {product.driveFolderUrl && (
+            <div className="mb-4 flex flex-col gap-2 rounded-xl border border-sky-100 bg-sky-50/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-gray-600">
+                ¿Tienes fotos o videos nuevos? Súbelos a la carpeta del producto
+                y la IA de contenido se encarga del resto.
+              </p>
+              <DriveUploadButton url={product.driveFolderUrl} />
+            </div>
+          )}
           <ImageUploader
             images={images}
             setImages={setImages}

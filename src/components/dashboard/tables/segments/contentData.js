@@ -14,6 +14,7 @@ import InventoryPriceCell from './contentData/inventoryPriceCell';
 import InventorySelectCell from './contentData/inventorySelectCell';
 import { getBrands } from '@/lib/api/routes/brands';
 import { getCategories } from '@/lib/api/routes/categories';
+import DriveUploadButton from '@/components/dashboard/inventory/driveUploadButton';
 import { customerWhatsappMessage } from '@/lib/loyaltyMessage';
 import WhatsappLink from './contentData/whatsappLink';
 import LastAudit, { VIEW_TO_ENTITY } from './contentData/lastAudit';
@@ -154,22 +155,26 @@ export default function ContentData({
             {view === 'inventory' && (
               <>
                 <td className="px-5 py-4">
-                  <button
-                    type="button"
-                    onClick={() => onEditImages?.(info)}
-                    title="Cambiar / ordenar imágenes"
-                    className="group relative w-[60px] h-[70px] rounded-xl overflow-hidden bg-gray-50 border border-gray-100 flex items-center justify-center cursor-pointer transition hover:border-orange-300 hover:ring-2 hover:ring-orange-500/20"
-                  >
-                    <img
-                      src={info?.images?.[0]?.url || '/images/no-image.png'}
-                      alt={info.name}
-                      className="w-full h-full object-contain"
-                    />
-                    {/* Afordancia: al pasar el mouse invita a editar la foto. */}
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100">
-                      <CameraIcon className="h-5 w-5 text-white" />
-                    </span>
-                  </button>
+                  <div className="flex flex-col items-center">
+                    <button
+                      type="button"
+                      onClick={() => onEditImages?.(info)}
+                      title="Cambiar / ordenar imágenes"
+                      className="group relative w-[60px] h-[70px] rounded-xl overflow-hidden bg-gray-50 border border-gray-100 flex items-center justify-center cursor-pointer transition hover:border-orange-300 hover:ring-2 hover:ring-orange-500/20"
+                    >
+                      <img
+                        src={info?.images?.[0]?.url || '/images/no-image.png'}
+                        alt={info.name}
+                        className="w-full h-full object-contain"
+                      />
+                      {/* Afordancia: al pasar el mouse invita a editar la foto. */}
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100">
+                        <CameraIcon className="h-5 w-5 text-white" />
+                      </span>
+                    </button>
+                    {/* Carpeta de Drive del producto (subir fotos/videos). */}
+                    <DriveUploadButton url={info.driveFolderUrl} compact />
+                  </div>
                 </td>
 
                 <td className="px-5 py-4">
