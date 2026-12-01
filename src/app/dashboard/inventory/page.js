@@ -19,6 +19,7 @@ import useProducts from '@/lib/api/hooks/useProducts';
 import Table from '@/components/dashboard/tables/table';
 import Pagination from '@/components/dashboard/tables/segments/pagination';
 import Header from '@/components/dashboard/customers/header';
+import OptionsMenu from '@/components/ui/OptionsMenu';
 import AlertModal from '@/components/dashboard/modals/alertModal';
 import ViewModal from '../../viewModal';
 import ConfirmDeleteModal from '@/components/dashboard/tables/segments/confirmDeleteModal';
@@ -234,44 +235,37 @@ export default function Inventory() {
           Listado de {t.productPlural}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
-        {hasDriveContent && (
-          <button
-            type="button"
-            onClick={() => {
-              setOnlyNoImages((v) => !v);
-              setPage(1);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold shadow-sm transition ${
-              onlyNoImages
-                ? 'border-sky-500 bg-sky-600 text-white hover:bg-sky-700'
-                : 'border-gray-200 bg-white text-gray-700 hover:border-sky-300 hover:text-sky-600'
-            }`}
-          >
-            <CameraIcon className="h-4 w-4" />
-            {onlyNoImages ? 'Mostrando: faltan fotos' : 'Ver solo los que faltan fotos'}
-          </button>
-        )}
-        {can('inventory', 'create') && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={exporting}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:border-orange-300 hover:text-orange-600 disabled:opacity-60"
-            >
-              <ArrowDownTrayIcon className="h-4 w-4" />
-              {exporting ? 'Exportando…' : 'Exportar Excel'}
-            </button>
-            <Link
-              href="/dashboard/inventory/import"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:border-orange-300 hover:text-orange-600"
-            >
-              <ArrowUpTrayIcon className="h-4 w-4" />
-              Importar Excel
-            </Link>
+          {/* Acciones secundarias recogidas en "⋯ Opciones" para no amontonar
+              el header (sobre todo en móvil). "Agregar" queda siempre visible. */}
+          <OptionsMenu
+            items={[
+              hasDriveContent && {
+                label: onlyNoImages
+                  ? 'Mostrando: faltan fotos'
+                  : 'Ver solo los que faltan fotos',
+                icon: CameraIcon,
+                active: onlyNoImages,
+                onClick: () => {
+                  setOnlyNoImages((v) => !v);
+                  setPage(1);
+                },
+              },
+              can('inventory', 'create') && {
+                label: exporting ? 'Exportando…' : 'Exportar Excel',
+                icon: ArrowDownTrayIcon,
+                onClick: handleExport,
+                disabled: exporting,
+              },
+              can('inventory', 'create') && {
+                label: 'Importar Excel',
+                icon: ArrowUpTrayIcon,
+                href: '/dashboard/inventory/import',
+              },
+            ]}
+          />
+          {can('inventory', 'create') && (
             <Header type={t.product.toLowerCase()} typeUrl="inventory" />
-          </div>
-        )}
+          )}
         </div>
       </div>
 
