@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {
   ArrowUpTrayIcon,
   ArrowDownTrayIcon,
+  CameraIcon,
 } from '@heroicons/react/24/outline';
 import { exportInventory } from '@/lib/api/routes/inventory';
 import useLiveRefresh from '@/hooks/useLiveRefresh';
@@ -56,6 +57,9 @@ export default function Inventory() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [alert, setAlert] = useState({});
   const [exporting, setExporting] = useState(false);
+  // Filtro "ver solo los que faltan fotos" (flujo de contenido / Drive).
+  const [onlyNoImages, setOnlyNoImages] = useState(false);
+  const hasDriveContent = !!usuario?.company?.driveParentFolderId;
 
   // Exporta TODO el inventario a Excel (una fila por variante) con ID y SKU como
   // llave, para editar masivamente y reimportar (y que se ACTUALICE, no duplique).
@@ -142,6 +146,7 @@ export default function Inventory() {
         limit,
         ...debouncedFilters,
         ...(viewLocal ? { localId: viewLocal } : {}),
+        ...(onlyNoImages ? { noImages: 'true' } : {}),
       });
 
       setProducts(res.data);
@@ -150,7 +155,7 @@ export default function Inventory() {
       initialLoad.current = false;
       if (background) setTimeout(endBackgroundRefresh, 300);
     }
-  }, [getProducts, page, limit, debouncedFilters, viewLocal]);
+  }, [getProducts, page, limit, debouncedFilters, viewLocal, onlyNoImages]);
 
   useEffect(() => {
     fetchProducts();
@@ -229,6 +234,23 @@ export default function Inventory() {
           Listado de {t.productPlural}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
+        {hasDriveContent && (
+          <button
+            type="button"
+            onClick={() => {
+              setOnlyNoImages((v) => !v);
+              setPage(1);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold shadow-sm transition ${
+              onlyNoImages
+                ? 'border-sky-500 bg-sky-600 text-white hover:bg-sky-700'
+                : 'border-gray-200 bg-white text-gray-700 hover:border-sky-300 hover:text-sky-600'
+            }`}
+          >
+            <CameraIcon className="h-4 w-4" />
+            {onlyNoImages ? 'Mostrando: faltan fotos' : 'Ver solo los que faltan fotos'}
+          </button>
+        )}
         {can('inventory', 'create') && (
           <div className="flex flex-wrap items-center gap-2">
             <button
