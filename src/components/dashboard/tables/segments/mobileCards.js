@@ -11,8 +11,14 @@ import InventoryNameCell from './contentData/inventoryNameCell';
 import InventoryOnlineStockCell from './contentData/inventoryOnlineStockCell';
 import DriveUploadButton from '@/components/dashboard/inventory/driveUploadButton';
 import WhatsappLink from './contentData/whatsappLink';
+import ConfirmClientButton from '@/components/appointments/ConfirmClientButton';
+import { roleLabel } from '@/config/roleLabels';
 import { customerWhatsappMessage } from '@/lib/loyaltyMessage';
-import { formatCOP, formatDateTime } from '@/lib/api/utils/utils';
+import {
+  formatCOP,
+  formatDateTime,
+  formatDateOnly,
+} from '@/lib/api/utils/utils';
 
 // Vista de TARJETAS para móvil (reemplaza la tabla en inventario/categorías/
 // marcas, donde apilar todas las columnas se vuelve confuso). Muestra solo lo
@@ -28,6 +34,7 @@ export default function MobileCards({
   setPrinterInvoice,
   setShowModalChangeAdvisor,
   onEditImages,
+  onEditAvatar,
   onRename,
   onOnlineStock,
   onQuickEdit,
@@ -275,6 +282,258 @@ export default function MobileCards({
                 {info.user?.name && (
                   <Fact label="Vendedor">{info.user.name}</Fact>
                 )}
+              </div>
+              <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50/60 px-2 py-2">
+                {renderActions(info)}
+              </div>
+            </div>
+          );
+        }
+
+        if (view === 'appointments') {
+          const custReal = info.customer?.document !== '222222222222';
+          const isPro = ['BARBERO', 'PROFESIONAL'].includes(rol);
+          const cobrada = Array.isArray(info.sales) && info.sales.length;
+          const canCharge =
+            !cobrada && !['CANCELADA', 'NO_ASISTIO'].includes(info.status);
+          return (
+            <div
+              key={info.id}
+              className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-gray-800">
+                    {info.customer?.name || 'Cita'}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-gray-400">
+                    {formatDateOnly(info.date)}
+                    {info.startTime ? ` · ${info.startTime}` : ''}
+                  </p>
+                </div>
+                <StatusBadge status={info.status} />
+              </div>
+              <div className="divide-y divide-gray-100 border-t border-gray-100 text-sm">
+                {info.service?.name && (
+                  <Fact label="Servicio">{info.service.name}</Fact>
+                )}
+                {info.barber?.name && (
+                  <Fact label="Profesional">{info.barber.name}</Fact>
+                )}
+                {info.local?.name && (
+                  <Fact label="Local">{info.local.name}</Fact>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 bg-gray-50/60 px-2 py-2">
+                <span className="flex items-center gap-2 pl-1">
+                  {!isPro && custReal && info.customer?.phone && (
+                    <ConfirmClientButton appt={info} />
+                  )}
+                  {!isPro && cobrada && (
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                      Cobrada
+                    </span>
+                  )}
+                  {!isPro && canCharge && (
+                    <Link
+                      href={`/dashboard/sales?appointment=${info.id}`}
+                      className="rounded-lg bg-orange-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-orange-700"
+                    >
+                      Cobrar
+                    </Link>
+                  )}
+                </span>
+                <span className="flex items-center gap-1">{renderActions(info)}</span>
+              </div>
+            </div>
+          );
+        }
+
+        if (view === 'expenses') {
+          const rows = [
+            ['Tipo', info.type],
+            ['Pago', info.paymentMethod],
+            ['Pagado a', info.paidTo],
+            ['Local', info.local?.name],
+            ['Proveedor', info.provider?.name],
+            ['Fecha', formatDateOnly(info.expenseDate)],
+          ];
+          return (
+            <div
+              key={info.id}
+              className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-gray-800">
+                    {info.concept || 'Gasto'}
+                  </p>
+                  <StatusBadge status={info.status} />
+                </div>
+                <span className="flex-none text-base font-bold text-gray-900">
+                  {formatCOP(info.amount)}
+                </span>
+              </div>
+              <div className="divide-y divide-gray-100 border-t border-gray-100 text-sm">
+                {rows
+                  .filter(([, v]) => v)
+                  .map(([label, value]) => (
+                    <Fact key={label} label={label}>
+                      {value}
+                    </Fact>
+                  ))}
+              </div>
+              <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50/60 px-2 py-2">
+                {renderActions(info)}
+              </div>
+            </div>
+          );
+        }
+
+        if (view === 'users') {
+          const locals = info.managedLocals?.length
+            ? info.managedLocals.map((l) => l.name).join(' · ')
+            : info.local?.name;
+          const rows = [
+            ['Documento', info.document],
+            ['Correo', info.email],
+            ['Local(es)', locals],
+            ['Dirección', info.address],
+          ];
+          return (
+            <div
+              key={info.id}
+              className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+            >
+              <div className="flex items-center gap-3 p-3">
+                <button
+                  type="button"
+                  onClick={() => onEditAvatar?.(info)}
+                  className="h-11 w-11 flex-none overflow-hidden rounded-full border border-gray-200 bg-orange-50"
+                >
+                  {info.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={info.avatar}
+                      alt={info.name || 'Foto'}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-sm font-bold text-orange-600">
+                      {(info.name || '?').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-gray-800">
+                    {info.name || '---'}
+                  </p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-gray-500">
+                      {info.role ? roleLabel(info.role, usuario?.company) : '---'}
+                    </span>
+                    <StatusBadge status={info.status} />
+                  </div>
+                </div>
+              </div>
+              <div className="divide-y divide-gray-100 border-t border-gray-100 text-sm">
+                {rows
+                  .filter(([, v]) => v)
+                  .map(([label, value]) => (
+                    <Fact key={label} label={label}>
+                      {value}
+                    </Fact>
+                  ))}
+                <Fact label="Teléfono">
+                  {info.phone ? <WhatsappLink phone={info.phone} /> : '—'}
+                </Fact>
+              </div>
+              <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50/60 px-2 py-2">
+                {renderActions(info)}
+              </div>
+            </div>
+          );
+        }
+
+        if (view === 'services') {
+          return (
+            <div
+              key={info.id}
+              className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-gray-800">
+                    {info.name || '---'}
+                  </p>
+                  {info.description && (
+                    <p className="mt-0.5 line-clamp-2 text-xs text-gray-500">
+                      {info.description}
+                    </p>
+                  )}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <StatusBadge status={info.status} />
+                    {info.duration ? (
+                      <span className="text-[11px] text-gray-400">
+                        {info.duration} min
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50/60 px-2 py-2">
+                {renderActions(info)}
+              </div>
+            </div>
+          );
+        }
+
+        if (view === 'companies') {
+          const rows = [
+            ['Tipo', info.type],
+            ['Encargado', info.manager],
+            ['Correo', info.adminEmail],
+            ['Teléfono', info.phone],
+            ['Plan', info.plan],
+            ['Dominio', info.domain],
+            [
+              'Paga hasta',
+              info.paidUntil ? formatDateOnly(info.paidUntil) : '',
+            ],
+            [
+              'Precio/mes',
+              info.monthlyPrice != null ? formatCOP(info.monthlyPrice) : '',
+            ],
+          ];
+          return (
+            <div
+              key={info.id}
+              className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+            >
+              <div className="flex items-center gap-3 p-3">
+                {info.logo && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={info.logo}
+                    alt={info.name}
+                    className="h-11 w-11 flex-none rounded-xl border border-gray-100 object-contain"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-gray-800">
+                    {info.name || '---'}
+                  </p>
+                  <StatusBadge status={info.status} />
+                </div>
+              </div>
+              <div className="divide-y divide-gray-100 border-t border-gray-100 text-sm">
+                {rows
+                  .filter(([, v]) => v)
+                  .map(([label, value]) => (
+                    <Fact key={label} label={label}>
+                      {value}
+                    </Fact>
+                  ))}
               </div>
               <div className="flex items-center justify-end gap-1 border-t border-gray-100 bg-gray-50/60 px-2 py-2">
                 {renderActions(info)}

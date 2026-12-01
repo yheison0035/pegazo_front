@@ -66,6 +66,11 @@ const Table = ({
     'locals',
     'customers',
     'delivered_sales',
+    'appointments',
+    'expenses',
+    'users',
+    'services',
+    'companies',
   ];
   const hasMobileCards = MOBILE_CARD_VIEWS.includes(view);
 
@@ -218,6 +223,7 @@ const Table = ({
               handleToggleStatus={handleToggleStatus}
               setPrinterInvoice={setPrinterInvoice}
               onEditImages={onEditImages}
+              onEditAvatar={onEditAvatar}
               onRename={onRename}
               onOnlineStock={onOnlineStock}
               onQuickEdit={onQuickEdit}
