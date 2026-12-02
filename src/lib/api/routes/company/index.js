@@ -149,6 +149,17 @@ export async function updateCrmFont(font, localId) {
   });
 }
 
+// WhatsApp Business de la empresa para confirmar pedidos de la tienda online.
+export async function getWhatsappOrderConfig() {
+  return apiFetch('/company/whatsapp-orders');
+}
+export async function updateWhatsappOrderConfig(dto) {
+  return apiFetch('/company/whatsapp-orders', {
+    method: 'PATCH',
+    body: JSON.stringify(dto),
+  });
+}
+
 // Pasarela de pagos propia de la tienda (Wompi por empresa).
 export async function getWompiConfig() {
   return apiFetch('/company/wompi');

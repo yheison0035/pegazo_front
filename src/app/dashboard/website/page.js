@@ -15,6 +15,7 @@ import AlertModal from '@/components/dashboard/modals/alertModal';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import Button from '@/components/ui/Button';
 import WompiPaymentSettings from '@/components/dashboard/website/WompiPaymentSettings';
+import WhatsappOrderSettings from '@/components/dashboard/website/WhatsappOrderSettings';
 import StorePaymentMethods from '@/components/dashboard/website/StorePaymentMethods';
 import StoreShippingSettings from '@/components/dashboard/website/StoreShippingSettings';
 import {
@@ -150,6 +151,7 @@ const TABS = [
   { id: 'contacto', label: 'Contacto' },
   { id: 'pagos', label: 'Pagos' },
   { id: 'envios', label: 'Envíos' },
+  { id: 'pedidos', label: 'Pedidos' },
 ];
 // Tabs cuyo contenido vive dentro del <form> con "Guardar cambios".
 const FORM_TABS = ['diseno', 'identidad', 'portada', 'contacto'];
@@ -812,6 +814,13 @@ export default function WebsitePage() {
         {!loading && config?.websiteEnabled && tab === 'envios' && (
           <div className="mt-5">
             <StoreShippingSettings />
+          </div>
+        )}
+
+        {/* ---------- PEDIDOS (confirmación por WhatsApp) ---------- */}
+        {!loading && config?.websiteEnabled && tab === 'pedidos' && (
+          <div className="mt-5">
+            <WhatsappOrderSettings />
           </div>
         )}
 
