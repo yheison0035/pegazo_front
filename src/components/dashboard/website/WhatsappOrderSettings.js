@@ -98,8 +98,8 @@ export default function WhatsappOrderSettings() {
               Confirmación por WhatsApp
             </h3>
             <p className="text-xs text-gray-500">
-              Envía al cliente la confirmación de su pedido desde el WhatsApp de
-              tu tienda.
+              Opcional. Envía la confirmación desde el WhatsApp propio de tu
+              tienda. Si lo dejas vacío, se envía igual por nuestro WhatsApp.
             </p>
           </div>
         </div>
@@ -107,11 +107,11 @@ export default function WhatsappOrderSettings() {
           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
             enabled
               ? 'bg-emerald-50 text-emerald-700'
-              : 'bg-amber-50 text-amber-700'
+              : 'bg-sky-50 text-sky-700'
           }`}
         >
           {enabled && <CheckBadgeIcon className="h-4 w-4" />}
-          {enabled ? 'Activo' : 'Falta configurar'}
+          {enabled ? 'Tu número activo' : 'Enviando por Pegazo'}
         </span>
       </div>
 
@@ -230,8 +230,8 @@ export default function WhatsappOrderSettings() {
                 Crea en el Administrador de WhatsApp una plantilla de categoría{' '}
                 <b>Utilidad</b> con cabecera de <b>imagen</b>, 4 variables en el
                 cuerpo (nombre, código del pedido, productos y total) y un botón
-                de <b>URL dinámica</b> con esa dirección. Si no configuras el
-                WhatsApp, la confirmación se envía solo por correo.
+                de <b>URL dinámica</b> con esa dirección. Si no configuras tu
+                propio WhatsApp, la confirmación se envía desde nuestro número.
               </p>
             </div>
           )}
