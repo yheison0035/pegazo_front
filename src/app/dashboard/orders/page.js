@@ -16,6 +16,7 @@ import {
   SHIPPING_STATUS_OPTIONS,
   shippingBadge,
   paymentBadge,
+  confirmBadge,
   orderCustomerName,
   orderCustomerPhone,
   orderWhatsappUrl,
@@ -120,6 +121,7 @@ export default function Orders() {
                   <th className="px-5 py-3 font-medium text-center">Ítems</th>
                   <th className="px-5 py-3 font-medium text-right">Total</th>
                   <th className="px-5 py-3 font-medium">Pago</th>
+                  <th className="px-5 py-3 font-medium">Confirmación</th>
                   <th className="px-5 py-3 font-medium">Envío</th>
                   <th className="px-5 py-3 font-medium">Fecha</th>
                   <th className="px-5 py-3 font-medium text-center">Ver</th>
@@ -128,7 +130,7 @@ export default function Orders() {
               <tbody>
                 {orders.length === 0 && !loading && (
                   <tr>
-                    <td colSpan={9} className="px-5 py-10 text-center text-gray-400">
+                    <td colSpan={10} className="px-5 py-10 text-center text-gray-400">
                       Aún no hay pedidos.
                     </td>
                   </tr>
@@ -165,6 +167,7 @@ export default function Orders() {
                       {formatCOP(o.totalAmount)}
                     </td>
                     <td className="px-5 py-4">{paymentBadge(o.paymentStatus)}</td>
+                    <td className="px-5 py-4">{confirmBadge(o.confirmStatus)}</td>
                     <td className="px-5 py-4">{shippingBadge(o.shippingStatus)}</td>
                     <td className="px-5 py-4 text-gray-500 whitespace-nowrap">
                       {formatDateTime(o.saleDate)}
@@ -211,6 +214,7 @@ export default function Orders() {
                 </div>
                 <div className="mt-2 flex items-center gap-2 flex-wrap">
                   {paymentBadge(o.paymentStatus)}
+                  {confirmBadge(o.confirmStatus)}
                   {shippingBadge(o.shippingStatus)}
                   <span className="text-xs text-gray-400">
                     {formatDateTime(o.saleDate)}

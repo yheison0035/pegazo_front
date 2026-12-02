@@ -72,6 +72,19 @@ export function paymentBadge(status) {
   );
 }
 
+// Confirmación del pedido POR EL CLIENTE (contra entrega): se le envió WhatsApp/
+// correo con un enlace; al tocarlo queda CONFIRMADO. Null = no aplica (ej. pago
+// en línea, que ya queda confirmado por el pago).
+export function confirmBadge(status) {
+  if (!status) return <span className="text-gray-300">—</span>;
+  if (status === 'CONFIRMADO') {
+    return <Badge cls="bg-emerald-50 text-emerald-700">Confirmado</Badge>;
+  }
+  return (
+    <Badge cls="bg-amber-50 text-amber-700">Pendiente por confirmar</Badge>
+  );
+}
+
 // El pedido puede traer cliente de ecommerce (tienda online) o cliente del CRM.
 export function orderCustomerName(order) {
   const e = order?.ecommerceCustomer;
