@@ -26,6 +26,7 @@ export default function WhatsappOrderSettings() {
   const [form, setForm] = useState({
     whatsappPhoneId: '',
     whatsappOrderTemplate: '',
+    whatsappConfirmedTemplate: '',
     whatsappLang: 'es',
     whatsappToken: '', // solo se envía si el dueño escribe uno nuevo
   });
@@ -44,6 +45,7 @@ export default function WhatsappOrderSettings() {
           ...f,
           whatsappPhoneId: data?.whatsappPhoneId || '',
           whatsappOrderTemplate: data?.whatsappOrderTemplate || '',
+          whatsappConfirmedTemplate: data?.whatsappConfirmedTemplate || '',
           whatsappLang: data?.whatsappLang || 'es',
           whatsappToken: '',
         }));
@@ -143,6 +145,23 @@ export default function WhatsappOrderSettings() {
                 autoComplete="off"
                 spellCheck={false}
               />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-gray-600">
+                Plantilla de acuse (opcional)
+              </label>
+              <input
+                className={inputCls}
+                value={form.whatsappConfirmedTemplate}
+                onChange={set('whatsappConfirmedTemplate')}
+                placeholder="Ej. pedido_confirmado"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <p className="mt-1 text-[11px] leading-snug text-gray-400">
+                Se envía cuando el cliente confirma, para avisarle que ya quedó
+                confirmado (nombre y código del pedido).
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-gray-600">
