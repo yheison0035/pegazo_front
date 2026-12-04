@@ -9,6 +9,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { getPublicCatalog } from '@/lib/api/routes/inventory';
 import { formatCOP } from '@/lib/api/utils/utils';
+import { onlyImages } from '@/lib/inventory/media';
 
 // Temas visuales del catálogo/menú público (como los "skins" de la página de
 // citas). Cada tema define las variables de color de la página. El color de
@@ -126,9 +127,10 @@ export default function PublicCatalog({ slug, config = {} }) {
     setZoom(false);
     setBig(false);
   };
+  // Solo FOTOS: los videos de la galería del producto se ven en la tienda.
   const detailImages = detail
-    ? detail.images?.length
-      ? detail.images
+    ? onlyImages(detail.images).length
+      ? onlyImages(detail.images)
       : detail.image
         ? [detail.image]
         : []
@@ -509,9 +511,9 @@ export default function PublicCatalog({ slug, config = {} }) {
                             {stateLabel(p)}
                           </span>
                         )}
-                        {p.images?.length > 1 && (
+                        {onlyImages(p.images).length > 1 && (
                           <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                            {p.images.length} fotos
+                            {onlyImages(p.images).length} fotos
                           </span>
                         )}
                       </div>

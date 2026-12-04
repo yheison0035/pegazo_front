@@ -1,7 +1,11 @@
 'use client';
 import { useState } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import { isVideoUrl } from '@/lib/inventory/media';
 
+// Galería del producto en el modal "Ver". Puede traer videos cortos: se
+// muestran con <video> (en la miniatura en silencio y en bucle; ampliado, con
+// controles).
 export default function ImageGallery({ images = [] }) {
   const [activeImage, setActiveImage] = useState(null);
 
@@ -20,14 +24,31 @@ export default function ImageGallery({ images = [] }) {
             .map((img) => (
               <div
                 key={img.id}
-                className="min-w-[90px] h-[100px] rounded-lg overflow-hidden border border-gray-200 shadow-sm cursor-pointer hover:shadow-md transition"
+                className="relative min-w-[90px] h-[100px] rounded-lg overflow-hidden border border-gray-200 shadow-sm cursor-pointer hover:shadow-md transition"
                 onClick={() => setActiveImage(img.url)}
               >
-                <img
-                  src={img.url}
-                  alt="Imagen producto"
-                  className="w-full h-full object-cover"
-                />
+                {isVideoUrl(img.url) ? (
+                  <>
+                    <video
+                      src={img.url}
+                      muted
+                      loop
+                      autoPlay
+                      playsInline
+                      preload="metadata"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute bottom-1 right-1 rounded bg-black/60 px-1 py-0.5 text-[9px] font-semibold text-white">
+                      VIDEO
+                    </span>
+                  </>
+                ) : (
+                  <img
+                    src={img.url}
+                    alt="Imagen producto"
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </div>
             ))}
         </div>
@@ -38,17 +59,30 @@ export default function ImageGallery({ images = [] }) {
           <div className="relative bg-white rounded-xl shadow-xl max-w-3xl w-full p-4">
             <button
               onClick={() => setActiveImage(null)}
-              className="absolute top-3 right-3 text-gray-500 hover:text-gray-800 cursor-pointer"
+              className="absolute top-3 right-3 z-10 text-gray-500 hover:text-gray-800 cursor-pointer"
             >
               <XMarkIcon className="w-6 h-6" />
             </button>
 
             <div className="flex justify-center">
-              <img
-                src={activeImage}
-                alt="Vista ampliada"
-                className="max-h-[80vh] object-contain rounded"
-              />
+              {isVideoUrl(activeImage) ? (
+                <video
+                  src={activeImage}
+                  controls
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  className="max-h-[80vh] object-contain rounded"
+                />
+              ) : (
+                <img
+                  src={activeImage}
+                  alt="Vista ampliada"
+                  className="max-h-[80vh] object-contain rounded"
+                />
+              )}
             </div>
           </div>
         </div>

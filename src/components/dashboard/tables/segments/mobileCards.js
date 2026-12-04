@@ -23,6 +23,7 @@ import {
   formatDateTime,
   formatDateOnly,
 } from '@/lib/api/utils/utils';
+import { firstImageUrl } from '@/lib/inventory/media';
 
 // Vista de TARJETAS para móvil (reemplaza la tabla en inventario/categorías/
 // marcas, donde apilar todas las columnas se vuelve confuso). Muestra solo lo
@@ -93,7 +94,7 @@ export default function MobileCards({
                   className="h-16 w-16 flex-none overflow-hidden rounded-xl border border-gray-100 bg-gray-50"
                 >
                   <img
-                    src={info?.images?.[0]?.url || '/images/no-image.png'}
+                    src={firstImageUrl(info?.images) || '/images/no-image.png'}
                     alt={info.name}
                     className="h-full w-full object-contain"
                   />

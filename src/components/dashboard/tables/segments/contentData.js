@@ -27,6 +27,7 @@ import {
   formatDateOnly,
 } from '@/lib/api/utils/utils';
 import { useAuth } from '@/context/authContext';
+import { firstImageUrl } from '@/lib/inventory/media';
 
 // Origen del cliente: creado en el CRM o registrado desde la tienda online.
 function CustomerSourceBadge({ source }) {
@@ -164,7 +165,7 @@ export default function ContentData({
                     className="group relative w-[60px] h-[70px] rounded-xl overflow-hidden bg-gray-50 border border-gray-100 flex items-center justify-center cursor-pointer transition hover:border-orange-300 hover:ring-2 hover:ring-orange-500/20"
                   >
                     <img
-                      src={info?.images?.[0]?.url || '/images/no-image.png'}
+                      src={firstImageUrl(info?.images) || '/images/no-image.png'}
                       alt={info.name}
                       className="w-full h-full object-contain"
                     />
