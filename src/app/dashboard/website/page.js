@@ -221,6 +221,7 @@ export default function WebsitePage() {
         youtube: settings.youtube || '',
         metaTitle: settings.metaTitle || '',
         metaDescription: settings.metaDescription || '',
+        googleSiteVerification: settings.googleSiteVerification || '',
         footerText: settings.footerText || '',
         ecommerceLocalId: settings.ecommerceLocalId || '',
       });
@@ -768,6 +769,36 @@ export default function WebsitePage() {
                     onChange={(e) => set('tiktok')(e.target.value)}
                     className={inputClass}
                   />
+                </Field>
+              </div>
+            </Section>
+
+            {/* ---------- GOOGLE / VERIFICACIÓN ---------- */}
+            <Section
+              title="Google (verificación del sitio)"
+              description="Para conectar tu tienda con Google Search Console y Google Merchant Center (Shopping), Google te pide verificar que el sitio es tuyo. Pega aquí el código que te da Google y listo: no necesitas tocar el dominio ni el DNS."
+            >
+              <div className="grid gap-4">
+                <Field label="Código de verificación de Google">
+                  <input
+                    type="text"
+                    value={form.googleSiteVerification}
+                    placeholder="Ej: AbCdEf123... (solo el valor de content)"
+                    onChange={(e) =>
+                      set('googleSiteVerification')(e.target.value.trim())
+                    }
+                    className={inputClass}
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    En Google elige el método <strong>“Etiqueta HTML”</strong>.
+                    Te dará algo como{' '}
+                    <code className="rounded bg-gray-100 px-1">
+                      &lt;meta name=&quot;google-site-verification&quot;
+                      content=&quot;ABC123&quot; /&gt;
+                    </code>
+                    . Copia <strong>solo el valor de content</strong> (ABC123) y
+                    pégalo aquí. Guarda y luego pulsa “Verificar” en Google.
+                  </p>
                 </Field>
               </div>
             </Section>
