@@ -59,6 +59,7 @@ export const getEmptyInventory = () => ({
   minStock: 0,
   unit: 'UNIDAD',
   trackStock: true,
+  allowBackorder: false,
   expiryDate: '',
   lot: '',
   status: 'ACTIVO',
@@ -208,6 +209,15 @@ export const getFormFieldsInventory = (usuario) => {
             required: false,
             helperText:
               'Si lo activas, defines el precio para la tienda online (puede ser distinto al físico).',
+          },
+          {
+            name: 'allowBackorder',
+            label: 'Seguir vendiendo sin stock (bajo pedido)',
+            type: 'checkbox',
+            required: false,
+            helperText:
+              'La tienda online sigue vendiendo este producto aunque el stock llegue a 0 (bajo pedido). Se ve igual que los demás, sin avisos. Solo aplica cuando la cantidad de la tienda sale del inventario (sin fijar una "Cantidad tienda online").',
+            hideWhen: (fd) => !fd.publishInEcommerce || fd.trackStock === false,
           },
         ]
       : []),

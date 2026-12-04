@@ -118,6 +118,7 @@ export default function EditProduct() {
       // usar el precio de venta (salePrice).
       onlinePrice: parseCOPToNumber(formData.onlinePrice),
       publishInEcommerce: Boolean(formData.publishInEcommerce),
+      allowBackorder: Boolean(formData.allowBackorder),
       minStock: numOrUndef(formData.minStock),
       unit: formData.unit || undefined,
       trackStock: formData.trackStock,

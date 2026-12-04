@@ -5,12 +5,11 @@ import { XMarkIcon, SwatchIcon } from '@heroicons/react/24/outline';
 import { setOnlineStockByColor } from '@/lib/api/routes/inventory';
 import usePermissions from '@/hooks/usePermissions';
 
-// Celda "Cantidad tienda online": doble clic para elegir, por COLOR, cuántas
-// unidades muestra y vende la tienda online (bucket virtual, no toca el stock
-// real). La tienda funciona SOLO con esta cantidad: un color vacío queda SIN
-// STOCK en la web (no cae al stock real). El stock físico se edita entrando al
-// producto. La columna solo aparece si la empresa tiene tienda online (lo
-// controla la tabla).
+// Celda "Cantidad tienda online": doble clic para fijar, por COLOR, un TOPE de
+// unidades que vende la tienda online (bucket virtual, no toca el stock real).
+// Es OPCIONAL: un color vacío usa el STOCK REAL del inventario (sincronizado).
+// El stock físico se edita entrando al producto. La columna solo aparece si la
+// empresa tiene tienda online (lo controla la tabla).
 function toQty(raw) {
   const s = String(raw ?? '').trim();
   if (s === '') return { ok: true, value: null };
@@ -88,7 +87,7 @@ export default function InventoryOnlineStockCell({ info, onChanged, tapToEdit = 
     ? `${totalColors} · colores`
     : single != null
       ? String(single)
-      : 'Sin stock';
+      : 'Según inventario';
   const isSet = perColor || single != null;
 
   return (
@@ -167,7 +166,7 @@ export default function InventoryOnlineStockCell({ info, onChanged, tapToEdit = 
                         inputMode="numeric"
                         value={colorMap[v.id] ?? ''}
                         disabled={saving}
-                        placeholder="Sin stock"
+                        placeholder="Inventario"
                         onChange={(e) =>
                           setColorMap((m) => ({ ...m, [v.id]: e.target.value }))
                         }
@@ -177,10 +176,10 @@ export default function InventoryOnlineStockCell({ info, onChanged, tapToEdit = 
                   ))}
                 </div>
                 <p className="mt-2 text-xs text-gray-500">
-                  La tienda online vende <strong>solo</strong> estas cantidades.
-                  Un color <strong>vacío</strong> queda <strong>sin stock</strong>{' '}
-                  en la web. El <strong>stock físico</strong> se edita entrando al
-                  producto.
+                  Esto es un <strong>tope opcional</strong> para la tienda online.
+                  Un color <strong>vacío</strong> usa el{' '}
+                  <strong>stock real del inventario</strong>. El{' '}
+                  <strong>stock físico</strong> se edita entrando al producto.
                 </p>
               </>
             )}
