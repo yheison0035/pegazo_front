@@ -264,7 +264,12 @@ export const WIDGETS = [
     applies: (data) => !data.isLender,
     Render: ({ data }) => {
       const { home } = data;
-      const byMethod = home?.today?.byMethod || [];
+      // Desglose "por medio de pago" = DINERO RECIBIDO por método (lo que entró
+      // hoy, incluyendo iniciales de separe/crédito). Más útil para la caja.
+      const byMethod = home?.received?.byMethod || home?.today?.byMethod || [];
+      // ¿La cifra recibida difiere de las ventas cobradas? Pasa cuando hubo
+      // iniciales/abonos de separe o crédito (dinero que entró sin ser "venta").
+      const hasReceived = !!home?.received;
       // Fecha de hoy en zona Colombia para llevar al listado ya filtrado.
       const todayCol = new Date().toLocaleDateString('en-CA', {
         timeZone: 'America/Bogota',
@@ -277,20 +282,35 @@ export const WIDGETS = [
           <Label>Hoy</Label>
           <div className="grid grid-cols-2 gap-2">
             <Stat
-              // El monto del día es dinero VENDIDO (ventas), aunque el negocio
-              // llame "pedidos" a sus operaciones (ej. televentas/restaurante).
-              label="Ventas"
-              value={home ? formatCOP(home.today.total) : '—'}
+              // Dinero que ENTRÓ hoy (contado + iniciales/abonos de separe y
+              // crédito, cualquier medio). Es lo que debe cuadrar con caja.
+              label="Recibido"
+              value={
+                home
+                  ? formatCOP(hasReceived ? home.received.total : home.today.total)
+                  : '—'
+              }
               accent="text-emerald-600"
             />
-            <Stat label="Nº de hoy" value={home ? home.today.count : '—'} />
+            <Stat
+              // Facturación cobrada del día (ventas pagadas). Puede ser menor que
+              // "Recibido" si hubo iniciales de separe/crédito.
+              label="Ventas"
+              value={home ? formatCOP(home.today.total) : '—'}
+            />
           </div>
+          {home && (
+            <p className="mt-1 text-[11px] text-gray-400">
+              Nº de hoy: {home.today.count} · “Recibido” incluye iniciales de
+              separe y crédito.
+            </p>
+          )}
 
-          {/* Desglose por medio de pago (para no abrir el historial) */}
+          {/* Desglose por medio de pago (dinero recibido, para cuadrar caja) */}
           {byMethod.length > 0 && (
             <div className="mt-3 border-t border-gray-100 pt-2">
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                Por medio de pago
+                Recibido por medio de pago
               </p>
               <ul className="space-y-1">
                 {byMethod.map((m) => (

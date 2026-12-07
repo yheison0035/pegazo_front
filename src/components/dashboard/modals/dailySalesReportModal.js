@@ -166,7 +166,51 @@ export default function DailySalesReportModal({ onClose }) {
                     </div>
                   ))}
                 </div>
+                <p className="mt-3 text-xs text-gray-400">
+                  “Ventas del día” es la facturación (no incluye apartados hasta
+                  entregarse).
+                </p>
               </div>
+
+              {/* DINERO RECIBIDO: lo que realmente entró (contado + iniciales/
+                  abonos de separe y crédito, cualquier método). */}
+              {result.received && (
+                <div className="bg-white border border-emerald-200 rounded-2xl shadow-sm p-6">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-1">
+                    Dinero recibido (ingresos de caja)
+                  </h3>
+                  <p className="text-xs text-gray-500 mb-4">
+                    Lo que realmente entró hoy: contado + iniciales y abonos de
+                    separe/crédito, en cualquier medio de pago.
+                  </p>
+
+                  <div className="flex justify-between items-center mb-4">
+                    <span className="text-sm text-gray-600">Total recibido</span>
+                    <span className="text-2xl font-bold text-emerald-600">
+                      {formatCOP(result.received.total)}
+                    </span>
+                  </div>
+
+                  {result.received.byMethod &&
+                    Object.keys(result.received.byMethod).length > 0 && (
+                      <div className="border-t pt-3 space-y-2">
+                        {Object.entries(result.received.byMethod).map(
+                          ([method, total]) => (
+                            <div
+                              key={method}
+                              className="flex justify-between text-sm text-gray-700"
+                            >
+                              <span>{method}</span>
+                              <span className="font-medium">
+                                {formatCOP(total) || '$ 0'}
+                              </span>
+                            </div>
+                          ),
+                        )}
+                      </div>
+                    )}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {Object.entries(result.methods).map(([method, data]) => (
