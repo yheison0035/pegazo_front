@@ -160,8 +160,8 @@ describe('Inventario · listado', () => {
     await renderPage(<InventoryPage />);
     const call = await waitForCall(api, 'GET', /^\/inventory$/);
     expect(call.query).toMatchObject({ page: '1', limit: '10' });
-    expect(screen.getByText('CAMISETA BÁSICA')).toBeInTheDocument();
-    expect(screen.getByText('GORRA NEGRA')).toBeInTheDocument();
+    expect(screen.getAllByText('CAMISETA BÁSICA').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('GORRA NEGRA').length).toBeGreaterThan(0);
     expect(screen.getByText('Listado de Productos')).toBeInTheDocument();
   });
 
@@ -214,6 +214,7 @@ describe('Inventario · listado', () => {
   it('exporta todo el inventario a Excel con ID y SKU como llave', async () => {
     await renderPage(<InventoryPage />);
     await waitForCall(api, 'GET', /^\/inventory$/);
+    await click(button('Opciones'));
     await click(button('Exportar Excel'));
     await waitForCall(api, 'GET', /^\/inventory\/export$/);
     await waitFor(() => expect(xlsxMock.writeFile).toHaveBeenCalledTimes(1));
@@ -226,6 +227,7 @@ describe('Inventario · listado', () => {
     api.set('GET', /^\/inventory\/export$/, ok([]));
     await renderPage(<InventoryPage />);
     await waitForCall(api, 'GET', /^\/inventory$/);
+    await click(button('Opciones'));
     await click(button('Exportar Excel'));
     await expectToast('warning', 'No hay productos para exportar');
     expect(xlsxMock.writeFile).not.toHaveBeenCalled();
@@ -234,6 +236,8 @@ describe('Inventario · listado', () => {
   it('los accesos a importar y crear apuntan a sus pantallas', async () => {
     await renderPage(<InventoryPage />);
     await waitForCall(api, 'GET', /^\/inventory$/);
+    // "Importar Excel" vive dentro del menú "⋯ Opciones"; hay que abrirlo.
+    await click(button('Opciones'));
     expect(screen.getByText('Importar Excel').closest('a')).toHaveAttribute('href', '/dashboard/inventory/import');
     expect(screen.getByText('Agregar producto').closest('a')).toHaveAttribute('href', '/dashboard/inventory/new');
     expect(rowButton('CAMISETA BÁSICA', 'Editar')).toHaveAttribute('href', '/dashboard/inventory/edit/1');
@@ -455,7 +459,7 @@ describe('Inventario · edición rápida del nombre (doble clic)', () => {
     await renderPage(<InventoryPage />);
     await waitForCall(api, 'GET', /^\/inventory$/);
 
-    const nameEl = await screen.findByText('CAMISETA BÁSICA');
+    const nameEl = (await screen.findAllByText('CAMISETA BÁSICA'))[0];
     await act(async () => fireEvent.doubleClick(nameEl));
 
     const input = await screen.findByLabelText('Editar nombre del producto');
@@ -469,7 +473,7 @@ describe('Inventario · edición rápida del nombre (doble clic)', () => {
 
     // El nombre mostrado se actualiza y el input desaparece; NO se dispara el
     // PUT completo (no se toca el resto del producto).
-    expect(await screen.findByText('CAMISETA PREMIUM')).toBeInTheDocument();
+    expect((await screen.findAllByText('CAMISETA PREMIUM')).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText('Editar nombre del producto')).toBeNull();
     expect(api.count('PUT', /^\/inventory\/\d+$/)).toBe(0);
   });
@@ -478,7 +482,7 @@ describe('Inventario · edición rápida del nombre (doble clic)', () => {
     await renderPage(<InventoryPage />);
     await waitForCall(api, 'GET', /^\/inventory$/);
 
-    const nameEl = await screen.findByText('GORRA NEGRA');
+    const nameEl = (await screen.findAllByText('GORRA NEGRA'))[0];
     await act(async () => fireEvent.doubleClick(nameEl));
 
     const input = await screen.findByLabelText('Editar nombre del producto');
@@ -490,7 +494,7 @@ describe('Inventario · edición rápida del nombre (doble clic)', () => {
         screen.queryByLabelText('Editar nombre del producto'),
       ).toBeNull(),
     );
-    expect(screen.getByText('GORRA NEGRA')).toBeInTheDocument();
+    expect(screen.getAllByText('GORRA NEGRA').length).toBeGreaterThan(0);
     expect(api.count('PATCH', /^\/inventory\/\d+\/name$/)).toBe(0);
   });
 
@@ -498,7 +502,7 @@ describe('Inventario · edición rápida del nombre (doble clic)', () => {
     await renderPage(<InventoryPage />);
     await waitForCall(api, 'GET', /^\/inventory$/);
 
-    const nameEl = await screen.findByText('CAMISETA BÁSICA');
+    const nameEl = (await screen.findAllByText('CAMISETA BÁSICA'))[0];
     await act(async () => fireEvent.doubleClick(nameEl));
 
     const input = await screen.findByLabelText('Editar nombre del producto');
@@ -522,50 +526,59 @@ describe('Inventario · cantidad tienda online', () => {
     expect(screen.queryByText('Cantidad tienda online')).toBeNull();
   });
 
-  it('muestra la columna y edita la cantidad online con doble clic (PATCH, sin tocar el stock real)', async () => {
+  it('muestra la columna y fija el tope por color con doble clic (PATCH, sin tocar el stock real)', async () => {
     resetBehavior({ company: { websiteEnabled: true, domain: 'mitienda.com' } });
     api = inventoryApi();
     await renderPage(<InventoryPage />);
     await waitForCall(api, 'GET', /^\/inventory$/);
 
-    // La columna aparece; el producto sin cantidad online muestra "Stock real".
+    // La columna aparece; sin tope fijado, la celda muestra "Según inventario".
     expect(screen.getByText('Cantidad tienda online')).toBeInTheDocument();
-    const cells = screen.getAllByText('Stock real');
-    expect(cells.length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Según inventario').length).toBeGreaterThan(0);
 
-    await act(async () => fireEvent.doubleClick(cells[0]));
-    const input = await screen.findByLabelText('Editar cantidad de la tienda online');
-    await typeInto(input, '50');
-    await click(button('Guardar cantidad de la tienda online'));
+    // La celda de ESCRITORIO abre con doble clic (se distingue por su title; la
+    // de móvil abre con un clic).
+    const cell = screen.getAllByTitle(/Doble clic para elegir/)[0];
+    await act(async () => fireEvent.doubleClick(cell));
+    const modal = (await screen.findByText('Tienda online por color')).closest('.fixed');
+    const input = within(modal).getByRole('spinbutton');
+    await act(async () => fireEvent.change(input, { target: { value: '50' } }));
+    await click(within(modal).getByRole('button', { name: 'Guardar' }));
 
+    // Se guarda por color (bucket por variante), no el stock real.
     const call = await waitForCall(api, 'PATCH', /^\/inventory\/1\/online-stock$/);
-    expect(call.body).toEqual({ onlineStock: 50 });
-    // No se dispara ningún PUT del producto (no se toca el stock real).
+    expect(call.body).toEqual({ variants: [{ variantId: 11, onlineStock: 50 }] });
     expect(api.count('PUT', /^\/inventory\/\d+$/)).toBe(0);
-    // El badge de la celda muestra la cantidad online guardada.
-    expect(
-      await screen.findByText('50', { selector: '.bg-indigo-50' }),
-    ).toBeInTheDocument();
   });
 
-  it('dejar el campo vacío lo limpia (la tienda vuelve al stock real)', async () => {
+  it('dejar el color vacío lo limpia (la tienda vuelve al stock real)', async () => {
     resetBehavior({ company: { websiteEnabled: true, domain: 'mitienda.com' } });
     api = inventoryApi();
-    // Un producto que YA tiene cantidad online definida.
+    // Un producto cuya variante YA tiene un tope online fijado.
     api.set('GET', /^\/inventory$/, list(
-      [{ ...PRODUCTS[0], onlineStock: 30 }, PRODUCTS[1]],
+      [
+        {
+          ...PRODUCTS[0],
+          variants: [{ id: 11, color: 'ÚNICO', stock: 12, onlineStock: 30 }],
+        },
+        PRODUCTS[1],
+      ],
       { total: 2 },
     ));
     await renderPage(<InventoryPage />);
     await waitForCall(api, 'GET', /^\/inventory$/);
 
-    const badge = await screen.findByText('30');
-    await act(async () => fireEvent.doubleClick(badge));
-    const input = await screen.findByLabelText('Editar cantidad de la tienda online');
+    // Con tope por color, la celda muestra "… · colores". Abrimos la de
+    // escritorio (doble clic) identificándola por su title.
+    await screen.findAllByText(/colores/);
+    const cell = screen.getAllByTitle(/Doble clic para elegir/)[0];
+    await act(async () => fireEvent.doubleClick(cell));
+    const modal = (await screen.findByText('Tienda online por color')).closest('.fixed');
+    const input = within(modal).getByRole('spinbutton');
     await act(async () => fireEvent.change(input, { target: { value: '' } }));
-    await click(button('Guardar cantidad de la tienda online'));
+    await click(within(modal).getByRole('button', { name: 'Guardar' }));
 
     const call = await waitForCall(api, 'PATCH', /^\/inventory\/1\/online-stock$/);
-    expect(call.body).toEqual({ onlineStock: null });
+    expect(call.body).toEqual({ variants: [{ variantId: 11, onlineStock: null }] });
   });
 });

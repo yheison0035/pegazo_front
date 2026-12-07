@@ -110,9 +110,10 @@ describe('Ventas realizadas · listado', () => {
     await renderPage(<DeliveredSalesPage />);
     const call = await waitForCall(api, 'GET', /^\/sales$/);
     expect(call.query).toMatchObject({ page: '1', limit: '10' });
-    expect(screen.getByText('FV-0001')).toBeInTheDocument();
-    expect(screen.getByText('FV-0002')).toBeInTheDocument();
-    expect(screen.getByText('ANA PÉREZ')).toBeInTheDocument();
+    // La tabla se renderiza en escritorio y móvil (mismo texto 2 veces).
+    expect(screen.getAllByText('FV-0001').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('FV-0002').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('ANA PÉREZ').length).toBeGreaterThan(0);
   });
 
   it('filtra por número de factura y por fecha', async () => {

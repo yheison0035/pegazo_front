@@ -59,8 +59,8 @@ describe('Plataforma · Empresas', () => {
     await renderPage(<CompaniesPage />);
     const call = await waitForCall(api, 'GET', LIST_RE);
     expect(call.query).toMatchObject({ page: '1', limit: '10' });
-    expect(await screen.findByText('NEGOCIO UNO')).toBeInTheDocument();
-    expect(screen.getByText('NEGOCIO DOS')).toBeInTheDocument();
+    expect((await screen.findAllByText('NEGOCIO UNO'))[0]).toBeInTheDocument();
+    expect(screen.getAllByText('NEGOCIO DOS')[0]).toBeInTheDocument();
     expect(rowButton('NEGOCIO UNO', 'Ver panel de la empresa')).toHaveAttribute('href', '/platform/companies/1');
     expect(rowButton('NEGOCIO UNO', 'Editar')).toHaveAttribute('href', '/platform/companies/edit/1');
     expect(rowButton('NEGOCIO UNO', 'Desactivar (suspender)')).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe('Plataforma · Empresas', () => {
 
   it('desactivar pide confirmación, cambia el estado y recarga', async () => {
     await renderPage(<CompaniesPage />);
-    await screen.findByText('NEGOCIO UNO');
+    (await screen.findAllByText('NEGOCIO UNO'))[0];
     await click(rowButton('NEGOCIO UNO', 'Desactivar (suspender)'));
     expect(await screen.findByText('¿Desactivar empresa?')).toBeInTheDocument();
     await click(button('Cancelar'));
@@ -104,7 +104,7 @@ describe('Plataforma · Empresas', () => {
 
   it('reactivar una empresa inactiva', async () => {
     await renderPage(<CompaniesPage />);
-    await screen.findByText('NEGOCIO DOS');
+    (await screen.findAllByText('NEGOCIO DOS'))[0];
     await click(rowButton('NEGOCIO DOS', 'Activar'));
     expect(await screen.findByText('¿Reactivar empresa?')).toBeInTheDocument();
     await click(button('Reactivar'));
@@ -116,7 +116,7 @@ describe('Plataforma · Empresas', () => {
   it('si el backend rechaza el cambio de estado, se avisa', async () => {
     api.set('PATCH', /^\/companies\/\d+\/status$/, fail(400, 'Empresa bloqueada'));
     await renderPage(<CompaniesPage />);
-    await screen.findByText('NEGOCIO UNO');
+    (await screen.findAllByText('NEGOCIO UNO'))[0];
     await click(rowButton('NEGOCIO UNO', 'Desactivar (suspender)'));
     await click(button('Desactivar'));
     await expectToast('error', 'Empresa bloqueada');
@@ -124,7 +124,7 @@ describe('Plataforma · Empresas', () => {
 
   it('"Entrar como esta empresa" impersona y guarda el token del dueño', async () => {
     await renderPage(<CompaniesPage />);
-    await screen.findByText('NEGOCIO UNO');
+    (await screen.findAllByText('NEGOCIO UNO'))[0];
     await click(rowButton('NEGOCIO UNO', 'Entrar como esta empresa'));
     await waitForCall(api, 'POST', /^\/auth\/impersonate\/1$/);
     await waitFor(() => expect(localStorage.getItem('token')).toBe('tok-imp'));
@@ -132,7 +132,7 @@ describe('Plataforma · Empresas', () => {
 
   it('eliminar pide confirmación y borra', async () => {
     await renderPage(<CompaniesPage />);
-    await screen.findByText('NEGOCIO UNO');
+    (await screen.findAllByText('NEGOCIO UNO'))[0];
     await click(rowButton('NEGOCIO UNO', 'Eliminar'));
     const modal = within(screen.getByText('Confirmar eliminación').parentElement);
     expect(modal.getByText(/NEGOCIO UNO/)).toBeInTheDocument();

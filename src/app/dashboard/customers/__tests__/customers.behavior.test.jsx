@@ -69,8 +69,8 @@ describe('Clientes · listado', () => {
     const call = await waitForCall(api, 'GET', /^\/customers$/);
     expect(call.query).toMatchObject({ page: '1', limit: '10' });
     expect(call.headers.Authorization).toBe('Bearer test-token');
-    expect(screen.getByText('ANA PÉREZ')).toBeInTheDocument();
-    expect(screen.getByText('EMPRESA SAS')).toBeInTheDocument();
+    expect(screen.getAllByText('ANA PÉREZ')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('EMPRESA SAS')[0]).toBeInTheDocument();
     expect(screen.getByText('Listado de Clientes')).toBeInTheDocument();
   });
 
@@ -120,7 +120,7 @@ describe('Clientes · listado', () => {
     await waitForCall(api, 'GET', /^\/customers$/);
     await click(rowButton('EMPRESA SAS', 'Eliminar'));
     const modal = screen.getByText('Confirmar eliminación').parentElement;
-    expect(within(modal).getByText('EMPRESA SAS')).toBeInTheDocument();
+    expect(within(modal).getAllByText('EMPRESA SAS')[0]).toBeInTheDocument();
     expect(api.count('DELETE', /^\/customers/)).toBe(0);
     await click(within(modal).getByRole('button', { name: 'Eliminar' }));
     const del = await waitForCall(api, 'DELETE', /^\/customers\/2$/);
@@ -165,7 +165,7 @@ describe('Clientes · listado', () => {
     await waitForCall(api, 'DELETE', /^\/customers\/1$/);
     await expectToast('error', 'ventas asociadas');
     expect(screen.queryByText('Confirmar eliminación')).not.toBeInTheDocument();
-    expect(screen.getByText('ANA PÉREZ')).toBeInTheDocument();
+    expect(screen.getAllByText('ANA PÉREZ')[0]).toBeInTheDocument();
   });
 });
 

@@ -73,8 +73,9 @@ export function describeCatalogList(o) {
       const call = await waitForCall(api, 'GET', LIST_RE);
       expect(call.query).toMatchObject({ page: '1', limit: '10' });
       expect(screen.getByText(o.heading)).toBeInTheDocument();
-      expect(screen.getByText(o.rowText)).toBeInTheDocument();
-      expect(screen.getByText(o.secondRowText)).toBeInTheDocument();
+      // La tabla se renderiza en escritorio y móvil (mismo texto 2 veces).
+      expect(screen.getAllByText(o.rowText)[0]).toBeInTheDocument();
+      expect(screen.getAllByText(o.secondRowText)[0]).toBeInTheDocument();
     });
 
     if (o.filterPlaceholder) {
@@ -161,7 +162,7 @@ export function describeCatalogList(o) {
           const api = makeApi();
           await renderPage(<o.Page />);
           await waitForCall(api, 'GET', LIST_RE);
-          expect(screen.getByText(o.rowText)).toBeInTheDocument();
+          expect(screen.getAllByText(o.rowText)[0]).toBeInTheDocument();
           expect(queryRowButton(o.rowText, 'Eliminar')).toBeNull();
         });
       }

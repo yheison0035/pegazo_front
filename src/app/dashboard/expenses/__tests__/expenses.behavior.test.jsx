@@ -114,8 +114,8 @@ describe('Gastos · listado', () => {
     await renderPage(<ExpensesPage />);
     const call = await waitForCall(api, 'GET', /^\/expenses$/);
     expect(call.query).toMatchObject({ page: '1', limit: '10' });
-    expect(screen.getByText('LUZ ENERO')).toBeInTheDocument();
-    expect(screen.getByText('ARRIENDO ENERO')).toBeInTheDocument();
+    expect(screen.getAllByText('LUZ ENERO')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('ARRIENDO ENERO')[0]).toBeInTheDocument();
     expect(screen.getByText('Agregar Gastos').closest('a')).toHaveAttribute('href', '/dashboard/expenses/new');
   });
 
@@ -145,7 +145,7 @@ describe('Gastos · listado', () => {
     await waitForCall(api, 'GET', /^\/expenses$/);
     await click(rowButton('ARRIENDO ENERO', 'Ver detalle'));
     const modal = screen.getByText('Detalles del Pago').closest('.fixed');
-    expect(within(modal).getByText('ARRIENDO ENERO')).toBeInTheDocument();
+    expect(within(modal).getAllByText('ARRIENDO ENERO')[0]).toBeInTheDocument();
     expect(within(modal).getByText('Proveedor Uno')).toBeInTheDocument();
   });
 
@@ -154,7 +154,7 @@ describe('Gastos · listado', () => {
     await waitForCall(api, 'GET', /^\/expenses$/);
     await click(rowButton('LUZ ENERO', 'Eliminar'));
     const modal = screen.getByText('Confirmar eliminación').parentElement;
-    expect(within(modal).getByText('LUZ ENERO')).toBeInTheDocument();
+    expect(within(modal).getAllByText('LUZ ENERO')[0]).toBeInTheDocument();
     await click(within(modal).getByRole('button', { name: 'Eliminar' }));
     await waitForCall(api, 'DELETE', /^\/expenses\/1$/);
     await waitForCall(api, 'GET', /^\/expenses$/, { count: 2 });
