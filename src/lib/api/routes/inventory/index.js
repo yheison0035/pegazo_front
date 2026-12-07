@@ -197,6 +197,22 @@ export async function setProductAvailability(id, available) {
   });
 }
 
+// Sube media (imagen/video) para los BLOQUES DE USO de la tienda online de un
+// producto y devuelve las URLs { url, type } (se guardan en ecommerceContent).
+export async function uploadEcommerceMedia(productId, files) {
+  const list = Array.from(files || []);
+  if (!list.length) return { success: true, data: [] };
+
+  const formData = new FormData();
+  list.forEach((f) => formData.append('files', f));
+
+  return apiFetch(`/inventory/${productId}/ecommerce-media`, {
+    method: 'POST',
+    body: formData,
+    headers: undefined,
+  });
+}
+
 export async function uploadProductImages(productId, images) {
   if (!Array.isArray(images)) return;
 

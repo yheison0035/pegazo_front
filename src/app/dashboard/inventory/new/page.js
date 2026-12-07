@@ -15,11 +15,13 @@ import { parseCOPToNumber } from '@/lib/api/utils/utils';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import Button from '@/components/ui/Button';
 import InventorySpecsModal from '@/components/dashboard/inventory/inventorySpecsModal';
+import EcommerceContentModal from '@/components/dashboard/inventory/ecommerceContentModal';
 import AiGenerateButton from '@/components/dashboard/inventory/aiGenerateButton';
 import {
   PlusIcon,
   ArrowRightIcon,
   ArrowLeftIcon,
+  StarIcon,
 } from '@heroicons/react/24/outline';
 import { canSeeOldPrice } from '@/hooks/inventory.permissions';
 import { getCategories } from '@/lib/api/routes/categories';
@@ -36,10 +38,14 @@ export default function NewProduct() {
   const [images, setImages] = useState([]);
   const [showImages, setShowImages] = useState(false);
   const [showSpecsModal, setShowSpecsModal] = useState(false);
+  const [showEcommerceModal, setShowEcommerceModal] = useState(false);
   const [deps, setDeps] = useState({ loading: true, missing: [] });
   const auth = useAuth();
   const usuario = auth?.usuario;
   const showOldPrice = canSeeOldPrice(usuario);
+  const hasOnlineStore = !!(
+    usuario?.company?.websiteEnabled && usuario?.company?.domain
+  );
   const terms = getTerms(usuario?.company);
   // En comida el módulo es un "Menú" (carta): el texto cambia a "Agregar al menú".
   const isMenu = terms.catalogLabel === 'Menú';
@@ -294,6 +300,16 @@ export default function NewProduct() {
                 Características y especificaciones
               </Button>
             )}
+            {hasOnlineStore && (
+              <Button
+                variant="add"
+                icon={StarIcon}
+                type="button"
+                onClick={() => setShowEcommerceModal(true)}
+              >
+                Producto estrella (tienda online)
+              </Button>
+            )}
           </div>
         </div>
 
@@ -325,6 +341,14 @@ export default function NewProduct() {
           onClose={() => setShowSpecsModal(false)}
           formData={formData}
           setFormData={setFormData}
+        />
+
+        <EcommerceContentModal
+          open={showEcommerceModal}
+          onClose={() => setShowEcommerceModal(false)}
+          formData={formData}
+          setFormData={setFormData}
+          productId={null}
         />
       </div>
     </>

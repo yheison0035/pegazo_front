@@ -14,9 +14,10 @@ import { parseCOPToNumber } from '@/lib/api/utils/utils';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import Button from '@/components/ui/Button';
 import InventorySpecsModal from '@/components/dashboard/inventory/inventorySpecsModal';
+import EcommerceContentModal from '@/components/dashboard/inventory/ecommerceContentModal';
 import AiGenerateButton from '@/components/dashboard/inventory/aiGenerateButton';
 import RecipeModal from '@/components/dashboard/inventory/recipeModal';
-import { PencilIcon, BeakerIcon } from '@heroicons/react/24/outline';
+import { PencilIcon, BeakerIcon, StarIcon } from '@heroicons/react/24/outline';
 import { canSeeOldPrice } from '@/hooks/inventory.permissions';
 import { isFoodBusiness } from '@/lib/appointmentsAccess';
 import { createStockRequest } from '@/lib/api/routes/stock-requests';
@@ -33,6 +34,7 @@ export default function EditProduct() {
   const [showImages, setShowImages] = useState(false);
   const [showSpecsModal, setShowSpecsModal] = useState(false);
   const [showRecipeModal, setShowRecipeModal] = useState(false);
+  const [showEcommerceModal, setShowEcommerceModal] = useState(false);
   // Stock original por variante (para detectar disminuciones al guardar).
   const [originalStock, setOriginalStock] = useState({});
   // Modal de solicitud de disminución: guarda el payload y las líneas a pedir.
@@ -51,6 +53,11 @@ export default function EditProduct() {
   // La receta solo aplica a platos elaborados (sin stock) en verticales de comida.
   const isFood = isFoodBusiness(usuario);
   const showRecipe = isFood && formData?.trackStock === false;
+  // La empresa tiene tienda online (publicada + dominio): mismo criterio que el
+  // resto de opciones de tienda. Solo entonces mostramos "Producto estrella".
+  const hasOnlineStore = !!(
+    usuario?.company?.websiteEnabled && usuario?.company?.domain
+  );
 
   const { getProductById, updateProduct, uploadProductImages, loading } =
     useProducts();
@@ -119,6 +126,9 @@ export default function EditProduct() {
       onlinePrice: parseCOPToNumber(formData.onlinePrice),
       publishInEcommerce: Boolean(formData.publishInEcommerce),
       allowBackorder: Boolean(formData.allowBackorder),
+      // Contenido de la tienda online (producto estrella, garantía, viñetas,
+      // bloques de uso). Null limpia el campo; undefined lo deja igual.
+      ecommerceContent: formData.ecommerceContent ?? null,
       minStock: numOrUndef(formData.minStock),
       unit: formData.unit || undefined,
       trackStock: formData.trackStock,
@@ -290,6 +300,16 @@ export default function EditProduct() {
                 Características y especificaciones
               </Button>
             )}
+            {hasOnlineStore && (
+              <Button
+                variant="add"
+                icon={StarIcon}
+                type="button"
+                onClick={() => setShowEcommerceModal(true)}
+              >
+                Producto estrella (tienda online)
+              </Button>
+            )}
           </div>
         </div>
 
@@ -320,6 +340,14 @@ export default function EditProduct() {
           onClose={() => setShowSpecsModal(false)}
           formData={formData}
           setFormData={setFormData}
+        />
+
+        <EcommerceContentModal
+          open={showEcommerceModal}
+          onClose={() => setShowEcommerceModal(false)}
+          formData={formData}
+          setFormData={setFormData}
+          productId={id}
         />
 
         <RecipeModal
