@@ -179,9 +179,15 @@ export default function SalesRangeReModal({ onClose }) {
 
           {result && (
             <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                Resumen General
+              <h3 className="text-lg font-semibold text-gray-800 mb-1">
+                Facturación y comisiones por asesor
               </h3>
+              <p className="text-xs text-gray-500 mb-4">
+                Este reporte muestra lo <strong>facturado</strong> (ventas) y la
+                comisión de cada asesor. Para “lo que entró a caja” (con abonos
+                de separe/crédito) usa <strong>Venta por Día</strong> o{' '}
+                <strong>Ventas generales</strong>.
+              </p>
 
               {/* Desglose por barbero/asesor: lo vendido, su % y lo que gana */}
               {Array.isArray(result.total.users) &&

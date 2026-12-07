@@ -151,21 +151,16 @@ export default function SalesRangeGeneralModal({ onClose }) {
           {result && (
             <>
               <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                  Resumen General
+                <h3 className="text-lg font-semibold text-gray-800 mb-1">
+                  Ventas (facturación)
                 </h3>
+                <p className="text-xs text-gray-500 mb-4">
+                  Lo facturado del {result.startDate} al {result.endDate}. No
+                  incluye apartados hasta entregarse; el crédito cuenta completo.
+                </p>
 
                 <div className="flex justify-between items-center mb-4">
-                  <span className="text-sm text-gray-600">
-                    Ventas del{' '}
-                    <span className="font-bold text-gray-900">
-                      {result.startDate}
-                    </span>{' '}
-                    al{' '}
-                    <span className="font-bold text-gray-900">
-                      {result.endDate}
-                    </span>
-                  </span>
+                  <span className="text-sm text-gray-600">Total facturado</span>
                   <span className="text-2xl font-bold text-orange-600">
                     {formatCOP(result.total.total)}
                   </span>
@@ -192,6 +187,43 @@ export default function SalesRangeGeneralModal({ onClose }) {
                   ))}
                 </div>
               </div>
+
+              {/* DINERO RECIBIDO en el rango (ingresos de caja). */}
+              {result.received && (
+                <div className="bg-white border border-emerald-200 rounded-2xl shadow-sm p-6">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-1">
+                    Dinero recibido (ingresos de caja)
+                  </h3>
+                  <p className="text-xs text-gray-500 mb-4">
+                    Lo que realmente entró en el rango: contado + iniciales y
+                    abonos de separe/crédito, en cualquier medio de pago.
+                  </p>
+                  <div className="flex justify-between items-center mb-4">
+                    <span className="text-sm text-gray-600">Total recibido</span>
+                    <span className="text-2xl font-bold text-emerald-600">
+                      {formatCOP(result.received.total)}
+                    </span>
+                  </div>
+                  {result.received.byMethod &&
+                    Object.keys(result.received.byMethod).length > 0 && (
+                      <div className="border-t pt-3 space-y-2">
+                        {Object.entries(result.received.byMethod).map(
+                          ([method, total]) => (
+                            <div
+                              key={method}
+                              className="flex justify-between text-sm text-gray-700"
+                            >
+                              <span>{method}</span>
+                              <span className="font-medium">
+                                {formatCOP(total) || '$ 0'}
+                              </span>
+                            </div>
+                          ),
+                        )}
+                      </div>
+                    )}
+                </div>
+              )}
 
               <div className="mt-3 border-t border-gray-300 pt-3 space-y-2">
                 <h4 className="text-lg font-semibold text-gray-800 mb-4">

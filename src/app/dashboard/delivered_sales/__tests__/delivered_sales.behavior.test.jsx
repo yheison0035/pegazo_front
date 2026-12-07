@@ -168,6 +168,7 @@ describe('Ventas realizadas · listado', () => {
   it('exporta CSV con todas las ventas filtradas', async () => {
     await renderPage(<DeliveredSalesPage />);
     await waitForCall(api, 'GET', /^\/sales$/);
+    await click(button('Opciones'));
     await click(button('Exportar CSV'));
     const call = await waitForCall(api, 'GET', /^\/sales$/, { count: 2 });
     expect(call.query).toMatchObject({ page: '1', limit: '5000' });
@@ -210,6 +211,8 @@ describe('Ventas realizadas · reportes', () => {
   async function openReport(name, title) {
     await renderPage(<DeliveredSalesPage />);
     await waitForCall(api, 'GET', /^\/sales$/);
+    // Los reportes viven dentro del menú "⋯ Opciones": hay que abrirlo primero.
+    await click(button('Opciones'));
     await click(button(name));
     const modal = (await screen.findByText(title)).closest('.fixed');
     await waitForCall(api, 'GET', /^\/locals$/);
@@ -259,6 +262,7 @@ describe('Ventas realizadas · reportes', () => {
     api = salesApi();
     await renderPage(<DeliveredSalesPage />);
     await waitForCall(api, 'GET', /^\/sales$/);
+    await click(button('Opciones'));
     expect(screen.queryByText('Venta por Día')).toBeNull();
     await click(button('Ventas y Servicios'));
     const modal = (await screen.findByText('Reporte de Servicios y Productos')).closest('.fixed');
@@ -274,6 +278,7 @@ describe('Ventas realizadas · reportes', () => {
   it('reactivar clientes: lista inactivos y marca el contacto por WhatsApp', async () => {
     await renderPage(<DeliveredSalesPage />);
     await waitForCall(api, 'GET', /^\/sales$/);
+    await click(button('Opciones'));
     await click(button('Reactivar clientes'));
     const call = await waitForCall(api, 'GET', /^\/sales\/inactive-customers$/);
     expect(call.query.minDays).toBe('20');
