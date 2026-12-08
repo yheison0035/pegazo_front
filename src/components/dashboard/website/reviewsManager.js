@@ -11,11 +11,9 @@ import {
   TrashIcon,
   ChatBubbleLeftRightIcon,
 } from '@heroicons/react/24/outline';
-import RoleGuard from '@/auth/roleGuard';
 import EmptyState from '@/components/ui/EmptyState';
 import Button from '@/components/ui/Button';
 import Pagination from '@/components/dashboard/tables/segments/pagination';
-import { Roles } from '@/config/roles';
 import useStoreReviews from '@/lib/api/hooks/useStoreReviews';
 import { formatDateTime } from '@/lib/api/utils/utils';
 
@@ -102,6 +100,7 @@ function ReviewCard({ review, onApprove, onReject, onReply, onDelete }) {
               rel="noopener noreferrer"
               className="h-16 w-16 overflow-hidden rounded-lg border border-gray-200"
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={url}
                 alt="Evidencia de la reseña"
@@ -184,7 +183,7 @@ function ReviewCard({ review, onApprove, onReject, onReply, onDelete }) {
   );
 }
 
-export default function ReviewsPage() {
+export default function ReviewsManager() {
   const { list, summary, setStatus, reply, remove, loading } = useStoreReviews();
   const [tab, setTab] = useState('PENDIENTE');
   const [data, setData] = useState({ items: [], total: 0 });
@@ -231,73 +230,70 @@ export default function ReviewsPage() {
   const totalPages = Math.max(1, Math.ceil((data.total || 0) / PAGE_SIZE));
 
   return (
-    <RoleGuard allowedRoles={[Roles.SUPER_ADMIN, Roles.ADMIN]}>
-      <div className="mx-auto max-w-4xl px-4 py-6">
-        <h1 className="text-2xl font-bold text-gray-800">Reseñas de la tienda</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Modera las opiniones de tus clientes. Solo las <b>aprobadas</b> se ven en
-          la tienda y suman a la calificación con estrellas de Google.
-        </p>
+    <div className="mt-5">
+      <p className="text-sm text-gray-500">
+        Modera las opiniones de tus clientes. Solo las <b>aprobadas</b> se ven en
+        la tienda y suman a la calificación con estrellas de Google.
+      </p>
 
-        {/* Pestañas */}
-        <div className="mt-5 flex flex-wrap gap-2">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-                tab === t.key
-                  ? 'bg-orange-500 text-white'
-                  : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              {t.label}
-              {t.key !== 'TODAS' && counts[t.key] > 0 && (
-                <span
-                  className={`ml-1.5 rounded-full px-1.5 text-xs ${
-                    tab === t.key ? 'bg-white/25' : 'bg-gray-100'
-                  }`}
-                >
-                  {counts[t.key]}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+      {/* Pestañas por estado */}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+              tab === t.key
+                ? 'bg-orange-500 text-white'
+                : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
+            }`}
+          >
+            {t.label}
+            {t.key !== 'TODAS' && counts[t.key] > 0 && (
+              <span
+                className={`ml-1.5 rounded-full px-1.5 text-xs ${
+                  tab === t.key ? 'bg-white/25' : 'bg-gray-100'
+                }`}
+              >
+                {counts[t.key]}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
 
-        {/* Lista */}
-        <div className="mt-5 space-y-3">
-          {loading ? (
-            <p className="py-10 text-center text-sm text-gray-400">Cargando…</p>
-          ) : data.items.length === 0 ? (
-            <EmptyState
-              title="Sin reseñas"
-              subtitle="Cuando tus clientes opinen, aparecerán aquí para que las revises."
+      {/* Lista */}
+      <div className="mt-5 space-y-3">
+        {loading ? (
+          <p className="py-10 text-center text-sm text-gray-400">Cargando…</p>
+        ) : data.items.length === 0 ? (
+          <EmptyState
+            title="Sin reseñas"
+            subtitle="Cuando tus clientes opinen, aparecerán aquí para que las revises."
+          />
+        ) : (
+          data.items.map((r) => (
+            <ReviewCard
+              key={r.id}
+              review={r}
+              onApprove={(id) => act(setStatus, id, 'APROBADA')}
+              onReject={(id) => act(setStatus, id, 'RECHAZADA')}
+              onReply={(id, text) => reply(id, text)}
+              onDelete={onDelete}
             />
-          ) : (
-            data.items.map((r) => (
-              <ReviewCard
-                key={r.id}
-                review={r}
-                onApprove={(id) => act(setStatus, id, 'APROBADA')}
-                onReject={(id) => act(setStatus, id, 'RECHAZADA')}
-                onReply={(id, text) => reply(id, text)}
-                onDelete={onDelete}
-              />
-            ))
-          )}
-        </div>
-
-        {totalPages > 1 && (
-          <div className="mt-5">
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              setPage={(p) => load(p, tab)}
-            />
-          </div>
+          ))
         )}
       </div>
-    </RoleGuard>
+
+      {totalPages > 1 && (
+        <div className="mt-5">
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            setPage={(p) => load(p, tab)}
+          />
+        </div>
+      )}
+    </div>
   );
 }

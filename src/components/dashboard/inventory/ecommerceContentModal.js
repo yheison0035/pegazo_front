@@ -62,7 +62,7 @@ export default function EcommerceContentModal({
     );
     setFaq(
       Array.isArray(c.faq)
-        ? c.faq.map((f) => ({ q: f?.q || '', a: f?.a || '' }))
+        ? c.faq.map((f) => ({ q: f?.q || '', a: f?.a || '', open: f?.open === true }))
         : [],
     );
   }, [open]);
@@ -90,7 +90,11 @@ export default function EcommerceContentModal({
       }));
 
     const cleanFaq = faq
-      .map((f) => ({ q: (f.q || '').trim(), a: (f.a || '').trim() }))
+      .map((f) => ({
+        q: (f.q || '').trim(),
+        a: (f.a || '').trim(),
+        ...(f.open ? { open: true } : {}),
+      }))
       .filter((f) => f.q && f.a);
 
     const content = {};

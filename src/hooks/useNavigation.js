@@ -89,11 +89,9 @@ export default function useNavigation() {
   if (usuario.company?.websiteEnabled && usuario.company?.domain) {
     modules.push('website');
     if (!modules.includes('orders')) modules.push('orders');
-    // Componente "Reseñas": solo si la plataforma lo habilitó para este negocio
-    // (nivel comercializable). Apagado = el dueño no ve la moderación.
-    if (usuario.company?.storeComponents?.reviews?.enabled) {
-      modules.push('reviews');
-    }
+    // Reseñas y Preguntas frecuentes NO son módulos de menú: viven como secciones
+    // (pestañas) dentro de "Tienda online", y se muestran allí según el componente
+    // que la plataforma haya habilitado (storeComponents).
   }
 
   // Sección Contabilidad (activos y, a futuro, plan de cuentas / estados). Se

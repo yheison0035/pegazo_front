@@ -243,3 +243,17 @@ export async function uploadProductImages(productId, images) {
     headers: undefined,
   });
 }
+
+// Productos publicados en la tienda online con sus FAQ, para el gestor
+// centralizado (Tienda online → Preguntas frecuentes).
+export async function getEcommerceFaqProducts() {
+  return apiFetch('/inventory/ecommerce/faq-products', { cache: 'no-store' });
+}
+
+// Guarda SOLO las FAQ de un producto (no toca el resto del producto).
+export async function updateProductFaq(id, faq) {
+  return apiFetch(`/inventory/${id}/ecommerce-faq`, {
+    method: 'PATCH',
+    body: JSON.stringify({ faq }),
+  });
+}
