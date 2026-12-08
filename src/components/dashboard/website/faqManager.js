@@ -5,6 +5,7 @@ import {
   PlusIcon,
   TrashIcon,
   QuestionMarkCircleIcon,
+  MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline';
 import Button from '@/components/ui/Button';
 import { useToast } from '@/context/toastContext';
@@ -33,6 +34,7 @@ export default function FaqManager() {
   const [selectedId, setSelectedId] = useState('');
   const [faq, setFaq] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState('');
 
   const load = async () => {
     setLoading(true);
@@ -58,6 +60,12 @@ export default function FaqManager() {
     () => products.find((p) => String(p.id) === String(selectedId)),
     [products, selectedId],
   );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter((p) => (p.name || '').toLowerCase().includes(q));
+  }, [products, query]);
 
   const onSelect = (id) => {
     setSelectedId(id);
@@ -143,19 +151,71 @@ export default function FaqManager() {
               preguntas aquí.
             </p>
           ) : (
-            <select
-              value={selectedId}
-              onChange={(e) => onSelect(e.target.value)}
-              className={inputClass}
-            >
-              <option value="">— Selecciona un producto —</option>
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                  {p.faq?.length ? ` (${p.faq.length})` : ''}
-                </option>
-              ))}
-            </select>
+            <>
+              <div className="relative">
+                <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Buscar producto por nombre…"
+                  className={`${inputClass} pl-9`}
+                />
+              </div>
+
+              <div className="mt-2 max-h-72 overflow-y-auto rounded-lg border border-gray-200">
+                {filtered.length === 0 ? (
+                  <p className="px-3 py-4 text-center text-sm text-gray-400">
+                    Sin coincidencias para “{query}”.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-gray-100">
+                    {filtered.map((p) => {
+                      const active = String(p.id) === String(selectedId);
+                      return (
+                        <li key={p.id}>
+                          <button
+                            type="button"
+                            onClick={() => onSelect(p.id)}
+                            className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition ${
+                              active
+                                ? 'bg-orange-50 text-orange-700'
+                                : 'text-gray-700 hover:bg-gray-50'
+                            }`}
+                          >
+                            {p.image ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={p.image}
+                                alt=""
+                                className="h-8 w-8 flex-none rounded object-cover"
+                              />
+                            ) : (
+                              <span className="h-8 w-8 flex-none rounded bg-gray-100" />
+                            )}
+                            <span className="flex-1 truncate">{p.name}</span>
+                            {p.faq?.length > 0 && (
+                              <span
+                                className={`flex-none rounded-full px-2 py-0.5 text-xs font-semibold ${
+                                  active
+                                    ? 'bg-orange-100 text-orange-700'
+                                    : 'bg-gray-100 text-gray-500'
+                                }`}
+                              >
+                                {p.faq.length} FAQ
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-gray-400">
+                {filtered.length} de {products.length} productos
+              </p>
+            </>
           )}
         </div>
       </section>
