@@ -231,7 +231,7 @@ export default function ReviewsPage() {
   const totalPages = Math.max(1, Math.ceil((data.total || 0) / PAGE_SIZE));
 
   return (
-    <RoleGuard roles={[Roles.SUPER_ADMIN, Roles.ADMIN]}>
+    <RoleGuard allowedRoles={[Roles.SUPER_ADMIN, Roles.ADMIN]}>
       <div className="mx-auto max-w-4xl px-4 py-6">
         <h1 className="text-2xl font-bold text-gray-800">Reseñas de la tienda</h1>
         <p className="mt-1 text-sm text-gray-500">
