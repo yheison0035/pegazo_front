@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   PlusIcon,
   TrashIcon,
@@ -11,6 +12,9 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
+import { useAuth } from '@/context/authContext';
+import ReviewsManager from '@/components/dashboard/website/reviewsManager';
+import FaqManager from '@/components/dashboard/website/faqManager';
 import AlertModal from '@/components/dashboard/modals/alertModal';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import Button from '@/components/ui/Button';
@@ -153,13 +157,19 @@ const TABS = [
   { id: 'envios', label: 'Envíos' },
   { id: 'pedidos', label: 'Pedidos' },
 ];
+// Componentes comercializables de la tienda online: aparecen como pestañas solo
+// si la plataforma los habilitó para este negocio (storeComponents).
+const COMPONENT_TABS = {
+  reviews: { id: 'resenas', label: 'Reseñas' },
+  faq: { id: 'faq', label: 'Preguntas frecuentes' },
+};
 // Tabs cuyo contenido vive dentro del <form> con "Guardar cambios".
 const FORM_TABS = ['diseno', 'identidad', 'portada', 'contacto'];
 
-function WebsiteTabs({ tab, setTab }) {
+function WebsiteTabs({ tab, setTab, tabs }) {
   return (
     <div className="mb-5 flex gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-white p-1 shadow-sm">
-      {TABS.map((t) => (
+      {tabs.map((t) => (
         <button
           key={t.id}
           type="button"
@@ -178,6 +188,8 @@ function WebsiteTabs({ tab, setTab }) {
 }
 
 export default function WebsitePage() {
+  const { usuario } = useAuth();
+  const searchParams = useSearchParams();
   const [config, setConfig] = useState(null);
   const [form, setForm] = useState({});
   const [banners, setBanners] = useState([]);
@@ -190,6 +202,25 @@ export default function WebsitePage() {
   const [editingBanner, setEditingBanner] = useState(null);
   const [showAllThemes, setShowAllThemes] = useState(false);
   const [tab, setTab] = useState('diseno');
+
+  // Componentes comercializables habilitados por la plataforma para este negocio.
+  const storeComponents = usuario?.company?.storeComponents || {};
+  const reviewsEnabled = !!storeComponents?.reviews?.enabled;
+  const faqEnabled = !!storeComponents?.faq?.enabled;
+
+  // Pestañas visibles: las fijas + las de componentes activos.
+  const visibleTabs = useMemo(() => {
+    const list = [...TABS];
+    if (reviewsEnabled) list.push(COMPONENT_TABS.reviews);
+    if (faqEnabled) list.push(COMPONENT_TABS.faq);
+    return list;
+  }, [reviewsEnabled, faqEnabled]);
+
+  // Deep-link desde la notificación de nueva reseña: /dashboard/website?tab=resenas
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t && visibleTabs.some((x) => x.id === t)) setTab(t);
+  }, [searchParams, visibleTabs]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -461,7 +492,7 @@ export default function WebsitePage() {
               </a>
             </div>
 
-            <WebsiteTabs tab={tab} setTab={setTab} />
+            <WebsiteTabs tab={tab} setTab={setTab} tabs={visibleTabs} />
 
             {FORM_TABS.includes(tab) && (
               <form onSubmit={handleSave} className="space-y-5">
@@ -853,6 +884,16 @@ export default function WebsitePage() {
           <div className="mt-5">
             <WhatsappOrderSettings />
           </div>
+        )}
+
+        {/* ---------- RESEÑAS (componente comercializable) ---------- */}
+        {!loading && config?.websiteEnabled && reviewsEnabled && tab === 'resenas' && (
+          <ReviewsManager />
+        )}
+
+        {/* ---------- PREGUNTAS FRECUENTES (componente comercializable) ---------- */}
+        {!loading && config?.websiteEnabled && faqEnabled && tab === 'faq' && (
+          <FaqManager />
         )}
 
         {/* ---------- BANNERS (en el tab Portada; fuera del form) ---------- */}
