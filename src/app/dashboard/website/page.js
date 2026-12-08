@@ -210,6 +210,7 @@ export default function WebsitePage() {
   const reviewsEnabled = !!storeComponents?.reviews?.enabled;
   const faqEnabled = !!storeComponents?.faq?.enabled;
   const categorySeoEnabled = !!storeComponents?.categorySeo?.enabled;
+  const googleFeedEnabled = !!storeComponents?.googleFeed?.enabled;
 
   // Pestañas visibles: las fijas + las de componentes activos.
   const visibleTabs = useMemo(() => {
@@ -495,6 +496,47 @@ export default function WebsitePage() {
                 {config.domain}
               </a>
             </div>
+
+            {googleFeedEnabled && config?.domain && (
+              <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+                <p className="font-semibold">Feed de Google Shopping activo</p>
+                <p className="mt-1 text-blue-800">
+                  Registra esta URL una sola vez en Google Merchant Center
+                  (feed programado por URL). Google la vuelve a leer solo y
+                  mantiene tu catálogo al día:
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <code className="rounded bg-white px-2 py-1 text-xs text-blue-900 ring-1 ring-blue-200">
+                    https://{config.domain}/google-merchant
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard
+                        ?.writeText(`https://${config.domain}/google-merchant`)
+                        .then(() =>
+                          setAlert({
+                            type: 'success',
+                            message: 'URL del feed copiada.',
+                          }),
+                        )
+                        .catch(() => {});
+                    }}
+                    className="rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                  >
+                    Copiar
+                  </button>
+                  <a
+                    href={`https://${config.domain}/google-merchant`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold text-blue-700 underline"
+                  >
+                    Ver feed
+                  </a>
+                </div>
+              </div>
+            )}
 
             <WebsiteTabs tab={tab} setTab={setTab} tabs={visibleTabs} />
 
