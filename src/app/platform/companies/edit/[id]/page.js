@@ -270,6 +270,7 @@ function StoreComponentsPanel({ companyId }) {
     requirePurchase: false,
     allowGuest: true,
   });
+  const [faq, setFaq] = useState({ enabled: false });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState({});
@@ -279,7 +280,8 @@ function StoreComponentsPanel({ companyId }) {
     (async () => {
       try {
         const res = await getStoreComponents(companyId);
-        const r = res?.data?.storeComponents?.reviews || {};
+        const comps = res?.data?.storeComponents || {};
+        const r = comps.reviews || {};
         if (alive) {
           setReviews({
             enabled: !!r.enabled,
@@ -287,6 +289,7 @@ function StoreComponentsPanel({ companyId }) {
             requirePurchase: !!r.requirePurchase,
             allowGuest: r.allowGuest !== false,
           });
+          setFaq({ enabled: !!comps.faq?.enabled });
         }
       } catch {
         /* sin componentes aún */
@@ -303,7 +306,7 @@ function StoreComponentsPanel({ companyId }) {
     setSaving(true);
     setMsg({});
     try {
-      await updateStoreComponents(companyId, { reviews });
+      await updateStoreComponents(companyId, { reviews, faq });
       setMsg({ type: 'success', text: 'Componentes de la tienda guardados.' });
     } catch (e) {
       setMsg({ type: 'error', text: e.message || 'No se pudo guardar.' });
@@ -357,6 +360,13 @@ function StoreComponentsPanel({ companyId }) {
               />
             </div>
           )}
+
+          <FeatureToggle
+            title="Preguntas frecuentes"
+            desc="El dueño escribe FAQs por producto (se ven en la ficha y en Google)."
+            on={faq.enabled}
+            onToggle={() => setFaq({ enabled: !faq.enabled })}
+          />
         </div>
       )}
 

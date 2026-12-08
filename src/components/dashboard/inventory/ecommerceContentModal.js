@@ -11,9 +11,11 @@ import {
   SparklesIcon,
   PhotoIcon,
   ArrowUpTrayIcon,
+  QuestionMarkCircleIcon,
 } from '@heroicons/react/24/outline';
 import Button from '@/components/ui/Button';
 import { useToast } from '@/context/toastContext';
+import { useAuth } from '@/context/authContext';
 import { uploadEcommerceMedia } from '@/lib/api/routes/inventory';
 
 // Editor del contenido de la TIENDA ONLINE por producto (opcional). Si todo
@@ -30,10 +32,15 @@ export default function EcommerceContentModal({
   productId,
 }) {
   const toast = useToast();
+  const { usuario } = useAuth();
+  // El editor de FAQ solo se muestra si la plataforma habilitó el componente
+  // "faq" para este negocio (nivel comercializable).
+  const faqEnabled = !!usuario?.company?.storeComponents?.faq?.enabled;
   const [featured, setFeatured] = useState(false);
   const [warranty, setWarranty] = useState('');
   const [highlights, setHighlights] = useState([]);
   const [usage, setUsage] = useState([]);
+  const [faq, setFaq] = useState([]);
   const [uploadingIdx, setUploadingIdx] = useState(null);
   const fileRefs = useRef({});
 
@@ -51,6 +58,11 @@ export default function EcommerceContentModal({
             title: b?.title || '',
             text: b?.text || '',
           }))
+        : [],
+    );
+    setFaq(
+      Array.isArray(c.faq)
+        ? c.faq.map((f) => ({ q: f?.q || '', a: f?.a || '' }))
         : [],
     );
   }, [open]);
@@ -77,11 +89,16 @@ export default function EcommerceContentModal({
         ...(b.text?.trim() ? { text: b.text.trim() } : {}),
       }));
 
+    const cleanFaq = faq
+      .map((f) => ({ q: (f.q || '').trim(), a: (f.a || '').trim() }))
+      .filter((f) => f.q && f.a);
+
     const content = {};
     if (featured) content.featured = true;
     if (warranty.trim()) content.warranty = warranty.trim();
     if (cleanHighlights.length) content.highlights = cleanHighlights;
     if (cleanUsage.length) content.usage = cleanUsage;
+    if (cleanFaq.length) content.faq = cleanFaq;
 
     setFormData({
       ...formData,
@@ -377,6 +394,90 @@ export default function EcommerceContentModal({
                 </Button>
               </div>
             </section>
+
+            {/* Preguntas frecuentes (componente FAQ) */}
+            {faqEnabled && (
+              <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+                <div className="mb-3 flex items-center gap-2">
+                  <QuestionMarkCircleIcon className="h-5 w-5 text-blue-600" />
+                  <h3 className="text-base font-bold text-gray-800">
+                    Preguntas frecuentes
+                  </h3>
+                  <span className="ml-auto rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">
+                    {faq.length}
+                  </span>
+                </div>
+                <p className="mb-3 text-xs text-gray-500">
+                  Preguntas y respuestas del producto. Se muestran en la ficha y
+                  ayudan a posicionar en Google (resultado de preguntas).
+                </p>
+
+                <div className="space-y-3">
+                  {faq.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-gray-200 bg-gray-50/80 p-4"
+                    >
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-600">
+                            {idx + 1}
+                          </span>
+                          Pregunta
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFaq((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-gray-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <TrashIcon className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={item.q}
+                        onChange={(e) =>
+                          setFaq((prev) =>
+                            prev.map((f, i) =>
+                              i === idx ? { ...f, q: e.target.value } : f,
+                            ),
+                          )
+                        }
+                        placeholder="Ej: ¿Cuánto dura la batería?"
+                        maxLength={200}
+                        className={inputCls}
+                      />
+                      <textarea
+                        value={item.a}
+                        onChange={(e) =>
+                          setFaq((prev) =>
+                            prev.map((f, i) =>
+                              i === idx ? { ...f, a: e.target.value } : f,
+                            ),
+                          )
+                        }
+                        placeholder="Respuesta…"
+                        maxLength={1200}
+                        rows={3}
+                        className={`${inputCls} mt-2`}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-4 border-t border-gray-100 pt-4">
+                  <Button
+                    variant="add"
+                    icon={PlusIcon}
+                    onClick={() => setFaq((prev) => [...prev, { q: '', a: '' }])}
+                  >
+                    Agregar pregunta
+                  </Button>
+                </div>
+              </section>
+            )}
           </div>
 
           {/* Pie */}
