@@ -34,6 +34,7 @@ import {
   MapPinIcon,
   RectangleStackIcon,
   ClipboardDocumentListIcon,
+  StarIcon,
 } from '@heroicons/react/24/outline';
 
 // El menú sigue un PASO A PASO de arriba hacia abajo, pensado para que cualquier
@@ -202,6 +203,12 @@ export const NAVIGATION = [
           'VENTAS',
           'CAJA',
         ],
+      },
+      {
+        name: 'Reseñas',
+        href: '/dashboard/reviews',
+        icon: StarIcon,
+        roles: ['SUPER_ADMIN', 'ADMIN'],
       },
       {
         name: 'Cotizaciones',

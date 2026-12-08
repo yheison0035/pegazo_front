@@ -135,6 +135,18 @@ export async function deleteCompany(id) {
   return apiFetch(`/companies/${id}`, { method: 'DELETE' });
 }
 
+// Componentes de la tienda online (niveles comercializables). Solo SUPER_PLATFORM.
+export async function getStoreComponents(id) {
+  return apiFetch(`/companies/${id}/store-components`);
+}
+
+export async function updateStoreComponents(id, storeComponents) {
+  return apiFetch(`/companies/${id}/store-components`, {
+    method: 'PATCH',
+    body: JSON.stringify({ storeComponents }),
+  });
+}
+
 // Resumen global de la plataforma
 export async function getPlatformOverview() {
   return apiFetch('/companies/platform/overview');

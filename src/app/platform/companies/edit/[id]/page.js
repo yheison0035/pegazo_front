@@ -15,6 +15,10 @@ import {
   nextMonthlyPaymentDate,
 } from '@/lib/api/utils/utils';
 import { MODULE_GROUPS, MODULE_KEYS } from '@/config/modules';
+import {
+  getStoreComponents,
+  updateStoreComponents,
+} from '@/lib/api/routes/companies';
 
 // Panel de la plataforma: control MANUAL de módulos + precio por empresa.
 function FeatureToggle({ title, desc, on, onToggle }) {
@@ -257,6 +261,124 @@ function ModulesPricePanel({ company, updateCompany, onSaved }) {
   );
 }
 
+// Panel de la plataforma: COMPONENTES de la tienda online (niveles). Enciende/
+// apaga extras por negocio para cobrar según lo que use (sencilla/media/pro).
+function StoreComponentsPanel({ companyId }) {
+  const [reviews, setReviews] = useState({
+    enabled: false,
+    autoApprove: false,
+    requirePurchase: false,
+    allowGuest: true,
+  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState({});
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await getStoreComponents(companyId);
+        const r = res?.data?.storeComponents?.reviews || {};
+        if (alive) {
+          setReviews({
+            enabled: !!r.enabled,
+            autoApprove: !!r.autoApprove,
+            requirePurchase: !!r.requirePurchase,
+            allowGuest: r.allowGuest !== false,
+          });
+        }
+      } catch {
+        /* sin componentes aún */
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [companyId]);
+
+  const save = async () => {
+    setSaving(true);
+    setMsg({});
+    try {
+      await updateStoreComponents(companyId, { reviews });
+      setMsg({ type: 'success', text: 'Componentes de la tienda guardados.' });
+    } catch (e) {
+      setMsg({ type: 'error', text: e.message || 'No se pudo guardar.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const set = (k, v) => setReviews((r) => ({ ...r, [k]: v }));
+
+  return (
+    <div className="mt-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <h3 className="text-lg font-bold text-gray-800">
+        Tienda online · Componentes
+      </h3>
+      <p className="mt-1 text-sm text-gray-500">
+        Activa los extras que el cliente contrató. Lo que esté apagado no aparece
+        en su tienda (así cobras según el nivel: sencilla, media o pro).
+      </p>
+
+      {loading ? (
+        <p className="mt-5 text-sm text-gray-400">Cargando…</p>
+      ) : (
+        <div className="mt-5 space-y-3">
+          <FeatureToggle
+            title="Reseñas con estrellas"
+            desc="Opiniones y calificación en las fichas (estrellas en Google)."
+            on={reviews.enabled}
+            onToggle={() => set('enabled', !reviews.enabled)}
+          />
+
+          {reviews.enabled && (
+            <div className="ml-1 space-y-3 border-l-2 border-orange-100 pl-4">
+              <FeatureToggle
+                title="Aprobar automáticamente"
+                desc="Las reseñas se publican sin pasar por moderación."
+                on={reviews.autoApprove}
+                onToggle={() => set('autoApprove', !reviews.autoApprove)}
+              />
+              <FeatureToggle
+                title="Solo compradores"
+                desc="Únicamente quien compró el producto puede reseñarlo."
+                on={reviews.requirePurchase}
+                onToggle={() => set('requirePurchase', !reviews.requirePurchase)}
+              />
+              <FeatureToggle
+                title="Permitir invitados"
+                desc="Clientes sin cuenta pueden dejar reseña (más volumen)."
+                on={reviews.allowGuest}
+                onToggle={() => set('allowGuest', !reviews.allowGuest)}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {msg.text && (
+        <p
+          className={`mt-4 text-sm font-medium ${
+            msg.type === 'success' ? 'text-green-600' : 'text-red-600'
+          }`}
+        >
+          {msg.text}
+        </p>
+      )}
+
+      <div className="mt-5">
+        <Button onClick={save} disabled={saving || loading}>
+          {saving ? 'Guardando…' : 'Guardar componentes'}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export default function EditCompany() {
   const [formData, setFormData] = useState({});
   const [alert, setAlert] = useState({ type: '', message: '', url: '' });
@@ -371,6 +493,11 @@ export default function EditCompany() {
           updateCompany={updateCompany}
           onSaved={fetchCompany}
         />
+      )}
+
+      {/* Componentes de la tienda online: solo si el negocio tiene tienda. */}
+      {formData?.id && formData?.websiteEnabled && (
+        <StoreComponentsPanel companyId={formData.id} />
       )}
 
       <AlertModal

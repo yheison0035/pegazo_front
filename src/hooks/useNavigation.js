@@ -89,6 +89,11 @@ export default function useNavigation() {
   if (usuario.company?.websiteEnabled && usuario.company?.domain) {
     modules.push('website');
     if (!modules.includes('orders')) modules.push('orders');
+    // Componente "Reseñas": solo si la plataforma lo habilitó para este negocio
+    // (nivel comercializable). Apagado = el dueño no ve la moderación.
+    if (usuario.company?.storeComponents?.reviews?.enabled) {
+      modules.push('reviews');
+    }
   }
 
   // Sección Contabilidad (activos y, a futuro, plan de cuentas / estados). Se
