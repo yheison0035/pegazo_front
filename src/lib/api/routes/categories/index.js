@@ -50,3 +50,15 @@ export async function updateCategory(id, dto) {
 export async function deleteCategory(id) {
   return apiFetch(`/categories/${id}`, { method: 'DELETE' });
 }
+
+// Texto SEO por categoría (Tienda online → SEO de categorías).
+export async function getSeoCategories() {
+  return apiFetch('/categories/seo', { cache: 'no-store' });
+}
+
+export async function updateCategorySeo(id, seo) {
+  return apiFetch(`/categories/${id}/seo`, {
+    method: 'PATCH',
+    body: JSON.stringify(seo || {}),
+  });
+}
