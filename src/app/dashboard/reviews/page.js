@@ -92,6 +92,26 @@ function ReviewCard({ review, onApprove, onReject, onReply, onDelete }) {
       )}
       <p className="mt-1 text-sm leading-relaxed text-gray-600">{review.comment}</p>
 
+      {review.images?.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {review.images.map((url, i) => (
+            <a
+              key={`${url}-${i}`}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="h-16 w-16 overflow-hidden rounded-lg border border-gray-200"
+            >
+              <img
+                src={url}
+                alt="Evidencia de la reseña"
+                className="h-full w-full object-cover"
+              />
+            </a>
+          ))}
+        </div>
+      )}
+
       {review.reply && !replyOpen && (
         <div className="mt-3 rounded-lg border-l-2 border-orange-300 bg-orange-50/60 px-3 py-2">
           <p className="text-xs font-semibold text-gray-700">Tu respuesta</p>
