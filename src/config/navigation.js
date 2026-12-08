@@ -205,12 +205,6 @@ export const NAVIGATION = [
         ],
       },
       {
-        name: 'Reseñas',
-        href: '/dashboard/reviews',
-        icon: StarIcon,
-        roles: ['SUPER_ADMIN', 'ADMIN'],
-      },
-      {
         name: 'Cotizaciones',
         href: '/dashboard/quotes',
         icon: DocumentTextIcon,
@@ -520,6 +514,12 @@ export const NAVIGATION = [
         href: '/dashboard/website',
         icon: GlobeAltIcon,
         roles: ['SUPER_ADMIN'],
+      },
+      {
+        name: 'Reseñas',
+        href: '/dashboard/reviews',
+        icon: StarIcon,
+        roles: ['SUPER_ADMIN', 'ADMIN'],
       },
       {
         name: 'Mi suscripción',
