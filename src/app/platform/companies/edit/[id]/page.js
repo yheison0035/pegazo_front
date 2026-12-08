@@ -271,6 +271,7 @@ function StoreComponentsPanel({ companyId }) {
     allowGuest: true,
   });
   const [faq, setFaq] = useState({ enabled: false });
+  const [categorySeo, setCategorySeo] = useState({ enabled: false });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState({});
@@ -290,6 +291,7 @@ function StoreComponentsPanel({ companyId }) {
             allowGuest: r.allowGuest !== false,
           });
           setFaq({ enabled: !!comps.faq?.enabled });
+          setCategorySeo({ enabled: !!comps.categorySeo?.enabled });
         }
       } catch {
         /* sin componentes aún */
@@ -306,7 +308,7 @@ function StoreComponentsPanel({ companyId }) {
     setSaving(true);
     setMsg({});
     try {
-      await updateStoreComponents(companyId, { reviews, faq });
+      await updateStoreComponents(companyId, { reviews, faq, categorySeo });
       setMsg({ type: 'success', text: 'Componentes de la tienda guardados.' });
     } catch (e) {
       setMsg({ type: 'error', text: e.message || 'No se pudo guardar.' });
@@ -366,6 +368,13 @@ function StoreComponentsPanel({ companyId }) {
             desc="El dueño escribe FAQs por producto (se ven en la ficha y en Google)."
             on={faq.enabled}
             onToggle={() => setFaq({ enabled: !faq.enabled })}
+          />
+
+          <FeatureToggle
+            title="SEO de categorías"
+            desc="Texto SEO por categoría: meta título/descripción + intro y texto extenso en la página."
+            on={categorySeo.enabled}
+            onToggle={() => setCategorySeo({ enabled: !categorySeo.enabled })}
           />
         </div>
       )}

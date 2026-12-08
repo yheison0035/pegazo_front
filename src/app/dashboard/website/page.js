@@ -15,6 +15,7 @@ import RoleGuard from '@/auth/roleGuard';
 import { useAuth } from '@/context/authContext';
 import ReviewsManager from '@/components/dashboard/website/reviewsManager';
 import FaqManager from '@/components/dashboard/website/faqManager';
+import CategorySeoManager from '@/components/dashboard/website/categorySeoManager';
 import AlertModal from '@/components/dashboard/modals/alertModal';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import Button from '@/components/ui/Button';
@@ -162,6 +163,7 @@ const TABS = [
 const COMPONENT_TABS = {
   reviews: { id: 'resenas', label: 'Reseñas' },
   faq: { id: 'faq', label: 'Preguntas frecuentes' },
+  categorySeo: { id: 'seo-categorias', label: 'SEO de categorías' },
 };
 // Tabs cuyo contenido vive dentro del <form> con "Guardar cambios".
 const FORM_TABS = ['diseno', 'identidad', 'portada', 'contacto'];
@@ -207,14 +209,16 @@ export default function WebsitePage() {
   const storeComponents = usuario?.company?.storeComponents || {};
   const reviewsEnabled = !!storeComponents?.reviews?.enabled;
   const faqEnabled = !!storeComponents?.faq?.enabled;
+  const categorySeoEnabled = !!storeComponents?.categorySeo?.enabled;
 
   // Pestañas visibles: las fijas + las de componentes activos.
   const visibleTabs = useMemo(() => {
     const list = [...TABS];
     if (reviewsEnabled) list.push(COMPONENT_TABS.reviews);
     if (faqEnabled) list.push(COMPONENT_TABS.faq);
+    if (categorySeoEnabled) list.push(COMPONENT_TABS.categorySeo);
     return list;
-  }, [reviewsEnabled, faqEnabled]);
+  }, [reviewsEnabled, faqEnabled, categorySeoEnabled]);
 
   // Deep-link desde la notificación de nueva reseña: /dashboard/website?tab=resenas
   useEffect(() => {
@@ -895,6 +899,12 @@ export default function WebsitePage() {
         {!loading && config?.websiteEnabled && faqEnabled && tab === 'faq' && (
           <FaqManager />
         )}
+
+        {/* ---------- SEO DE CATEGORÍAS (componente comercializable) ---------- */}
+        {!loading &&
+          config?.websiteEnabled &&
+          categorySeoEnabled &&
+          tab === 'seo-categorias' && <CategorySeoManager />}
 
         {/* ---------- BANNERS (en el tab Portada; fuera del form) ---------- */}
         {!loading && config?.websiteEnabled && tab === 'portada' && (
