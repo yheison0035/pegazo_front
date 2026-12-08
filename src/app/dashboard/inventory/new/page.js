@@ -300,7 +300,7 @@ export default function NewProduct() {
                 Características y especificaciones
               </Button>
             )}
-            {hasOnlineStore && (
+            {hasOnlineStore && formData.publishInEcommerce && (
               <Button
                 variant="add"
                 icon={StarIcon}
