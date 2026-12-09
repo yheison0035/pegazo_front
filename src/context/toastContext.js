@@ -18,7 +18,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 // Sistema único de notificaciones (toasts) para TODO el CRM. Reemplaza los
-// modales de alerta que bloqueaban: ahora los mensajes aparecen abajo-derecha,
+// modales de alerta que bloqueaban: ahora los mensajes aparecen arriba-derecha,
 // con el mismo diseño, y se ocultan solos en tiempo real. Se usa con
 // useToast().show({ type, message }) o, transparentemente, vía <AlertModal/>.
 

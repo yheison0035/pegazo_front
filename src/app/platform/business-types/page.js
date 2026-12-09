@@ -8,6 +8,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 import RoleGuard from '@/auth/roleGuard';
+import { useToast } from '@/context/toastContext';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import Button from '@/components/ui/Button';
 import TableActionButton from '@/components/ui/TableActionButton';
@@ -567,6 +568,7 @@ function Editor({ item, onClose, onSaved }) {
 }
 
 export default function PlatformBusinessTypes() {
+  const { show } = useToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
@@ -577,11 +579,14 @@ export default function PlatformBusinessTypes() {
       const res = await getBusinessTypes();
       setItems(res?.data || []);
     } catch (e) {
-      alert(e?.message || 'No se pudieron cargar los tipos de negocio.');
+      show({
+        type: 'error',
+        message: e?.message || 'No se pudieron cargar los tipos de negocio.',
+      });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [show]);
 
   useEffect(() => {
     fetchData();

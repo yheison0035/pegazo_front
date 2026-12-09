@@ -11,6 +11,7 @@ import {
   TrashIcon,
   ChatBubbleLeftRightIcon,
 } from '@heroicons/react/24/outline';
+import { useConfirm } from '@/context/confirmContext';
 import EmptyState from '@/components/ui/EmptyState';
 import Button from '@/components/ui/Button';
 import Pagination from '@/components/dashboard/tables/segments/pagination';
@@ -185,6 +186,7 @@ function ReviewCard({ review, onApprove, onReject, onReply, onDelete }) {
 
 export default function ReviewsManager() {
   const { list, summary, setStatus, reply, remove, loading } = useStoreReviews();
+  const confirm = useConfirm();
   const [tab, setTab] = useState('PENDIENTE');
   const [data, setData] = useState({ items: [], total: 0 });
   const [counts, setCounts] = useState({ PENDIENTE: 0, APROBADA: 0, RECHAZADA: 0 });
@@ -223,7 +225,15 @@ export default function ReviewsManager() {
   };
 
   const onDelete = async (id) => {
-    if (!window.confirm('¿Eliminar esta reseña? No se puede deshacer.')) return;
+    if (
+      !(await confirm({
+        title: 'Eliminar reseña',
+        message: '¿Eliminar esta reseña? No se puede deshacer.',
+        confirmText: 'Eliminar',
+        tone: 'danger',
+      }))
+    )
+      return;
     await act(remove, id);
   };
 

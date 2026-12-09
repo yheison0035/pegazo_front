@@ -19,6 +19,7 @@ import { Roles } from '@/config/roles';
 import { useAuth } from '@/context/authContext';
 import Button from '@/components/ui/Button';
 import { useLocalScope } from '@/context/localScopeContext';
+import { useConfirm } from '@/context/confirmContext';
 import MoneyInput from '@/components/ui/MoneyInput';
 import AlertModal from '@/components/dashboard/modals/alertModal';
 import { formatCOP } from '@/lib/api/utils/utils';
@@ -84,6 +85,7 @@ export default function MembershipsPage() {
   // Sede elegida por el dueño (vacío = todas). Un empleado no ve el selector.
   // Sede activa del selector global (reemplaza el desplegable por módulo).
   const { activeLocal: viewLocal } = useLocalScope();
+  const confirm = useConfirm();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -162,7 +164,15 @@ export default function MembershipsPage() {
   };
 
   const removeItem = async (m) => {
-    if (!window.confirm(`¿Eliminar la membresía "${m.name}"?`)) return;
+    if (
+      !(await confirm({
+        title: 'Eliminar membresía',
+        message: `¿Eliminar la membresía "${m.name}"?`,
+        confirmText: 'Eliminar',
+        tone: 'danger',
+      }))
+    )
+      return;
     setBusy(true);
     try {
       await deleteMembership(m.id);
@@ -209,7 +219,15 @@ export default function MembershipsPage() {
   };
 
   const undoPay = async (m) => {
-    if (!window.confirm(`¿Deshacer el cobro de "${m.name}" de este mes?`)) return;
+    if (
+      !(await confirm({
+        title: 'Deshacer cobro',
+        message: `¿Deshacer el cobro de "${m.name}" de este mes?`,
+        confirmText: 'Deshacer',
+        tone: 'danger',
+      }))
+    )
+      return;
     setBusy(true);
     try {
       await unchargeMembership(m.id);

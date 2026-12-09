@@ -13,6 +13,7 @@ import {
   CalendarDaysIcon,
 } from '@heroicons/react/24/outline';
 import Button from '@/components/ui/Button';
+import { useConfirm } from '@/context/confirmContext';
 import {
   getClinical,
   saveClinicalRecord,
@@ -59,6 +60,7 @@ function fmtDate(d) {
 }
 
 export default function ClinicalHistory({ customerId, patientName = '', dental = false }) {
+  const confirm = useConfirm();
   const [record, setRecord] = useState(null);
   const [entries, setEntries] = useState([]);
   const [consents, setConsents] = useState([]);
@@ -123,13 +125,29 @@ export default function ClinicalHistory({ customerId, patientName = '', dental =
   };
 
   const removeEntry = async (id) => {
-    if (!confirm('¿Eliminar esta evolución?')) return;
+    if (
+      !(await confirm({
+        title: 'Eliminar evolución',
+        message: '¿Eliminar esta evolución?',
+        confirmText: 'Eliminar',
+        tone: 'danger',
+      }))
+    )
+      return;
     await deleteClinicalEntry(id);
     setEntries((l) => l.filter((e) => e.id !== id));
   };
 
   const removeConsent = async (id) => {
-    if (!confirm('¿Eliminar este consentimiento?')) return;
+    if (
+      !(await confirm({
+        title: 'Eliminar consentimiento',
+        message: '¿Eliminar este consentimiento?',
+        confirmText: 'Eliminar',
+        tone: 'danger',
+      }))
+    )
+      return;
     await deleteClinicalConsent(id);
     setConsents((l) => l.filter((c) => c.id !== id));
   };

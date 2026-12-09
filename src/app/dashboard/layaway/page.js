@@ -17,6 +17,7 @@ import {
 import RoleGuard from '@/auth/roleGuard';
 import { Roles } from '@/config/roles';
 import { useAuth } from '@/context/authContext';
+import { useConfirm } from '@/context/confirmContext';
 import { useLocalScope } from '@/context/localScopeContext';
 import { formatCOP, formatDateSafe } from '@/lib/api/utils/utils';
 import AlertModal from '@/components/dashboard/modals/alertModal';
@@ -42,6 +43,7 @@ const inputCls =
 
 export default function LayawayPage() {
   const { usuario } = useAuth();
+  const confirm = useConfirm();
   const { activeLocal } = useLocalScope();
   const { getDeliveredSaleById } = useDeliveredSales();
   const isOwner = ['SUPER_ADMIN', 'ADMIN'].includes(usuario?.role);
@@ -138,7 +140,15 @@ export default function LayawayPage() {
           target.saldo,
         )}). ¿Entregar de todas formas? Se descontará el stock.`
       : '¿Entregar este plan separe? Se descontará el stock y pasará a Ventas realizadas.';
-    if (!window.confirm(msg)) return;
+    if (
+      !(await confirm({
+        title: force ? 'Entregar con saldo' : 'Entregar plan separe',
+        message: msg,
+        confirmText: 'Entregar',
+        tone: force ? 'danger' : 'primary',
+      }))
+    )
+      return;
     setBusy(true);
     try {
       await completeLayaway(target.id, force ? { force: true } : {});
@@ -156,7 +166,13 @@ export default function LayawayPage() {
   };
 
   const doCancel = async (l) => {
-    if (!window.confirm(`¿Anular el plan separe ${l.code}? No descuenta stock.`))
+    if (
+      !(await confirm({
+        title: 'Anular plan separe',
+        message: `¿Anular el plan separe ${l.code}? No descuenta stock.`,
+        confirmText: 'Anular',
+      }))
+    )
       return;
     setBusy(true);
     try {

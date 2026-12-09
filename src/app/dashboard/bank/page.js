@@ -18,6 +18,7 @@ import ConfirmModal from '@/components/ui/ConfirmModal';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import BankSetupModal from '@/components/bank/BankSetupModal';
 import { useAuth } from '@/context/authContext';
+import { useConfirm } from '@/context/confirmContext';
 import { useLocalScope } from '@/context/localScopeContext';
 import { formatCOP, formatDateTime } from '@/lib/api/utils/utils';
 import { announceDeposit } from '@/lib/bankSound';
@@ -36,6 +37,7 @@ const API = process.env.NEXT_PUBLIC_API_URL || '';
 
 export default function BankPage() {
   const { usuario, setUsuario } = useAuth();
+  const confirm = useConfirm();
   const { activeLocal } = useLocalScope();
   const isOwner = ['SUPER_ADMIN', 'ADMIN'].includes(usuario?.role);
 
@@ -125,7 +127,14 @@ export default function BankPage() {
   };
 
   const regen = async () => {
-    if (!confirm('¿Generar un enlace nuevo? El anterior dejará de funcionar.'))
+    if (
+      !(await confirm({
+        title: 'Generar enlace nuevo',
+        message: '¿Generar un enlace nuevo? El anterior dejará de funcionar.',
+        confirmText: 'Generar',
+        tone: 'primary',
+      }))
+    )
       return;
     setBusy(true);
     try {

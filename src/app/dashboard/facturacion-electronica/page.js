@@ -17,6 +17,7 @@ import {
 import RoleGuard from '@/auth/roleGuard';
 import { Roles } from '@/config/roles';
 import { useAuth } from '@/context/authContext';
+import { useConfirm } from '@/context/confirmContext';
 import Button from '@/components/ui/Button';
 import MoneyInput from '@/components/ui/MoneyInput';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -68,6 +69,7 @@ const POLL_MS = 20000;
 
 export default function FacturacionElectronicaPage() {
   const auth = useAuth();
+  const confirm = useConfirm();
   const released = !!auth?.usuario?.company?.einvoicingReleased;
   return (
     <RoleGuard allowedRoles={[Roles.SUPER_ADMIN, Roles.ADMIN]}>
@@ -265,9 +267,11 @@ function FacturacionElectronica() {
 
   const handleDelete = async (doc) => {
     if (
-      !window.confirm(
-        `¿Eliminar el documento ${doc.number || ''}? Solo se puede porque aún no fue transmitido a la DIAN.`,
-      )
+      !(await confirm({
+        title: 'Eliminar documento',
+        message: `¿Eliminar el documento ${doc.number || ''}? Solo se puede porque aún no fue transmitido a la DIAN.`,
+        confirmText: 'Eliminar',
+      }))
     )
       return;
     try {
@@ -281,9 +285,11 @@ function FacturacionElectronica() {
 
   const handleAnnul = async (doc) => {
     if (
-      !window.confirm(
-        `¿Anular la factura ${doc.number || ''}? Se generará una nota crédito total que la deja sin efecto.`,
-      )
+      !(await confirm({
+        title: 'Anular factura',
+        message: `¿Anular la factura ${doc.number || ''}? Se generará una nota crédito total que la deja sin efecto.`,
+        confirmText: 'Anular',
+      }))
     )
       return;
     try {

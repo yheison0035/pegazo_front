@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { KeyIcon, PowerIcon } from '@heroicons/react/24/outline';
 
 import RoleGuard from '@/auth/roleGuard';
+import { useConfirm } from '@/context/confirmContext';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import Button from '@/components/ui/Button';
 import TableActionButton from '@/components/ui/TableActionButton';
@@ -14,6 +15,7 @@ import {
 } from '@/lib/api/routes/users';
 
 export default function PlatformUsers() {
+  const confirm = useConfirm();
   const [users, setUsers] = useState([]);
   const [meta, setMeta] = useState(null);
   const [page, setPage] = useState(1);
@@ -48,7 +50,15 @@ export default function PlatformUsers() {
   const toggleStatus = async (u) => {
     const next = u.status === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
     const verb = next === 'ACTIVO' ? 'activar' : 'desactivar';
-    if (!confirm(`¿Seguro que deseas ${verb} a ${u.name}?`)) return;
+    if (
+      !(await confirm({
+        title: next === 'ACTIVO' ? 'Activar usuario' : 'Desactivar usuario',
+        message: `¿Seguro que deseas ${verb} a ${u.name}?`,
+        confirmText: next === 'ACTIVO' ? 'Activar' : 'Desactivar',
+        tone: next === 'ACTIVO' ? 'primary' : 'danger',
+      }))
+    )
+      return;
     setBusyId(u.id);
     try {
       await platformSetUserStatus(u.id, next);

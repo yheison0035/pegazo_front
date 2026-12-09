@@ -12,6 +12,7 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
+import { useConfirm } from '@/context/confirmContext';
 import Button from '@/components/ui/Button';
 import MoneyInput from '@/components/ui/MoneyInput';
 import AlertModal from '@/components/dashboard/modals/alertModal';
@@ -274,6 +275,7 @@ function PlanEditor({ platform, onSaved, setAlert }) {
 }
 
 function Inner() {
+  const confirm = useConfirm();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [alert, setAlert] = useState({});
@@ -346,7 +348,14 @@ function Inner() {
   };
 
   const revoke = async (id, keyId) => {
-    if (!confirm('¿Revocar esta API key? El consumidor dejará de poder usarla.'))
+    if (
+      !(await confirm({
+        title: 'Revocar API key',
+        message: '¿Revocar esta API key? El consumidor dejará de poder usarla.',
+        confirmText: 'Revocar',
+        tone: 'danger',
+      }))
+    )
       return;
     try {
       await revokeFiscalConsumerKey(keyId);
