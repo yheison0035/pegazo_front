@@ -14,6 +14,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useAuth } from '@/context/authContext';
 import { useLocalScope } from '@/context/localScopeContext';
+import { useConfirm } from '@/context/confirmContext';
 import Button from '@/components/ui/Button';
 import MoneyInput from '@/components/ui/MoneyInput';
 import AlertModal from '@/components/dashboard/modals/alertModal';
@@ -55,6 +56,7 @@ const EMPTY_FORM = {
 export default function FixedExpensesPanel() {
   const { usuario } = useAuth();
   const { activeLocal } = useLocalScope();
+  const confirm = useConfirm();
   const isOwner = ['SUPER_ADMIN', 'ADMIN'].includes(usuario?.role);
 
   const [items, setItems] = useState([]);
@@ -158,7 +160,15 @@ export default function FixedExpensesPanel() {
   };
 
   const removeFixed = async (fx) => {
-    if (!window.confirm(`¿Eliminar el gasto fijo "${fx.name}"?`)) return;
+    if (
+      !(await confirm({
+        title: 'Eliminar gasto fijo',
+        message: `¿Eliminar el gasto fijo "${fx.name}"?`,
+        confirmText: 'Eliminar',
+        tone: 'danger',
+      }))
+    )
+      return;
     setBusy(true);
     try {
       await deleteFixedExpense(fx.id);
@@ -210,7 +220,15 @@ export default function FixedExpensesPanel() {
   };
 
   const undoPay = async (fx) => {
-    if (!window.confirm(`¿Deshacer el pago de "${fx.name}" de este mes?`)) return;
+    if (
+      !(await confirm({
+        title: 'Deshacer pago',
+        message: `¿Deshacer el pago de "${fx.name}" de este mes?`,
+        confirmText: 'Deshacer',
+        tone: 'danger',
+      }))
+    )
+      return;
     setBusy(true);
     try {
       await unpayFixedExpense(fx.id);

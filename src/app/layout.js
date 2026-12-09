@@ -1,6 +1,7 @@
 import Script from 'next/script';
 import { AuthProvider } from '@/context/authContext';
 import { ToastProvider } from '@/context/toastContext';
+import { ConfirmProvider } from '@/context/confirmContext';
 import ServiceWorkerRegister from '@/components/pwa/ServiceWorkerRegister';
 import { monserrat } from '@/styles/fonts';
 import '@/styles/globals.css';
@@ -165,7 +166,9 @@ gtag('config', '${GA_ID}');`}
             />
           </noscript>
           <ServiceWorkerRegister />
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            <ConfirmProvider>{children}</ConfirmProvider>
+          </ToastProvider>
         </body>
       </html>
     </AuthProvider>

@@ -18,6 +18,7 @@ import MoneyInput from '@/components/ui/MoneyInput';
 import { useLocalScope } from '@/context/localScopeContext';
 import AlertModal from '@/components/dashboard/modals/alertModal';
 import { useAuth } from '@/context/authContext';
+import { useConfirm } from '@/context/confirmContext';
 import { formatCOP } from '@/lib/api/utils/utils';
 import { printParkingTicket } from '@/utils/printParkingTicket';
 import { printSaleInvoice } from '@/utils/printInvoice';
@@ -58,6 +59,7 @@ function elapsedLabel(from, now) {
 
 function ParkingInner() {
   const { usuario } = useAuth();
+  const confirm = useConfirm();
   const isOwner = ['SUPER_ADMIN', 'ADMIN'].includes(usuario?.role);
 
   const [tab, setTab] = useState('operar');
@@ -189,7 +191,14 @@ function ParkingInner() {
   };
 
   const doCancel = async (t) => {
-    if (!confirm(`¿Anular el ingreso de ${t.plate || t.code}? No genera cobro.`))
+    if (
+      !(await confirm({
+        title: 'Anular ingreso',
+        message: `¿Anular el ingreso de ${t.plate || t.code}? No genera cobro.`,
+        confirmText: 'Anular',
+        tone: 'danger',
+      }))
+    )
       return;
     try {
       await parkingCancel(t.id);
@@ -499,6 +508,7 @@ function ParkingInner() {
 }
 
 function TarifasTab({ types, settings, onChanged, setAlert }) {
+  const confirm = useConfirm();
   const [rows, setRows] = useState([]);
   const [grace, setGrace] = useState(settings?.graceMinutes || 0);
   const [roundUp, setRoundUp] = useState(!!settings?.roundUpToHour);
@@ -553,7 +563,15 @@ function TarifasTab({ types, settings, onChanged, setAlert }) {
       setRows((r) => r.filter((_, idx) => idx !== i));
       return;
     }
-    if (!confirm(`¿Eliminar el tipo "${row.name}"?`)) return;
+    if (
+      !(await confirm({
+        title: 'Eliminar tipo de vehículo',
+        message: `¿Eliminar el tipo "${row.name}"?`,
+        confirmText: 'Eliminar',
+        tone: 'danger',
+      }))
+    )
+      return;
     try {
       await deleteVehicleType(row.id);
       await onChanged();

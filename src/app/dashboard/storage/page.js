@@ -18,6 +18,7 @@ import {
 import RoleGuard from '@/auth/roleGuard';
 import { Roles } from '@/config/roles';
 import { useAuth } from '@/context/authContext';
+import { useConfirm } from '@/context/confirmContext';
 import { useLocalScope } from '@/context/localScopeContext';
 import Button from '@/components/ui/Button';
 import MoneyInput from '@/components/ui/MoneyInput';
@@ -225,6 +226,7 @@ const EMPTY_CHECKIN = {
 
 export default function StoragePage() {
   const { usuario } = useAuth();
+  const confirm = useConfirm();
   const { activeLocal } = useLocalScope();
   const isOwner = ['SUPER_ADMIN', 'ADMIN'].includes(usuario?.role);
   const company = usuario?.company || {};
@@ -386,7 +388,14 @@ export default function StoragePage() {
   };
 
   const cancelTicket = async (t) => {
-    if (!window.confirm(`¿Anular el ingreso de ${t.customerName || (t.plate ? 'la placa ' + t.plate : 'este casco')}? No se cobra.`)) return;
+    if (
+      !(await confirm({
+        title: 'Anular ingreso',
+        message: `¿Anular el ingreso de ${t.customerName || (t.plate ? 'la placa ' + t.plate : 'este casco')}? No se cobra.`,
+        confirmText: 'Anular',
+      }))
+    )
+      return;
     setBusy(true);
     try {
       await cancelStorage(t.id);

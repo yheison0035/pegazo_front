@@ -19,6 +19,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 import RoleGuard from '@/auth/roleGuard';
+import { useConfirm } from '@/context/confirmContext';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import Button from '@/components/ui/Button';
 import MoneyInput from '@/components/ui/MoneyInput';
@@ -81,6 +82,7 @@ function Kpi({ icon: Icon, label, value, sub, accent }) {
 
 export default function CompanyDetail() {
   const { id } = useParams();
+  const confirm = useConfirm();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
@@ -155,9 +157,12 @@ export default function CompanyDetail() {
   // adaptación (como si la hubiéramos creado nosotros).
   const activateCompany = async () => {
     if (
-      !confirm(
-        `¿Activar a ${c?.name || 'esta empresa'}? Entrará directo al CRM, sin el muro de adaptación.`,
-      )
+      !(await confirm({
+        title: 'Activar empresa',
+        message: `¿Activar a ${c?.name || 'esta empresa'}? Entrará directo al CRM, sin el muro de adaptación.`,
+        confirmText: 'Activar',
+        tone: 'primary',
+      }))
     )
       return;
     setBusy('activate');
@@ -174,7 +179,15 @@ export default function CompanyDetail() {
 
   const doToggle = async () => {
     const next = isActive ? 'INACTIVO' : 'ACTIVO';
-    if (!confirm(`¿${isActive ? 'Suspender' : 'Reactivar'} a ${c?.name}?`)) return;
+    if (
+      !(await confirm({
+        title: isActive ? 'Suspender empresa' : 'Reactivar empresa',
+        message: `¿${isActive ? 'Suspender' : 'Reactivar'} a ${c?.name}?`,
+        confirmText: isActive ? 'Suspender' : 'Reactivar',
+        tone: isActive ? 'danger' : 'primary',
+      }))
+    )
+      return;
     setBusy('toggle');
     try {
       await setCompanyStatus(Number(id), next);

@@ -9,6 +9,8 @@ import {
 } from '@heroicons/react/24/outline';
 
 import RoleGuard from '@/auth/roleGuard';
+import { useToast } from '@/context/toastContext';
+import { useConfirm } from '@/context/confirmContext';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import Button from '@/components/ui/Button';
 import TableActionButton from '@/components/ui/TableActionButton';
@@ -296,6 +298,8 @@ function Editor({ initial, onCancel, onSaved }) {
 }
 
 export default function PlatformAnnouncements() {
+  const { show } = useToast();
+  const confirm = useConfirm();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null); // objeto o {} para nuevo
@@ -306,23 +310,37 @@ export default function PlatformAnnouncements() {
       const res = await getAnnouncements();
       setItems(res?.data || []);
     } catch (e) {
-      alert(e?.message || 'No se pudieron cargar los comunicados.');
+      show({
+        type: 'error',
+        message: e?.message || 'No se pudieron cargar los comunicados.',
+      });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [show]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
   const remove = async (a) => {
-    if (!confirm(`¿Eliminar el comunicado "${a.title}"?`)) return;
+    if (
+      !(await confirm({
+        title: 'Eliminar comunicado',
+        message: `¿Eliminar el comunicado "${a.title}"?`,
+        confirmText: 'Eliminar',
+      }))
+    )
+      return;
     try {
       await deleteAnnouncement(a.id);
       setItems((l) => l.filter((x) => x.id !== a.id));
+      show({ type: 'success', message: 'Comunicado eliminado.' });
     } catch (e) {
-      alert(e?.message || 'No se pudo eliminar el comunicado.');
+      show({
+        type: 'error',
+        message: e?.message || 'No se pudo eliminar el comunicado.',
+      });
     }
   };
 

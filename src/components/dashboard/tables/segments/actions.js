@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/context/authContext';
 import { useToast } from '@/context/toastContext';
+import { useConfirm } from '@/context/confirmContext';
 import usePermissions from '@/hooks/usePermissions';
 import {
   EyeIcon,
@@ -33,6 +34,7 @@ export default function Actions({
   const { can } = usePermissions();
   const auth = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const companyName = auth?.usuario?.company?.name;
   const companyModules = effectiveModules(auth?.usuario);
   // `einvoicingReleased` = certificado del PT cargado + empresa activada. Si no,
@@ -64,9 +66,12 @@ export default function Actions({
   const correctAndPrintFiscal = async () => {
     if (emitting) return;
     if (
-      !window.confirm(
-        'Se anulará la factura actual de esta venta y se reemitirá corregida con los datos actuales del cliente. ¿Continuar?',
-      )
+      !(await confirm({
+        title: 'Corregir factura',
+        message:
+          'Se anulará la factura actual de esta venta y se reemitirá corregida con los datos actuales del cliente. ¿Continuar?',
+        confirmText: 'Corregir',
+      }))
     )
       return;
     setEmitting(true);
@@ -133,7 +138,10 @@ export default function Actions({
               await enterAsCompany(info.id);
               window.location.href = '/dashboard';
             } catch (e) {
-              alert(e?.message || 'No se pudo entrar como la empresa.');
+              toast.show({
+                type: 'error',
+                message: e?.message || 'No se pudo entrar como la empresa.',
+              });
             }
           }}
         />
