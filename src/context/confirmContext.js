@@ -1,7 +1,9 @@
 'use client';
 
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import { moduleFromPath } from '@/context/toastContext';
 
 // Sistema único de confirmaciones para TODO el CRM. Reemplaza los window.confirm
 // nativos (que se ven como un diálogo gris del navegador, ajeno al diseño) por
@@ -17,9 +19,17 @@ export function ConfirmProvider({ children }) {
   // cerrar para que la animación de salida alcance a correr.
   const [state, setState] = useState(null);
   const resolverRef = useRef(null);
+  // Ruta actual por ref (para loguear el módulo sin cambiar la identidad de confirm).
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
 
   const confirm = useCallback((opts = {}) => {
     const options = typeof opts === 'string' ? { message: opts } : opts;
+    const mod = moduleFromPath(pathnameRef.current);
+    console.info(
+      `[Pegazo][confirmación] módulo="${mod}" ruta="${pathnameRef.current || '-'}" → ${options.title || options.message || '¿Confirmar?'}`
+    );
     return new Promise((resolve) => {
       resolverRef.current = resolve;
       setState({ ...options, open: true });

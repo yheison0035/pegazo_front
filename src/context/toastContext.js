@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircleIcon,
@@ -55,11 +55,27 @@ const TYPES = {
 // Duración por tipo (los errores/advertencias se quedan un poco más).
 const DURATION = { success: 3200, info: 3200, warning: 4200, error: 5200 };
 
+// Nombre del módulo/pantalla a partir de la ruta actual, para dejar en consola
+// de dónde salió cada alerta (depuración). Ej: /dashboard/inventory -> inventory.
+export function moduleFromPath(path) {
+  if (!path) return 'desconocido';
+  const parts = path.split('?')[0].split('#')[0].split('/').filter(Boolean);
+  if (parts[0] === 'dashboard' || parts[0] === 'platform') {
+    return parts[1] || parts[0];
+  }
+  return parts[0] || 'raíz';
+}
+
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const idRef = useRef(0);
   const timers = useRef({});
   const router = useRouter();
+  // Ruta actual por ref: así `show` no cambia de identidad en cada navegación
+  // (hay useCallback que dependen de `show`) pero siempre loguea la ruta vigente.
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
 
   const dismiss = useCallback(
     (id) => {
@@ -82,6 +98,17 @@ export function ToastProvider({ children }) {
       if (!message) return;
       const id = ++idRef.current;
       const safeType = TYPES[type] ? type : 'info';
+      // Registro en consola: de qué módulo/pantalla salió la alerta.
+      const mod = moduleFromPath(pathnameRef.current);
+      const log =
+        safeType === 'error'
+          ? console.error
+          : safeType === 'warning'
+            ? console.warn
+            : console.info;
+      log(
+        `[Pegazo][alerta] módulo="${mod}" tipo=${safeType} ruta="${pathnameRef.current || '-'}" → ${message}`
+      );
       setToasts((list) => [...list, { id, type: safeType, message, url, title }]);
       // Con url (éxito + navegar) el toast dura menos para no demorar el salto.
       const ms = duration ?? (url ? 1600 : DURATION[safeType]);
