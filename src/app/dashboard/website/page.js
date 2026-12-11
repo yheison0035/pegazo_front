@@ -21,6 +21,7 @@ import ConfirmModal from '@/components/ui/ConfirmModal';
 import Button from '@/components/ui/Button';
 import WompiPaymentSettings from '@/components/dashboard/website/WompiPaymentSettings';
 import WhatsappOrderSettings from '@/components/dashboard/website/WhatsappOrderSettings';
+import OnlineStockModeSettings from '@/components/dashboard/website/OnlineStockModeSettings';
 import StorePaymentMethods from '@/components/dashboard/website/StorePaymentMethods';
 import StoreShippingSettings from '@/components/dashboard/website/StoreShippingSettings';
 import {
@@ -925,9 +926,10 @@ export default function WebsitePage() {
           </div>
         )}
 
-        {/* ---------- PEDIDOS (confirmación por WhatsApp) ---------- */}
+        {/* ---------- PEDIDOS (cantidad de la tienda + WhatsApp) ---------- */}
         {!loading && config?.websiteEnabled && tab === 'pedidos' && (
-          <div className="mt-5">
+          <div className="mt-5 space-y-5">
+            <OnlineStockModeSettings />
             <WhatsappOrderSettings />
           </div>
         )}
