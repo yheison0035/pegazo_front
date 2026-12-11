@@ -228,10 +228,12 @@ export default function WhatsappOrderSettings() {
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
                 Crea en el Administrador de WhatsApp una plantilla de categoría{' '}
-                <b>Utilidad</b> con cabecera de <b>imagen</b>, 4 variables en el
-                cuerpo (nombre, código del pedido, productos y total) y un botón
-                de <b>URL dinámica</b> con esa dirección. Si no configuras tu
-                propio WhatsApp, la confirmación se envía desde nuestro número.
+                <b>Utilidad</b> con cabecera de <b>imagen</b> y <b>5 variables</b>{' '}
+                en el cuerpo, en este orden: <b>{'{{1}}'} tienda</b>,{' '}
+                <b>{'{{2}}'} nombre</b>, <b>{'{{3}}'} código del pedido</b>,{' '}
+                <b>{'{{4}}'} productos</b> y <b>{'{{5}}'} total</b>; más un botón de{' '}
+                <b>URL dinámica</b> con esa dirección. Si no configuras tu propio
+                WhatsApp, la confirmación se envía desde nuestro número.
               </p>
             </div>
           )}
