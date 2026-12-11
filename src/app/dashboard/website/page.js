@@ -22,6 +22,7 @@ import Button from '@/components/ui/Button';
 import WompiPaymentSettings from '@/components/dashboard/website/WompiPaymentSettings';
 import WhatsappOrderSettings from '@/components/dashboard/website/WhatsappOrderSettings';
 import OnlineStockModeSettings from '@/components/dashboard/website/OnlineStockModeSettings';
+import StoreThemesGallery from '@/components/dashboard/website/StoreThemesGallery';
 import StorePaymentMethods from '@/components/dashboard/website/StorePaymentMethods';
 import StoreShippingSettings from '@/components/dashboard/website/StoreShippingSettings';
 import {
@@ -547,8 +548,18 @@ export default function WebsitePage() {
                   <>
             {/* ---------- DISEÑO ---------- */}
             <Section
-              title="Tema"
-              description="Elige el estilo base de tu tienda. Puedes ajustar los colores debajo."
+              title="Temas"
+              description="Diseños completos para tu tienda. Tienes el Estándar incluido; los demás son premium: previsualízalos y contáctanos para obtenerlos."
+            >
+              <StoreThemesGallery
+                activeId={config?.themePackage || 'default'}
+                domain={config?.domain}
+              />
+            </Section>
+
+            <Section
+              title="Paleta de color"
+              description="Elige la paleta base de tu tienda. Puedes ajustar los colores debajo."
             >
               <div className="grid gap-3 sm:grid-cols-3">
                 {(showAllThemes
