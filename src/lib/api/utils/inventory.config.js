@@ -39,6 +39,17 @@ export function validateProductVariants(variants, usuario) {
   return { ok: true };
 }
 
+// Stock REAL de bodega según el estado del formulario: en productos con
+// variantes (color), la suma del stock de todas; en simples/peso, la "Cantidad".
+// Se usa para bloquear "Seguir vendiendo sin stock" mientras haya existencias.
+export const realStockOfForm = (fd) => {
+  const variants = Array.isArray(fd?.variants) ? fd.variants : [];
+  if (variants.length) {
+    return variants.reduce((sum, v) => sum + (Number(v?.stock) || 0), 0);
+  }
+  return Number(fd?.stock) || 0;
+};
+
 export const getEmptyInventory = () => ({
   sku: '',
   name: '',
@@ -216,8 +227,11 @@ export const getFormFieldsInventory = (usuario) => {
             type: 'checkbox',
             required: false,
             helperText:
-              'La tienda online sigue vendiendo este producto aunque el stock llegue a 0 (bajo pedido). Se ve igual que los demás, sin avisos. Solo aplica cuando la cantidad de la tienda sale del inventario (sin fijar una "Cantidad tienda online").',
+              'Permite que la tienda online siga vendiendo este producto cuando el stock llegue a 0 (bajo pedido), sin avisos. Solo se puede activar cuando el stock está en 0: mientras haya existencias se vende con el stock real.',
             hideWhen: (fd) => !fd.publishInEcommerce || fd.trackStock === false,
+            // Solo activable sin existencias: con stock real > 0 se bloquea para
+            // evitar el estado contradictorio "bajo pedido con stock".
+            disableWhen: (fd) => realStockOfForm(fd) > 0,
           },
         ]
       : []),

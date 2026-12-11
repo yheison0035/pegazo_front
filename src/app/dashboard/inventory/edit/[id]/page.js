@@ -114,6 +114,14 @@ export default function EditProduct() {
     const numOrUndef = (v) =>
       v === '' || v === null || v === undefined ? undefined : Number(v);
 
+    // "Seguir vendiendo sin stock" solo aplica sin existencias: con stock real
+    // se fuerza a OFF (evita bajo pedido + stock, que mostraba la tienda como
+    // disponibilidad ilimitada).
+    const totalStock = (formData.variants || []).reduce(
+      (s, v) => s + (Number(v.stock) || 0),
+      0,
+    );
+
     const payload = {
       name: formData.name,
       barcode: formData.barcode || undefined,
@@ -125,7 +133,7 @@ export default function EditProduct() {
       // usar el precio de venta (salePrice).
       onlinePrice: parseCOPToNumber(formData.onlinePrice),
       publishInEcommerce: Boolean(formData.publishInEcommerce),
-      allowBackorder: Boolean(formData.allowBackorder),
+      allowBackorder: totalStock > 0 ? false : Boolean(formData.allowBackorder),
       // Contenido de la tienda online (producto estrella, garantía, viñetas,
       // bloques de uso). Null limpia el campo; undefined lo deja igual.
       ecommerceContent: formData.ecommerceContent ?? null,

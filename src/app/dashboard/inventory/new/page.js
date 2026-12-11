@@ -162,9 +162,18 @@ export default function NewProduct() {
       stock: Number(v.stock) || 0,
     }));
 
+    // "Seguir vendiendo sin stock" solo tiene sentido sin existencias: si hay
+    // stock real se fuerza a OFF (evita el estado contradictorio bajo pedido +
+    // stock, que hacía que la tienda mostrara disponibilidad ilimitada).
+    const totalStock = normVariants.reduce(
+      (s, v) => s + (Number(v.stock) || 0),
+      0,
+    );
+
     const payload = {
       ...formData,
       variants: normVariants,
+      allowBackorder: totalStock > 0 ? false : !!formData.allowBackorder,
       purchasePrice: parseCOPToNumber(formData.purchasePrice) || 0,
       salePrice: parseCOPToNumber(formData.salePrice),
       oldPrice: parseCOPToNumber(formData.oldPrice),

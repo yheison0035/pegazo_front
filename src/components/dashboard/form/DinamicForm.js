@@ -533,20 +533,36 @@ export default function DinamicForm({
                     : formData[name] || '';
 
             if (type === 'checkbox') {
-              const checked = !!formData[name];
+              // Deshabilitado estático (disabled) o condicional (disableWhen).
+              const cbDisabled =
+                isLocked ||
+                disabled === true ||
+                (typeof field.disableWhen === 'function' &&
+                  field.disableWhen(formData));
+              // Si está bloqueado, se muestra SIEMPRE desmarcado (su valor real se
+              // normaliza al guardar), para no enseñar un estado contradictorio.
+              const checked = !!formData[name] && !cbDisabled;
               return (
                 <div key={name} className="col-span-full">
-                  <label className="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50/60 p-3 cursor-pointer">
+                  <label
+                    className={`flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50/60 p-3 ${
+                      cbDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                    }`}
+                  >
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={(e) =>
+                      disabled={cbDisabled}
+                      onChange={(e) => {
+                        if (cbDisabled) return;
                         setFormData((prev) => ({
                           ...prev,
                           [name]: e.target.checked,
-                        }))
-                      }
-                      className="mt-0.5 h-5 w-5 flex-none accent-orange-500 cursor-pointer"
+                        }));
+                      }}
+                      className={`mt-0.5 h-5 w-5 flex-none accent-orange-500 ${
+                        cbDisabled ? 'cursor-not-allowed' : 'cursor-pointer'
+                      }`}
                     />
                     <span className="flex flex-col">
                       <span className="text-sm font-medium text-gray-800">
