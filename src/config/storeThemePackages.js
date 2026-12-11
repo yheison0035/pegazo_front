@@ -6,15 +6,10 @@
  * El diseño actual es "default". A medida que montemos temas nuevos (Stitch),
  * se agregan aquí con su demo, descripción y precio. El `id` debe coincidir con
  * el registrado en el storefront (`src/themes/registry.js`).
+ *
+ * "Obtener" un tema abre el chat de soporte del CRM (que llega al super
+ * platform) con un mensaje listo para enviar; no hay contacto externo.
  */
-
-// Contacto de ventas de Pegazo para "Obtener" un tema.
-// TODO(Pegazo): reemplazar por el número/correo real de ventas.
-export const PEGAZO_SALES_CONTACT = {
-  // WhatsApp en formato internacional sin "+" ni espacios (ej. 57XXXXXXXXXX).
-  whatsapp: '',
-  email: 'hola@pegazo.co',
-};
 
 export const STORE_THEME_PACKAGES = [
   {
