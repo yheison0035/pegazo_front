@@ -558,9 +558,13 @@ export default function WebsitePage() {
             </Section>
 
             <Section
-              title="Paleta de color"
-              description="Elige la paleta base de tu tienda. Puedes ajustar los colores debajo."
+              title="Colores y tipografía"
+              description="Elige una paleta como punto de partida y ajusta lo que quieras. Lo que dejes vacío toma el color de la paleta."
             >
+              {/* Paletas: punto de partida que precarga los colores de abajo. */}
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Paletas
+              </p>
               <div className="grid gap-3 sm:grid-cols-3">
                 {(showAllThemes
                   ? WEBSITE_THEMES
@@ -606,16 +610,15 @@ export default function WebsitePage() {
                   className="mt-3 text-sm font-medium text-orange-600 hover:underline"
                 >
                   {showAllThemes
-                    ? 'Ver menos temas'
-                    : `Ver más temas (${WEBSITE_THEMES.length - 3})`}
+                    ? 'Ver menos paletas'
+                    : `Ver más paletas (${WEBSITE_THEMES.length - 3})`}
                 </button>
               )}
-            </Section>
 
-            <Section
-              title="Colores y tipografía"
-              description="Lo que dejes vacío toma el color del tema elegido."
-            >
+              {/* Ajuste fino de colores + tipografía. */}
+              <p className="mt-6 mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Ajuste de colores y tipografía
+              </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <ColorField
                   label="Color principal (menú y pie de página)"
