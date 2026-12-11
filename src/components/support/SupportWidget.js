@@ -42,10 +42,18 @@ export default function SupportWidget() {
   const [preview, setPreview] = useState(null);
   const [zoomSrc, setZoomSrc] = useState(null);
 
-  // Permite abrir el chat desde otros componentes (avisos de vencimiento):
-  // window.dispatchEvent(new Event('pegazo-open-support')).
+  // Permite abrir el chat desde otros componentes (avisos de vencimiento, botón
+  // "Obtener" de un tema…):
+  //   window.dispatchEvent(new Event('pegazo-open-support'))
+  //   window.dispatchEvent(new CustomEvent('pegazo-open-support',
+  //     { detail: { text: 'mensaje listo para enviar' } }))
+  // Si viene `detail.text`, se precarga en el cuadro de texto (listo para enviar).
   useEffect(() => {
-    const openIt = () => setOpen(true);
+    const openIt = (e) => {
+      setOpen(true);
+      const prefill = e?.detail?.text;
+      if (prefill) setText(prefill);
+    };
     window.addEventListener('pegazo-open-support', openIt);
     return () => window.removeEventListener('pegazo-open-support', openIt);
   }, []);

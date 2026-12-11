@@ -1,9 +1,6 @@
 'use client';
 
-import {
-  STORE_THEME_PACKAGES,
-  PEGAZO_SALES_CONTACT,
-} from '@/config/storeThemePackages';
+import { STORE_THEME_PACKAGES } from '@/config/storeThemePackages';
 
 /**
  * Galería de paquetes de diseño de la tienda (de pago).
@@ -24,21 +21,15 @@ export default function StoreThemesGallery({ activeId = 'default', domain }) {
     return pkg.id === 'default' ? base : `${base}/?themePreview=${pkg.id}`;
   };
 
-  // Enlace para "Obtener" un tema: WhatsApp de ventas si está configurado, si no
-  // un correo. Lleva el nombre del tema y el dominio de la tienda.
-  const obtainHref = (pkg) => {
+  // "Obtener" abre el chat de soporte (que llega al super platform) con un
+  // mensaje ya escrito, listo para enviar. El SupportWidget escucha este evento.
+  const obtain = (pkg) => {
     const msg = `Hola, quiero el tema "${pkg.name}" para mi tienda${
       domain ? ` (${domain})` : ''
-    }.`;
-    if (PEGAZO_SALES_CONTACT.whatsapp) {
-      return `https://wa.me/${PEGAZO_SALES_CONTACT.whatsapp}?text=${encodeURIComponent(
-        msg,
-      )}`;
-    }
-    const subject = `Quiero el tema ${pkg.name}`;
-    return `mailto:${PEGAZO_SALES_CONTACT.email}?subject=${encodeURIComponent(
-      subject,
-    )}&body=${encodeURIComponent(msg)}`;
+    }. ¿Me ayudan a obtenerlo?`;
+    window.dispatchEvent(
+      new CustomEvent('pegazo-open-support', { detail: { text: msg } }),
+    );
   };
 
   return (
@@ -105,14 +96,13 @@ export default function StoreThemesGallery({ activeId = 'default', domain }) {
                   Tu tema actual
                 </span>
               ) : (
-                <a
-                  href={obtainHref(pkg)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => obtain(pkg)}
                   className="rounded-md bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-orange-700"
                 >
-                  Obtener · Contáctanos
-                </a>
+                  Obtener · Escríbenos
+                </button>
               )}
             </div>
           </div>
