@@ -389,7 +389,7 @@ export default function PublicCatalog({ slug, config = {} }) {
               <div
                 ref={catMeasureRef}
                 aria-hidden
-                className="pointer-events-none absolute left-0 top-0 -z-10 flex gap-2 opacity-0"
+                className="pointer-events-none absolute left-0 top-0 -z-10 flex h-0 w-0 gap-2 overflow-hidden opacity-0"
               >
                 {visibleGroups.map((g) => (
                   <span

@@ -85,7 +85,6 @@ const ORBITA_INCLUYE = [
       'Variantes y código de barras',
       'Alertas de agotados',
       'Venta por peso o unidad',
-      'Traslados entre sedes',
     ],
   },
   {

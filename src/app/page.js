@@ -78,7 +78,6 @@ const INCLUDED = [
   'Variantes (color, talla) y código de barras',
   'Productos por agotarse y agotados',
   'Varios locales, cada uno con su inventario',
-  'Traslados de stock entre sedes',
   'Clientes (CRM), historial y notas',
   'Cartera y fiado',
   'Apertura y cierre de caja',
@@ -131,7 +130,7 @@ const DIFFERENTIATORS = [
   {
     icon: GiftIcon,
     title: 'Fideliza y haz volver a tus clientes',
-    desc: 'Sellos, premios y recordatorios automáticos por WhatsApp para que tus clientes regresen. Incluido, sin apps extra.',
+    desc: 'Sellos y premios por visitas, y la lista de clientes por reactivar para escribirles por WhatsApp en un clic. Incluido, sin apps extra.',
   },
 ];
 
@@ -1212,7 +1211,7 @@ export default async function Landing() {
               Funciona para tu negocio, sea cual sea
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-neutral-500">
-              Más de 20 tipos de negocio, cada uno con sus funciones y su página
+              39 tipos de negocio, cada uno con sus funciones y su página
               pública adaptada. ¿No ves el tuyo? Lo configuramos.
             </p>
           </div>
