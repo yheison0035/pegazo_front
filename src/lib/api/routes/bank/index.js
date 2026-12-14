@@ -50,3 +50,7 @@ export async function deleteBankDeposit(id) {
 export async function clearBankDeposits() {
   return apiFetch('/bank/deposits/all', { method: 'DELETE' });
 }
+// SOLO plataforma: enlaces desactualizados (ayudantes que envían a un token viejo).
+export async function getBankInvalidHits() {
+  return apiFetch('/bank/platform/invalid-hits');
+}

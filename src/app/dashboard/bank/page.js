@@ -21,7 +21,13 @@ import { useAuth } from '@/context/authContext';
 import { useConfirm } from '@/context/confirmContext';
 import { useLocalScope } from '@/context/localScopeContext';
 import { formatCOP, formatDateTime } from '@/lib/api/utils/utils';
-import { announceDeposit } from '@/lib/bankSound';
+import {
+  announceDeposit,
+  previewVoice,
+  getVoiceProfileId,
+  setVoiceProfileId,
+  VOICE_PROFILES,
+} from '@/lib/bankSound';
 import {
   getBankStatus,
   enableBank,
@@ -68,6 +74,19 @@ export default function BankPage() {
   const [email, setEmail] = useState(''); // correo donde llegan las confirmaciones
   const [shareToken, setShareToken] = useState(''); // enlace compartido a usar
   const [showSetup, setShowSetup] = useState(false); // modal guía paso a paso
+  const [setupMode, setSetupMode] = useState('full'); // 'full' | 'update'
+  const [voiceId, setVoiceId] = useState('clasica'); // perfil de voz (por equipo)
+
+  // Carga el perfil de voz guardado en este equipo (localStorage).
+  useEffect(() => {
+    setVoiceId(getVoiceProfileId());
+  }, []);
+
+  const chooseVoice = (id) => {
+    setVoiceId(id);
+    setVoiceProfileId(id);
+    previewVoice(id); // suena desde el clic (el navegador no bloquea)
+  };
 
   const webhook = status?.token ? `${API}/bank/sms/${status.token}` : '';
 
@@ -130,8 +149,9 @@ export default function BankPage() {
     if (
       !(await confirm({
         title: 'Generar enlace nuevo',
-        message: '¿Generar un enlace nuevo? El anterior dejará de funcionar.',
-        confirmText: 'Generar',
+        message:
+          'Se creará un enlace nuevo y el anterior dejará de funcionar. IMPORTANTE: después tienes que actualizar el ayudante en Google con el enlace nuevo (te guiamos en un paso), o dejarán de llegar los avisos.',
+        confirmText: 'Generar y actualizar',
         tone: 'primary',
       }))
     )
@@ -140,6 +160,10 @@ export default function BankPage() {
     try {
       const res = await regenerateBankToken(activeLocal);
       setStatus((s) => ({ ...(s || {}), ...res.data }));
+      // Abre de una el asistente de ACTUALIZACIÓN (reemplazar el enlace en el
+      // ayudante que ya existe). Es el paso que faltaba y rompía los avisos.
+      setSetupMode('update');
+      setShowSetup(true);
     } catch (e) {
       setAlert({ type: 'error', message: e.message });
     } finally {
@@ -352,9 +376,54 @@ export default function BankPage() {
                   </div>
                 </div>
 
+                {/* Voz del aviso: 3 perfiles seleccionables (por equipo). */}
+                <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
+                  <label className="text-xs font-semibold text-gray-500">
+                    Voz del aviso
+                  </label>
+                  <p className="mb-2 text-[11px] text-gray-400">
+                    Elige cómo se escucha el anuncio en este equipo. Toca una
+                    opción para oírla.
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {VOICE_PROFILES.map((p) => {
+                      const sel = voiceId === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => chooseVoice(p.id)}
+                          className={`flex items-start gap-2 rounded-lg border p-2.5 text-left transition ${
+                            sel
+                              ? 'border-orange-500 ring-2 ring-orange-200'
+                              : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          <SpeakerWaveIcon
+                            className={`h-5 w-5 flex-none ${
+                              sel ? 'text-orange-500' : 'text-gray-400'
+                            }`}
+                          />
+                          <span>
+                            <span className="block text-sm font-semibold text-gray-800">
+                              {p.label}
+                            </span>
+                            <span className="block text-[11px] text-gray-500">
+                              {p.hint}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setShowSetup(true)}
+                  onClick={() => {
+                    setSetupMode('full');
+                    setShowSetup(true);
+                  }}
                   className="flex w-full items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-left transition hover:bg-blue-100"
                 >
                   <span className="flex items-center gap-3">
@@ -381,6 +450,16 @@ export default function BankPage() {
                     onClick={test}
                   >
                     Probar voz y aviso
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    icon={BookOpenIcon}
+                    onClick={() => {
+                      setSetupMode('update');
+                      setShowSetup(true);
+                    }}
+                  >
+                    Actualizar el ayudante
                   </Button>
                   <Button
                     variant="secondary"
@@ -460,6 +539,7 @@ export default function BankPage() {
           <BankSetupModal
             webhook={webhook}
             correo={email}
+            mode={setupMode}
             onClose={() => setShowSetup(false)}
           />
         )}

@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 const SCRIPT_URL = 'https://script.google.com/home/projects/create';
+const SCRIPT_PROJECTS_URL = 'https://script.google.com/home';
 
 // Genera el código de Apps Script con el enlace (webhook) del negocio ya puesto.
 function buildScript(webhook) {
@@ -90,12 +91,92 @@ function LinkBtn({ href, children }) {
 }
 
 // Modal-asistente: guía paso a paso para conectar el correo del banco a Pegazo.
-export default function BankSetupModal({ webhook, correo, onClose }) {
+// mode:
+//   'full'   -> configuración desde cero (crear el ayudante).
+//   'update' -> SOLO actualizar el enlace en un ayudante que ya existe
+//               (cuando se regeneró la llave). Reemplaza una línea y guarda.
+export default function BankSetupModal({
+  webhook,
+  correo,
+  onClose,
+  mode = 'full',
+}) {
   const [step, setStep] = useState(0);
   const script = buildScript(webhook || '');
+  const webhookLine = `const WEBHOOK = '${webhook || ''}';`;
   const inbox = correo || 'tu correo del banco';
 
-  const steps = [
+  // Flujo corto para cuando ya tenían el ayudante y solo cambió el enlace.
+  const updateSteps = [
+    {
+      title: 'Abre tu proyecto de Apps Script',
+      body: (
+        <>
+          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            Generaste un <b>enlace nuevo</b>. El ayudante que ya tenías sigue
+            enviando al enlace <b>anterior</b>, así que <b>dejarán de llegar</b>{' '}
+            los avisos hasta que lo actualices aquí. Son 2 minutos.
+          </p>
+          <p className="mt-3">
+            Abre tus proyectos de Apps Script (inicia sesión con{' '}
+            <b className="text-gray-800">{inbox}</b>) y entra al proyecto que
+            creaste antes (por ejemplo <b>“Pegazo Banco”</b>):
+          </p>
+          <div className="mt-3">
+            <LinkBtn href={SCRIPT_PROJECTS_URL}>Abrir mis proyectos</LinkBtn>
+          </div>
+        </>
+      ),
+    },
+    {
+      title: 'Reemplaza el enlace (una sola línea)',
+      body: (
+        <>
+          <p>
+            En <b>Código.gs</b>, busca arriba la línea que empieza por{' '}
+            <code>const WEBHOOK =</code> y reemplázala por esta (es tu enlace
+            nuevo):
+          </p>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <span className="text-xs text-gray-500">Línea nueva</span>
+            <CopyBtn text={webhookLine} label="Copiar línea" />
+          </div>
+          <pre className="mt-1 overflow-auto rounded-lg bg-gray-900 p-3 text-[11px] leading-relaxed text-gray-100">
+            {webhookLine}
+          </pre>
+          <p className="mt-3 text-xs text-gray-500">
+            ¿Prefieres no buscar la línea? Borra todo y pega el código completo
+            de nuevo:
+          </p>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <span className="text-xs text-gray-500">Código completo</span>
+            <CopyBtn text={script} label="Copiar código" />
+          </div>
+        </>
+      ),
+    },
+    {
+      title: 'Guarda y listo 🎉',
+      body: (
+        <>
+          <p>
+            Guarda con el <b>disquete</b> 💾 (o <b>Ctrl + S</b>). No hace falta
+            tocar el activador: el que ya tenías sigue corriendo cada minuto.
+          </p>
+          <p className="mt-2">
+            Para comprobarlo, haz una <b>transferencia pequeña de prueba</b> a tu
+            llave; en menos de 2 minutos sonará el aviso.
+          </p>
+          <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">
+            Si no suena, vuelve aquí y confirma que la línea{' '}
+            <code>const WEBHOOK</code> quedó con el enlace nuevo y que guardaste.
+          </p>
+        </>
+      ),
+    },
+  ];
+
+  const fullSteps = [
     {
       title: 'Abre Google Apps Script',
       body: (
@@ -226,6 +307,7 @@ export default function BankSetupModal({ webhook, correo, onClose }) {
     },
   ];
 
+  const steps = mode === 'update' ? updateSteps : fullSteps;
   const last = step === steps.length - 1;
   const current = steps[step];
 

@@ -11,6 +11,7 @@ import {
   CalendarDaysIcon,
   CodeBracketIcon,
   ShieldCheckIcon,
+  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 
 export const PLATFORM_NAVIGATION = [
@@ -61,6 +62,11 @@ export const PLATFORM_NAVIGATION = [
         name: 'Soporte',
         href: '/platform/support',
         icon: ChatBubbleLeftRightIcon,
+      },
+      {
+        name: 'Alertas de banco',
+        href: '/platform/bank-alerts',
+        icon: ExclamationTriangleIcon,
       },
       {
         name: 'Calendario tributario',
