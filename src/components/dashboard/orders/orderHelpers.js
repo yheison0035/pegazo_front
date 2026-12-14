@@ -2,9 +2,11 @@
 // etiquetas siguen el flujo del negocio: confirmado → empacando → despachado →
 // en camino → entregado / no entregado.
 export const SHIPPING_STATUS_OPTIONS = [
-  { id: 'PENDIENTE', name: 'Empacando' },
+  { id: 'PENDIENTE', name: 'Preparando' },
+  { id: 'EMPACADO', name: 'Empacado' },
   { id: 'ASIGNADO_TRANSPORTADORA', name: 'Despachado' },
   { id: 'EN_CAMINO', name: 'En camino' },
+  { id: 'EN_REPARTO', name: 'En reparto' },
   { id: 'ENTREGADO', name: 'Entregado' },
   { id: 'FALLIDO', name: 'No entregado' },
   { id: 'DEVUELTO', name: 'Devuelto' },
@@ -12,8 +14,10 @@ export const SHIPPING_STATUS_OPTIONS = [
 
 const SHIPPING_STYLES = {
   PENDIENTE: 'bg-amber-100 text-amber-700',
+  EMPACADO: 'bg-orange-100 text-orange-700',
   ASIGNADO_TRANSPORTADORA: 'bg-blue-100 text-blue-700',
   EN_CAMINO: 'bg-indigo-100 text-indigo-700',
+  EN_REPARTO: 'bg-violet-100 text-violet-700',
   ENTREGADO: 'bg-green-100 text-green-700',
   DEVUELTO: 'bg-red-100 text-red-700',
   FALLIDO: 'bg-red-100 text-red-700',
@@ -152,11 +156,15 @@ export function orderConfirmMessage(order) {
 // Mensajes por cada cambio de estado del envío.
 export const SHIPPING_MESSAGES = {
   PENDIENTE: (o) =>
-    `¡Hola ${firstName(o)}! Estamos *empacando* tu pedido ${o?.code || ''}. Te avisamos cuando salga. 📦`,
+    `¡Hola ${firstName(o)}! Estamos *preparando* tu pedido ${o?.code || ''}. Te avisamos cuando esté empacado. 📦`,
+  EMPACADO: (o) =>
+    `${firstName(o)}, tu pedido ${o?.code || ''} ya está *empacado* y listo para despacho. 📦`,
   ASIGNADO_TRANSPORTADORA: (o) =>
     `¡Buenas noticias ${firstName(o)}! Tu pedido ${o?.code || ''} ya fue *despachado*. 🚚`,
   EN_CAMINO: (o) =>
     `${firstName(o)}, tu pedido ${o?.code || ''} va *en camino* y llegará pronto. 🛵`,
+  EN_REPARTO: (o) =>
+    `${firstName(o)}, tu pedido ${o?.code || ''} va *en reparto* y llega hoy. 🛵`,
   ENTREGADO: (o) =>
     `${firstName(o)}, tu pedido ${o?.code || ''} fue *entregado*. ¡Gracias por tu compra! 🙏`,
   FALLIDO: (o) =>
