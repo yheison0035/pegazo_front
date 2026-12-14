@@ -14,6 +14,7 @@ import {
   button,
   placeholder,
   waitForCall,
+  expectToast,
   router,
 } from '@/test/behaviorHarness';
 import BusinessTypesPage from '../page';
@@ -137,7 +138,7 @@ describe('Plataforma · Tipos de negocio', () => {
     api.set('GET', /^\/business-types$/, fail(400, 'Sin acceso'));
     await renderPage(<BusinessTypesPage />);
     await waitForCall(api, 'GET', /^\/business-types$/);
-    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Sin acceso'));
+    await expectToast('error', 'Sin acceso');
   });
 
   it('solo el administrador de plataforma entra', async () => {

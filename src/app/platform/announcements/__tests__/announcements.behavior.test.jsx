@@ -14,6 +14,7 @@ import {
   button,
   placeholder,
   waitForCall,
+  expectToast,
   router,
 } from '@/test/behaviorHarness';
 import AnnouncementsPage from '../page';
@@ -128,7 +129,7 @@ describe('Plataforma · Comunicados', () => {
     await screen.findByText('Nueva función');
     await click(screen.getAllByLabelText('Eliminar')[0]);
     await waitForCall(api, 'DELETE', /^\/announcements\/1$/);
-    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('No se puede eliminar'));
+    await expectToast('error', 'No se puede eliminar');
     expect(screen.getByText('Nueva función')).toBeInTheDocument();
     await click(button(/Nuevo comunicado/));
     await typeInto(placeholder('Ej: Nueva función disponible'), 'Nueva función');
