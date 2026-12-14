@@ -27,88 +27,111 @@ function loadVoices() {
   return cachedVoices;
 }
 
-// ====== Perfiles de voz ======
-// 3 "tipos" de voz. Cada perfil ajusta tono/velocidad y, cuando el dispositivo
-// tiene varias voces en español, prefiere una por género. Si solo hay una voz,
-// el tono/velocidad igual hace que suenen distintas (así siempre hay 3 tipos).
-export const VOICE_PROFILES = [
-  {
-    id: 'clasica',
-    label: 'Clásica',
-    hint: 'Voz neutra, natural.',
-    gender: null,
-    pitch: 1,
-    rate: 1,
-  },
-  {
-    id: 'grave',
-    label: 'Grave',
-    hint: 'Más seria y profunda.',
-    gender: 'male',
-    pitch: 0.85,
-    rate: 0.98,
-  },
-  {
-    id: 'animada',
-    label: 'Animada',
-    hint: 'Más aguda y enérgica.',
-    gender: 'female',
-    pitch: 1.18,
-    rate: 1.06,
-  },
-];
+// ====== Voces reales del dispositivo ======
+// En vez de 3 "perfiles" que solo cambian tono/velocidad, dejamos elegir entre
+// las voces en español realmente instaladas en ESTE equipo (Verónica, Mónica,
+// Jorge, Paulina, etc. en Mac; las de Microsoft/Google en Windows/Chrome).
+// Cada equipo verá las que tenga; por eso la lista se calcula en el momento.
 
-const VOICE_STORAGE_KEY = 'pegazo_voice_profile';
+const VOICE_STORAGE_KEY = 'pegazo_voice_uri';
 
-export function getVoiceProfileId() {
-  try {
-    const v = localStorage.getItem(VOICE_STORAGE_KEY);
-    if (v && VOICE_PROFILES.some((p) => p.id === v)) return v;
-  } catch {
-    /* ignora */
-  }
-  return 'clasica';
+// Nombre legible de una voz (quita prefijos técnicos y añade la región).
+function prettyLang(lang) {
+  const map = {
+    'es-ES': 'España',
+    'es-MX': 'México',
+    'es-CO': 'Colombia',
+    'es-AR': 'Argentina',
+    'es-US': 'EE. UU.',
+    'es-419': 'Latinoamérica',
+  };
+  if (!lang) return '';
+  const key = lang.replace('_', '-');
+  return map[key] || key;
 }
 
-export function setVoiceProfileId(id) {
-  try {
-    if (VOICE_PROFILES.some((p) => p.id === id)) {
-      localStorage.setItem(VOICE_STORAGE_KEY, id);
-    }
-  } catch {
-    /* ignora */
-  }
+function voiceLabel(v) {
+  const raw = (v.name || '').replace(/^(Microsoft|Google)\s+/i, '');
+  const region = prettyLang(v.lang);
+  return region ? `${raw} · ${region}` : raw;
 }
 
-function resolveProfile(id) {
-  return (
-    VOICE_PROFILES.find((p) => p.id === (id || getVoiceProfileId())) ||
-    VOICE_PROFILES[0]
-  );
-}
-
-// Pistas de nombre para distinguir voces por género (varían por dispositivo).
-const FEMALE_RX =
-  /(monica|mónica|paulina|laura|sabina|helena|marisol|esperanza|elena|luc[ií]a|catalina|camila|montse|carmela|ang[eé]lica|female|mujer|femenina)/i;
-const MALE_RX =
-  /(jorge|juan|diego|pablo|ra[uú]l|carlos|miguel|enrique|andr[eé]s|gonzalo|male|hombre|masculina)/i;
-
-function pickSpanishVoice(gender) {
+// Lista de voces en español disponibles en este equipo, deduplicadas.
+export function listSpanishVoices() {
   const voices = loadVoices();
   const es = voices.filter((v) => /^es/i.test(v.lang));
   const pool = es.length ? es : voices;
-
-  // Preferencia por género si el dispositivo tiene voces que lo permitan.
-  if (gender && pool.length) {
-    const rx = gender === 'male' ? MALE_RX : FEMALE_RX;
-    const match = pool.find((v) => rx.test(v.name || ''));
-    if (match) return match;
+  const seen = new Set();
+  const out = [];
+  for (const v of pool) {
+    const uri = v.voiceURI || v.name;
+    if (!uri || seen.has(uri)) continue;
+    seen.add(uri);
+    out.push({ uri, name: v.name, lang: v.lang, label: voiceLabel(v) });
   }
+  return out;
+}
+
+// Avisa cuando el navegador termina de cargar las voces (llegan en diferido en
+// algunos navegadores). Devuelve una función para desuscribirse.
+export function onVoicesReady(cb) {
+  if (typeof window === 'undefined') return () => {};
+  const synth = window.speechSynthesis;
+  if (!synth) return () => {};
+  const handler = () => {
+    loadVoices();
+    try {
+      cb();
+    } catch {
+      /* ignora */
+    }
+  };
+  try {
+    synth.addEventListener('voiceschanged', handler);
+  } catch {
+    /* ignora */
+  }
+  // Por si ya estaban cargadas.
+  if (loadVoices().length) handler();
+  return () => {
+    try {
+      synth.removeEventListener('voiceschanged', handler);
+    } catch {
+      /* ignora */
+    }
+  };
+}
+
+export function getSelectedVoiceURI() {
+  try {
+    return localStorage.getItem(VOICE_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setSelectedVoiceURI(uri) {
+  try {
+    if (uri) localStorage.setItem(VOICE_STORAGE_KEY, uri);
+  } catch {
+    /* ignora */
+  }
+}
+
+// Resuelve la voz a usar: la pedida (prueba), luego la guardada, luego una voz
+// en español sensata, y por último la del sistema.
+function resolveVoice(uri) {
+  const voices = loadVoices();
+  const pick = (u) =>
+    u ? voices.find((v) => (v.voiceURI || v.name) === u) : null;
 
   return (
-    es.find((v) => /es[-_]?CO/i.test(v.lang)) ||
-    es.find((v) => /es[-_]?(MX|419|US)/i.test(v.lang)) ||
-    es[0] ||
+    pick(uri) ||
+    pick(getSelectedVoiceURI()) ||
+    voices.find((v) => /es[-_]?CO/i.test(v.lang)) ||
+    voices.find((v) => /es[-_]?(MX|419|US)/i.test(v.lang)) ||
+    voices.find((v) => /^es/i.test(v.lang)) ||
+    voices[0] ||
     null
   );
 }
@@ -173,9 +196,6 @@ export function speak(text, opts = {}) {
     const synth = window.speechSynthesis;
     if (!synth || !text) return;
 
-    // Perfil de voz elegido (o el que se pida para una prueba).
-    const profile = resolveProfile(opts.profileId);
-
     const doSpeak = () => {
       try {
         // Limpia la cola (a veces queda una locución atascada que bloquea las
@@ -183,18 +203,17 @@ export function speak(text, opts = {}) {
         synth.cancel();
         synth.resume();
         const u = new SpeechSynthesisUtterance(text);
-        const voices = loadVoices();
-        // Voz en español según el perfil; si no hay ninguna, se usa la voz por
-        // defecto del sistema (mejor que forzar un idioma sin voz).
-        const v = pickSpanishVoice(profile.gender) || voices[0] || null;
+        // Voz elegida (o la pedida para una prueba). Si no hay ninguna, se usa
+        // la voz por defecto del sistema.
+        const v = resolveVoice(opts.voiceURI);
         if (v) {
           u.voice = v;
           u.lang = v.lang || 'es-CO';
         } else {
           u.lang = 'es-CO';
         }
-        u.rate = profile.rate;
-        u.pitch = profile.pitch;
+        u.rate = 1;
+        u.pitch = 1;
         u.volume = 1;
         // Pequeño respiro tras el cancel() para evitar la carrera en Chrome.
         setTimeout(() => {
@@ -234,8 +253,8 @@ export function speak(text, opts = {}) {
 }
 
 // Campana + voz con el valor y (si viene) el nombre.
-// opts.profileId permite forzar un perfil (para pruebas); por defecto usa el
-// perfil guardado.
+// opts.voiceURI permite forzar una voz (para pruebas); por defecto usa la
+// voz guardada en este equipo.
 export function announceDeposit(amount, senderName, opts = {}) {
   chime();
   speak(
@@ -248,9 +267,9 @@ export function announceDeposit(amount, senderName, opts = {}) {
 
 // Prueba de una voz concreta (para el selector de voces). No suena campana para
 // que se aprecie bien la voz.
-export function previewVoice(profileId) {
+export function previewVoice(voiceURI) {
   speak(
     'Recibiste una consignación de cincuenta mil pesos, de Juan de prueba',
-    { profileId },
+    { voiceURI },
   );
 }

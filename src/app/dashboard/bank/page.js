@@ -24,9 +24,10 @@ import { formatCOP, formatDateTime } from '@/lib/api/utils/utils';
 import {
   announceDeposit,
   previewVoice,
-  getVoiceProfileId,
-  setVoiceProfileId,
-  VOICE_PROFILES,
+  listSpanishVoices,
+  getSelectedVoiceURI,
+  setSelectedVoiceURI,
+  onVoicesReady,
 } from '@/lib/bankSound';
 import {
   getBankStatus,
@@ -75,17 +76,22 @@ export default function BankPage() {
   const [shareToken, setShareToken] = useState(''); // enlace compartido a usar
   const [showSetup, setShowSetup] = useState(false); // modal guía paso a paso
   const [setupMode, setSetupMode] = useState('full'); // 'full' | 'update'
-  const [voiceId, setVoiceId] = useState('clasica'); // perfil de voz (por equipo)
+  const [voices, setVoices] = useState([]); // voces en español de ESTE equipo
+  const [voiceURI, setVoiceURI] = useState(''); // voz elegida (por equipo)
 
-  // Carga el perfil de voz guardado en este equipo (localStorage).
+  // Carga la voz guardada en este equipo y la lista de voces disponibles.
+  // Las voces llegan en diferido en algunos navegadores, por eso nos
+  // suscribimos a onVoicesReady.
   useEffect(() => {
-    setVoiceId(getVoiceProfileId());
+    setVoiceURI(getSelectedVoiceURI());
+    const off = onVoicesReady(() => setVoices(listSpanishVoices()));
+    return off;
   }, []);
 
-  const chooseVoice = (id) => {
-    setVoiceId(id);
-    setVoiceProfileId(id);
-    previewVoice(id); // suena desde el clic (el navegador no bloquea)
+  const chooseVoice = (uri) => {
+    setVoiceURI(uri);
+    setSelectedVoiceURI(uri);
+    previewVoice(uri); // suena desde el clic (el navegador no bloquea)
   };
 
   const webhook = status?.token ? `${API}/bank/sms/${status.token}` : '';
@@ -376,46 +382,51 @@ export default function BankPage() {
                   </div>
                 </div>
 
-                {/* Voz del aviso: 3 perfiles seleccionables (por equipo). */}
+                {/* Voz del aviso: voces reales instaladas en este equipo. */}
                 <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
                   <label className="text-xs font-semibold text-gray-500">
                     Voz del aviso
                   </label>
                   <p className="mb-2 text-[11px] text-gray-400">
-                    Elige cómo se escucha el anuncio en este equipo. Toca una
-                    opción para oírla.
+                    Estas son las voces en español instaladas en este equipo.
+                    Toca una para oírla y quedará elegida (se guarda solo en este
+                    equipo).
                   </p>
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    {VOICE_PROFILES.map((p) => {
-                      const sel = voiceId === p.id;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => chooseVoice(p.id)}
-                          className={`flex items-start gap-2 rounded-lg border p-2.5 text-left transition ${
-                            sel
-                              ? 'border-orange-500 ring-2 ring-orange-200'
-                              : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                        >
-                          <SpeakerWaveIcon
-                            className={`h-5 w-5 flex-none ${
-                              sel ? 'text-orange-500' : 'text-gray-400'
+                  {voices.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-gray-200 bg-white px-3 py-4 text-center text-[11px] text-gray-400">
+                      Este equipo no tiene voces en español instaladas, o aún no
+                      cargan. Se usará la voz por defecto del sistema. En
+                      Windows/Mac puedes agregar más voces desde la configuración
+                      de idioma del sistema.
+                    </p>
+                  ) : (
+                    <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
+                      {voices.map((v) => {
+                        const sel = voiceURI === v.uri;
+                        return (
+                          <button
+                            key={v.uri}
+                            type="button"
+                            onClick={() => chooseVoice(v.uri)}
+                            className={`flex items-center gap-2 rounded-lg border p-2.5 text-left transition ${
+                              sel
+                                ? 'border-orange-500 ring-2 ring-orange-200'
+                                : 'border-gray-200 hover:border-gray-300'
                             }`}
-                          />
-                          <span>
-                            <span className="block text-sm font-semibold text-gray-800">
-                              {p.label}
+                          >
+                            <SpeakerWaveIcon
+                              className={`h-5 w-5 flex-none ${
+                                sel ? 'text-orange-500' : 'text-gray-400'
+                              }`}
+                            />
+                            <span className="block min-w-0 text-sm font-medium text-gray-800">
+                              {v.label}
                             </span>
-                            <span className="block text-[11px] text-gray-500">
-                              {p.hint}
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <button
