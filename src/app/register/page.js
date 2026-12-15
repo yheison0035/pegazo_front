@@ -46,6 +46,7 @@ const TYPE_LABELS = {
   PETSHOP: 'Petshop / Mascotas',
   FERRETERIA: 'Ferretería',
   TECNOLOGIA: 'Tecnología / Celulares y accesorios',
+  ACCESORIOS: 'Accesorios y coleccionables',
   GIMNASIO: 'Gimnasio',
   TALLER_MECANICO: 'Taller mecánico',
   VETERINARIA: 'Veterinaria',

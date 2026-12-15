@@ -30,6 +30,9 @@ const DEFAULT_PRODUCT_FIELDS = {
 const PRODUCT_FIELDS_BY_TYPE = {
   // Retail estándar (sin color): cantidad simple
   COMERCIO: {},
+  // Accesorios / coleccionables: cantidad simple, con marca (franquicia),
+  // proveedor, código de barras y precio anterior (promos). Igual que COMERCIO.
+  ACCESORIOS: {},
   TELEVENTAS: { variantType: 'color' },
   DISTRIBUCION: {},
   // Distribuidora (masa/alimentos y mayorista por peso): venta por peso con

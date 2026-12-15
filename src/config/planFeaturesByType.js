@@ -53,6 +53,7 @@ const GROUP_BY_TYPE = {
   PETSHOP: 'retail',
   FERRETERIA: 'retail',
   TECNOLOGIA: 'retail',
+  ACCESORIOS: 'retail',
 };
 
 const DEFAULT_GROUP = 'retail';

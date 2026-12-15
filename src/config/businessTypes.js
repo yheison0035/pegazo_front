@@ -51,6 +51,15 @@ export const BUSINESS_TYPES = {
     'returns', 'cash', 'expenses', 'payables', 'statistics',
   ],
 
+  // Accesorios / coleccionables: peluches, figuras de anime, vasos-figura,
+  // slime antiestrés, llaveros, etc. Retail de mostrador con marcas (franquicias)
+  // y devoluciones. Mismo set que COMERCIO/ROPA.
+  ACCESORIOS: [
+    'locals', 'users', 'categories', 'brands', 'providers', 'inventory',
+    'purchases', 'customers', 'cartera', 'impuestos', 'sales', 'delivered_sales',
+    'returns', 'cash', 'expenses', 'payables', 'statistics',
+  ],
+
   // Tienda de calzado / zapatería: retail con variantes por talla + color y
   // devoluciones (cambios de talla). Mismo set que ROPA.
   CALZADO: [

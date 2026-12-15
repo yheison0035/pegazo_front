@@ -33,6 +33,13 @@ const TERMS_BY_TYPE = {
     attendant: 'Cajero',
     attendantPlural: 'Cajeros',
   },
+  // Accesorios / coleccionables: lo que se vende es un "Artículo".
+  ACCESORIOS: {
+    attendant: 'Vendedor',
+    attendantPlural: 'Vendedores',
+    product: 'Artículo',
+    productPlural: 'Artículos',
+  },
   RESTAURANTE: {
     attendant: 'Mesero',
     attendantPlural: 'Meseros',
