@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   XMarkIcon,
   PrinterIcon,
@@ -11,10 +12,14 @@ import {
   CreditCardIcon,
   MapPinIcon,
   BuildingStorefrontIcon,
+  EnvelopeIcon,
+  PaperAirplaneIcon,
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { formatCOP, formatDateTime, formatDateOnly } from '@/lib/api/utils/utils';
 import { FREQ_LABEL } from '@/lib/creditPlan';
+import { useToast } from '@/context/toastContext';
+import { sendSaleInvoiceEmail } from '@/lib/api/routes/sales';
 
 // Estado de cada cuota del plan de crédito.
 const INSTALLMENT_STATUS = {
@@ -65,6 +70,34 @@ export default function SaleDetailModal({
   onAbonar,
   onDelete,
 }) {
+  const { show } = useToast();
+  const [showEmail, setShowEmail] = useState(false);
+  const [emailTo, setEmailTo] = useState(
+    sale?.customer?.email || sale?.ecommerceCustomer?.email || '',
+  );
+  const [sending, setSending] = useState(false);
+
+  const handleSendInvoice = async () => {
+    const to = (emailTo || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+      show({ type: 'error', message: 'Ingresa un correo electrónico válido.' });
+      return;
+    }
+    setSending(true);
+    try {
+      await sendSaleInvoiceEmail(sale.id, to);
+      show({ type: 'success', message: `Factura enviada a ${to}.` });
+      setShowEmail(false);
+    } catch (err) {
+      show({
+        type: 'error',
+        message: err?.message || 'No se pudo enviar la factura.',
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+
   if (!sale) return null;
 
   const items = Array.isArray(sale.items) ? sale.items : [];
@@ -375,6 +408,12 @@ export default function SaleDetailModal({
               <BanknotesIcon className="h-4 w-4" /> Registrar abono
             </button>
           )}
+          <button
+            onClick={() => setShowEmail((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 px-4 py-2 text-sm font-semibold text-orange-700 hover:bg-orange-50"
+          >
+            <EnvelopeIcon className="h-4 w-4" /> Enviar factura
+          </button>
           {onPrint && (
             <button
               onClick={() => onPrint?.(sale)}
@@ -382,6 +421,37 @@ export default function SaleDetailModal({
             >
               <PrinterIcon className="h-4 w-4" /> Imprimir
             </button>
+          )}
+
+          {/* Formulario inline para enviar la factura por correo (PDF adjunto). */}
+          {showEmail && (
+            <div className="mt-1 flex w-full flex-col gap-2 rounded-xl border border-orange-100 bg-orange-50/50 p-3 sm:flex-row sm:items-center">
+              <label className="flex-1">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+                  Enviar factura en PDF a
+                </span>
+                <input
+                  type="email"
+                  value={emailTo}
+                  onChange={(e) => setEmailTo(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !sending) handleSendInvoice();
+                  }}
+                  placeholder="correo@ejemplo.com"
+                  disabled={sending}
+                  autoFocus
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400 disabled:opacity-60"
+                />
+              </label>
+              <button
+                onClick={handleSendInvoice}
+                disabled={sending}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-4 py-2 text-sm font-bold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60 sm:self-end"
+              >
+                <PaperAirplaneIcon className="h-4 w-4" />
+                {sending ? 'Enviando…' : 'Enviar'}
+              </button>
+            </div>
           )}
         </div>
       </div>

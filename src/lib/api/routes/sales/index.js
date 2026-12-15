@@ -22,6 +22,14 @@ export async function getSales(params = {}) {
   return apiFetch(`/sales?${query.toString()}`);
 }
 
+// Envía la factura de una venta por correo (PDF adjunto) al correo indicado.
+export async function sendSaleInvoiceEmail(id, to) {
+  return apiFetch(`/sales/${Number(id)}/send-invoice`, {
+    method: 'POST',
+    body: JSON.stringify({ to }),
+  });
+}
+
 export async function searchProducts(term, localId) {
   if (!term || term.length < 2) return { data: [] };
   const qs = localId ? `?localId=${Number(localId)}` : '';
