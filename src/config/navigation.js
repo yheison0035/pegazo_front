@@ -180,6 +180,32 @@ export const NAVIGATION = [
     ],
   },
 
+  // 2c. INMOBILIARIA (tipo INMOBILIARIA): catálogo de inmuebles, propietarios y
+  // prospectos (embudo). Solo aparece si el tipo tiene estos módulos propios.
+  {
+    section: 'Inmobiliaria',
+    items: [
+      {
+        name: 'Inmuebles',
+        href: '/dashboard/properties',
+        icon: BuildingOffice2Icon,
+        roles: ['SUPER_ADMIN', 'ADMIN', 'COORDINADOR', 'RECEPCIONISTA', 'ASESOR'],
+      },
+      {
+        name: 'Propietarios',
+        href: '/dashboard/property-owners',
+        icon: UserGroupIcon,
+        roles: ['SUPER_ADMIN', 'ADMIN', 'COORDINADOR', 'RECEPCIONISTA', 'ASESOR'],
+      },
+      {
+        name: 'Prospectos',
+        href: '/dashboard/leads',
+        icon: InboxArrowDownIcon,
+        roles: ['SUPER_ADMIN', 'ADMIN', 'COORDINADOR', 'RECEPCIONISTA', 'ASESOR'],
+      },
+    ],
+  },
+
   // 3. VENTAS — facturar y cobrar.
   {
     section: 'Ventas',

@@ -17,10 +17,16 @@ describe('Módulos por tipo de negocio', () => {
       expect({ tipo: t, huerfanos }).toEqual({ tipo: t, huerfanos: [] });
     }
   });
-  it('un solo punto de cobro: POS (sales) o módulo propio (parking/storage/prestamos), nunca ambos', () => {
+  it('un solo punto de cobro: POS (sales) o módulo propio (parking/storage/prestamos/properties), nunca ambos', () => {
     for (const t of TYPES) {
       const m = BUSINESS_TYPES[t];
-      const propio = m.includes('parking') || m.includes('storage') || m.includes('prestamos');
+      // 'properties' ancla el dominio INMOBILIARIA (como 'prestamos' en financiera):
+      // su operación no pasa por el POS de ventas.
+      const propio =
+        m.includes('parking') ||
+        m.includes('storage') ||
+        m.includes('prestamos') ||
+        m.includes('properties');
       expect({ tipo: t, ok: m.includes('sales') !== propio }).toEqual({ tipo: t, ok: true });
     }
   });

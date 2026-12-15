@@ -47,6 +47,7 @@ const TYPE_LABELS = {
   FERRETERIA: 'Ferretería',
   TECNOLOGIA: 'Tecnología / Celulares y accesorios',
   ACCESORIOS: 'Accesorios y coleccionables',
+  INMOBILIARIA: 'Inmobiliaria',
   GIMNASIO: 'Gimnasio',
   TALLER_MECANICO: 'Taller mecánico',
   VETERINARIA: 'Veterinaria',

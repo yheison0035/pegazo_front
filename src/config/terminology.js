@@ -222,6 +222,16 @@ const TERMS_BY_TYPE = {
     sale: 'Orden', salePlural: 'Órdenes',
   },
 
+  // Inmobiliaria: quien atiende es el Asesor; el "producto" es el Inmueble.
+  INMOBILIARIA: {
+    attendant: 'Asesor',
+    attendantPlural: 'Asesores',
+    product: 'Inmueble',
+    productPlural: 'Inmuebles',
+    customer: 'Cliente',
+    customerPlural: 'Clientes',
+  },
+
   // Financiera / créditos: quien atiende es el cobrador; lo que se "vende" es un préstamo.
   FINANCIERA: {
     attendant: 'Cobrador',

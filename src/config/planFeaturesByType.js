@@ -54,6 +54,7 @@ const GROUP_BY_TYPE = {
   FERRETERIA: 'retail',
   TECNOLOGIA: 'retail',
   ACCESORIOS: 'retail',
+  INMOBILIARIA: 'servicios',
 };
 
 const DEFAULT_GROUP = 'retail';

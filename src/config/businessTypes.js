@@ -296,4 +296,13 @@ export const BUSINESS_TYPES = {
     'locals', 'users', 'customers', 'prestamos', 'cash', 'expenses', 'payables',
     'employee-charges', 'statistics',
   ],
+
+  // Inmobiliaria: dominio propio (catálogo de inmuebles + propietarios +
+  // prospectos/embudo). NO usa inventory/sales/caja: no es venta de mostrador.
+  // Contratos y recaudo de canon son una fase futura. 'properties' ancla el
+  // vertical (como 'prestamos' en financiera).
+  INMOBILIARIA: [
+    'locals', 'users', 'properties', 'property-owners', 'leads', 'customers',
+    'expenses', 'payables', 'statistics',
+  ],
 };

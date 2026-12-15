@@ -75,6 +75,8 @@ const ROLES_BY_TYPE = {
   // Financiera / créditos: analista (estudia y solicita), cobrador (su cartera)
   // y caja (desembolsos y abonos en oficina).
   FINANCIERA: ['ADMIN', 'ANALISTA', 'COBRADOR', 'CAJA'],
+  // Inmobiliaria: asesor (gestiona inmuebles y prospectos) y recepcionista.
+  INMOBILIARIA: ['ADMIN', 'ASESOR', 'RECEPCIONISTA'],
 };
 
 // Retail de mostrador: comparten el mismo set.

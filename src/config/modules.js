@@ -23,6 +23,11 @@ export const TOGGLEABLE_MODULES = [
   { key: 'storage', label: 'Guarda cascos', group: 'Atención' },
   { key: 'parking', label: 'Parqueadero', group: 'Atención' },
 
+  // ── Inmobiliaria ──
+  { key: 'properties', label: 'Inmuebles (catálogo)', group: 'Inmobiliaria' },
+  { key: 'property-owners', label: 'Propietarios', group: 'Inmobiliaria' },
+  { key: 'leads', label: 'Prospectos (embudo)', group: 'Inmobiliaria' },
+
   // ── Ventas ──
   { key: 'sales', label: 'Realizar factura (POS)', group: 'Ventas' },
   { key: 'delivered_sales', label: 'Ventas realizadas', group: 'Ventas' },
