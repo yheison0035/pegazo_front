@@ -30,6 +30,7 @@ const VARIANTS = {
   warning: 'bg-amber-50 text-amber-600 ring-amber-100 hover:bg-amber-100 hover:ring-amber-200',
   info: 'bg-blue-50 text-blue-600 ring-blue-100 hover:bg-blue-100 hover:ring-blue-200',
   whatsapp: 'bg-green-50 text-green-600 ring-green-100 hover:bg-green-100 hover:ring-green-200',
+  email: 'bg-indigo-50 text-indigo-600 ring-indigo-100 hover:bg-indigo-100 hover:ring-indigo-200',
   neutral: 'bg-gray-100 text-gray-600 ring-gray-200 hover:bg-gray-200 hover:ring-gray-300',
 };
 

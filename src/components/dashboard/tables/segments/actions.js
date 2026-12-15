@@ -15,6 +15,7 @@ import {
   ArrowPathRoundedSquareIcon,
 } from '@heroicons/react/24/outline';
 import TableActionButton from '@/components/ui/TableActionButton';
+import SendInvoiceEmailButton from '@/components/dashboard/tables/segments/sendInvoiceEmailButton';
 import { sendInvoiceWhatsapp } from '@/utils/invoiceWhatsapp';
 import { emitFiscalInvoice, reissueFiscalInvoice } from '@/lib/api/routes/fiscal';
 import { printFiscalInvoice } from '@/utils/printFiscalInvoice';
@@ -165,6 +166,10 @@ export default function Actions({
           disabled={isLocked}
           onClick={() => setPrinterInvoice(info)}
         />
+      )}
+
+      {view === 'delivered_sales' && canView && (
+        <SendInvoiceEmailButton sale={info} disabled={isLocked} />
       )}
 
       {view === 'delivered_sales' && canView && fiscalEnabled && (
