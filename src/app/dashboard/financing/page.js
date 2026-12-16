@@ -223,10 +223,20 @@ export default function FinancingPage() {
         getPendingDisbursements(),
         getDisbursementHistory(),
       ]);
-      setPending(
-        p?.data || { items: [], byEntity: [], total: 0, count: 0 },
-      );
-      setHistory(h?.data || { items: [], count: 0 });
+      // Normaliza la forma: pase lo que pase (data vacía o con otra forma), los
+      // arreglos SIEMPRE existen para no romper el render (.filter/.map).
+      const pd = p?.data || {};
+      setPending({
+        items: Array.isArray(pd.items) ? pd.items : [],
+        byEntity: Array.isArray(pd.byEntity) ? pd.byEntity : [],
+        total: pd.total || 0,
+        count: pd.count || 0,
+      });
+      const hd = h?.data || {};
+      setHistory({
+        items: Array.isArray(hd.items) ? hd.items : [],
+        count: hd.count || 0,
+      });
     } catch (_) {
       setPending({ items: [], byEntity: [], total: 0, count: 0 });
       setHistory({ items: [], count: 0 });
@@ -241,7 +251,7 @@ export default function FinancingPage() {
   useLiveRefresh(load);
 
   const overdueCount = useMemo(
-    () => pending.items.filter((i) => i.overdue).length,
+    () => (pending.items || []).filter((i) => i.overdue).length,
     [pending.items],
   );
 

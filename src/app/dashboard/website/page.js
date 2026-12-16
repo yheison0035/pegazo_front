@@ -265,6 +265,7 @@ export default function WebsitePage() {
         checkoutMode: settings.checkoutMode || 'online',
         hideWelcome: !!settings.hideWelcome,
         highlightCategories: !!settings.highlightCategories,
+        blogEnabled: !!settings.blogEnabled,
       });
     } catch (err) {
       setAlert({ type: 'error', message: err.message });
@@ -958,6 +959,24 @@ export default function WebsitePage() {
                     <span className="block text-xs text-gray-500">
                       Muestra las categorías como protagonistas del inicio (ideal
                       para catálogos visuales como cuadros o arte).
+                    </span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-3">
+                  <input
+                    type="checkbox"
+                    checked={!!form.blogEnabled}
+                    onChange={(e) => set('blogEnabled')(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium text-gray-800">
+                      Activar el blog
+                    </span>
+                    <span className="block text-xs text-gray-500">
+                      Publica artículos en tu tienda (sección /blog y un bloque
+                      en el inicio). Los escribes desde Catálogo → Blog.
                     </span>
                   </span>
                 </label>

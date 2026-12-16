@@ -363,6 +363,12 @@ export const NAVIGATION = [
         roles: ['SUPER_ADMIN', 'ADMIN'],
       },
       {
+        name: 'Blog',
+        href: '/dashboard/blog',
+        icon: BookOpenIcon,
+        roles: ['SUPER_ADMIN', 'ADMIN'],
+      },
+      {
         name: 'Unidades de medida',
         href: '/dashboard/units-of-measure',
         icon: TagIcon,

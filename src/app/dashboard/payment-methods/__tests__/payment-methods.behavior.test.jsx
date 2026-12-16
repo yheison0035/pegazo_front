@@ -21,7 +21,9 @@ describeSimpleCatalog({
   addText: 'Nuevo método',
   placeholder: 'EJ: NEQUI, DAVIPLATA, QR…',
   deleteTitle: 'Eliminar método',
-  // Un método nuevo nace con comportamiento "Transferencia (banco)".
-  extraCreate: { code: 'TRANSFERENCIA' },
+  // Un método nuevo nace con comportamiento "Transferencia (banco)". El plazo de
+  // desembolso (financingDays) solo aplica a entidades de financiación; para los
+  // demás viaja en null.
+  extraCreate: { code: 'TRANSFERENCIA', financingDays: null },
   blockedRoles: ['CAJA', 'ASESOR'],
 });

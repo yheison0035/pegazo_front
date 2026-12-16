@@ -306,10 +306,12 @@ export const BUSINESS_TYPES = {
     'expenses', 'payables', 'statistics',
   ],
 
-  // Cuadros y arte: por ahora solo catálogo web (lienzos, fotos personalizadas,
-  // imágenes religiosas, abstractos…). Lo mínimo para cargar productos por
-  // categoría y gestionar clientes; la tienda online se habilita por empresa.
+  // Cuadros y arte (lienzos, fotos personalizadas, imágenes religiosas,
+  // abstractos…). Vende productos por categoría con POS y proveedores (lienzos,
+  // marcos, tintas); la tienda online y su checkout (p. ej. por WhatsApp) se
+  // habilitan por empresa, aparte del POS presencial.
   CUADROS: [
-    'locals', 'users', 'categories', 'inventory', 'customers', 'statistics',
+    'locals', 'users', 'categories', 'providers', 'inventory', 'customers',
+    'sales', 'statistics', 'blog',
   ],
 };

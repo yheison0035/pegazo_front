@@ -69,6 +69,7 @@ export const TOGGLEABLE_MODULES = [
   // ── Tienda online ──
   { key: 'website', label: 'Tienda online', group: 'Tienda online' },
   { key: 'orders', label: 'Pedidos de la tienda', group: 'Tienda online' },
+  { key: 'blog', label: 'Blog', group: 'Tienda online' },
 ];
 
 export const MODULE_KEYS = TOGGLEABLE_MODULES.map((m) => m.key);
