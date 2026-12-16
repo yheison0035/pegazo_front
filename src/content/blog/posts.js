@@ -470,6 +470,139 @@ export const POSTS = [
       },
     ],
   },
+
+  {
+    slug: 'software-para-inmobiliarias-gestion-inmuebles',
+    solutions: ['software-para-inmobiliarias', 'crm-para-negocios'],
+    title:
+      'Software para inmobiliarias: cómo ordenar inmuebles, propietarios y prospectos',
+    description:
+      'Guía práctica para inmobiliarias y agentes de finca raíz: cómo llevar el catálogo de inmuebles, la información de cada propietario y un embudo de prospectos que convierta más visitas en cierres, sin cuadernos ni chats sueltos.',
+    keywords: [
+      'software para inmobiliarias',
+      'CRM inmobiliario',
+      'gestión de inmuebles',
+      'embudo de prospectos inmobiliarios',
+      'software de finca raíz Colombia',
+    ],
+    date: '2026-12-15',
+    updated: '2026-12-15',
+    readingMinutes: 6,
+    cover: DEFAULT_COVER,
+    excerpt:
+      'En una inmobiliaria se pierde plata cuando un inmueble no aparece, un propietario queda mal informado o un interesado se enfría. Así se ordena todo en un solo lugar.',
+    intro:
+      'El negocio inmobiliario no se cae por falta de inmuebles: se cae por desorden. Un apartamento que nadie encuentra, un propietario al que no le dan razón, un interesado que preguntó el martes y nadie volvió a llamar. En esta guía te mostramos cómo ordenar los tres pilares de una inmobiliaria —inmuebles, propietarios y prospectos— para que ningún negocio se enfríe por descuido.',
+    sections: [
+      {
+        h2: 'El catálogo de inmuebles: tu vitrina real',
+        body: [
+          'Lo primero es tener cada propiedad bien cargada: fotos, ubicación, área, habitaciones, baños, estrato y el precio de venta o el canon de arriendo. Cuando el catálogo está completo, respondes en segundos “¿qué tienes en este sector por este presupuesto?” en vez de buscar en carpetas o en el chat.',
+          'Igual de importante es el estado de cada inmueble: disponible, reservado, arrendado o vendido. Un catálogo que no marca estados termina mostrando a un cliente algo que ya se arrendó, y eso quema tiempo y credibilidad.',
+        ],
+      },
+      {
+        h2: 'Los propietarios: la relación que sostiene el negocio',
+        body: [
+          'Detrás de cada inmueble hay un dueño que te lo confió. Tener su ficha —datos de contacto y los inmuebles que maneja contigo— te permite darle razón cuando llama y actuar rápido cuando aparece una oferta. Un propietario bien atendido te deja más inmuebles y te recomienda; uno que nunca sabe nada se los lleva a otra inmobiliaria.',
+        ],
+      },
+      {
+        h2: 'El embudo de prospectos: donde se gana o se pierde',
+        body: [
+          'Aquí está el corazón del negocio. Cada interesado debe avanzar por etapas claras: nuevo, contactado, visita, oferta y cierre. Ver en qué etapa va cada prospecto te dice dónde poner la energía hoy y qué negocios están por caer.',
+          'Y lo que marca la diferencia: guardar el presupuesto, la zona y el tipo de inmueble que busca cada persona, con la próxima acción agendada. Así, cuando entra un inmueble nuevo, sabes exactamente a quién llamar, y ningún prospecto se enfría porque “se me pasó”.',
+        ],
+        list: [
+          'Nuevo: entró un interesado, aún sin contactar.',
+          'Contactado: ya hablaste y sabes qué busca.',
+          'Visita: agendada o realizada.',
+          'Oferta: hay una propuesta sobre la mesa.',
+          'Cierre: negocio cerrado (o perdido, para aprender por qué).',
+        ],
+      },
+      {
+        h2: '¿Y los contratos y el recaudo del canon?',
+        body: [
+          'Son el paso siguiente. Primero conviene ordenar el día a día —inmuebles, propietarios y prospectos—, porque ahí es donde la mayoría de inmobiliarias pierde negocios. Con esa base sólida, sumar contratos y recaudo encima es natural. En Pegazo, la inmobiliaria arranca por el catálogo y el embudo, y el recaudo llega como una fase posterior.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: '¿Sirve si manejo inmuebles en venta y en arriendo al mismo tiempo?',
+        a: 'Sí. Cada inmueble indica si es para venta, arriendo o ambas, con su precio o canon y su estado actual (disponible, reservado, arrendado o vendido).',
+      },
+      {
+        q: '¿Cómo evito que se me enfríen los interesados?',
+        a: 'Con un embudo por etapas y la próxima acción agendada para cada prospecto. Guardas su presupuesto y la zona que busca, así sabes a quién llamar apenas entra un inmueble que le sirva.',
+      },
+      {
+        q: '¿Puedo tener varios asesores?',
+        a: 'Sí. Asignas inmuebles y prospectos a cada asesor y mides quién está cerrando, sin que se pisen la información.',
+      },
+    ],
+  },
+
+  {
+    slug: 'software-para-tienda-de-accesorios-coleccionables',
+    solutions: ['software-para-tiendas-de-accesorios', 'software-de-inventario'],
+    title:
+      'Software para tiendas de accesorios: controla variantes, marcas y fiado',
+    description:
+      'Peluches, figuras de anime, llaveros, vasos coleccionables: mucho surtido y muchas variantes. Así ordenas el inventario, cobras rápido y sabes qué se vende de verdad en tu tienda de accesorios.',
+    keywords: [
+      'software para tienda de accesorios',
+      'POS para coleccionables',
+      'inventario de peluches y figuras',
+      'software para tienda de anime',
+      'control de variantes por color',
+    ],
+    date: '2026-12-15',
+    updated: '2026-12-15',
+    readingMinutes: 5,
+    cover: DEFAULT_COVER,
+    excerpt:
+      'En una tienda de accesorios el problema no es vender, es saber qué tienes, qué se mueve y qué se quedó quieto llenándote la vitrina de plata muerta.',
+    intro:
+      'Una tienda de accesorios y coleccionables vive de la variedad: peluches, figuras de anime, llaveros, vasos con forma, slime antiestrés. Suena divertido hasta que llega el momento de saber cuánto tienes, qué se vende y qué compraste hace meses y sigue ahí. Un buen sistema te ordena ese caos para que compres mejor y no entierres la plata en vitrina.',
+    sections: [
+      {
+        h2: 'El reto: muchas referencias y muchas variantes',
+        body: [
+          'El mismo peluche viene en tres colores; la misma figura, en dos tamaños. Si manejas todo como “un solo producto”, nunca sabes cuál color se agotó ni cuál diseño nadie compra. Controlar por variante —color, modelo, diseño— es lo que te deja ver la realidad de tu inventario.',
+          'Con variantes bien cargadas, el sistema te avisa cuándo se está acabando lo que sí se vende y te muestra lo que lleva meses quieto, para que no lo vuelvas a pedir.',
+        ],
+      },
+      {
+        h2: 'Cobrar rápido y cuadrar la caja',
+        body: [
+          'En mostrador la venta tiene que ser ágil: efectivo, tarjeta, transferencia o fiado, con el cambio calculado solo. Y al cierre, la caja debe cuadrar sin sacar cuentas en papel. Eso es lo que te deja atender la fila del sábado sin estrés y cerrar tranquilo en la noche.',
+        ],
+      },
+      {
+        h2: 'Fiado, cambios y lo que deja más',
+        body: [
+          'El fiado también aparece en este tipo de tiendas, sobre todo con clientes frecuentes. Registrar quién te debe y desde cuándo evita que esa plata se pierda en la memoria. Y para los cambios —muy comunes en regalos y coleccionables— manejar la devolución sin descuadrar el inventario te ahorra dolores de cabeza.',
+          'Al final, lo que de verdad hace crecer el negocio es saber qué marca o línea deja más, para darle vitrina a lo que vende y no a lo que solo ocupa espacio.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: '¿Puedo controlar el mismo producto en varios colores?',
+        a: 'Sí. Cada referencia maneja sus variantes (por ejemplo color, modelo o diseño), y cada una lleva su propio stock y alertas de agotado.',
+      },
+      {
+        q: '¿Me sirve si vendo fiado a clientes frecuentes?',
+        a: 'Sí. Registras la venta a crédito asociada al cliente, con recordatorios de las cuotas, para que el fiado no se te convierta en plata perdida.',
+      },
+      {
+        q: '¿Puedo vender también por internet?',
+        a: 'Sí. Puedes tener una tienda online conectada al mismo inventario, así cargas los productos una sola vez y el stock se descuenta parejo.',
+      },
+    ],
+  },
 ];
 
 export function getAllPosts() {

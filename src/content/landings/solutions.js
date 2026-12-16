@@ -1219,6 +1219,72 @@ export const SOLUTIONS = [
     ],
     related: ['software-de-inventario', 'software-para-ropa-y-calzado', 'software-punto-de-venta'],
   },
+  {
+    slug: 'software-para-inmobiliarias',
+    eyebrow: 'Inmobiliarias y finca raíz',
+    metaTitle: 'Software para inmobiliarias y agentes de finca raíz',
+    h1: 'Software para tu inmobiliaria',
+    metaDescription:
+      'Pegazo es el software para inmobiliarias en Colombia: catálogo de inmuebles con fotos y precios de venta o arriendo, ficha de cada propietario, y un embudo de prospectos que pasa del primer contacto a la visita y al cierre, con asesores y reportes.',
+    keywords: [
+      'software para inmobiliarias',
+      'software de finca raíz',
+      'CRM inmobiliario',
+      'gestión de inmuebles y propietarios',
+      'embudo de prospectos inmobiliarios',
+    ],
+    intro:
+      'En una inmobiliaria el negocio no es el mostrador: es tener los inmuebles ordenados, saber de quién es cada uno y no dejar enfriar a ningún interesado. Pegazo te da el catálogo de propiedades, la ficha de cada propietario y un embudo de prospectos para que cada contacto avance hasta el cierre, sin perder nada en cuadernos o chats sueltos.',
+    features: [
+      ['Catálogo de inmuebles', 'Cada propiedad con sus fotos, ubicación, área, habitaciones, estrato y precio de venta o canon de arriendo.'],
+      ['Venta y arriendo', 'Marca si el inmueble se vende, se arrienda o ambas, y su estado: disponible, reservado, arrendado o vendido.'],
+      ['Propietarios', 'La ficha de cada dueño con sus datos y los inmuebles que te confió, todo en un solo lugar.'],
+      ['Embudo de prospectos', 'Cada interesado avanza por etapas —nuevo, contactado, visita, oferta y cierre— para que sepas en qué va cada negocio.'],
+      ['Asesores', 'Asigna inmuebles y prospectos a cada asesor y mide quién mueve la aguja.'],
+      ['Seguimiento sin fugas', 'Presupuesto, zona e interés de cada prospecto, con la próxima acción agendada para que nadie se enfríe.'],
+    ],
+    closing:
+      'Pegazo se adapta a tu inmobiliaria: muestra inmuebles, propietarios y prospectos, y deja por fuera el inventario de mostrador y la caja que no necesitas. El recaudo de canon y los contratos llegan en una fase siguiente.',
+    faq: [
+      ['¿Manejo inmuebles en venta y en arriendo a la vez?', 'Sí. Cada inmueble indica si es venta, arriendo o ambas, con su precio o canon, y su estado (disponible, reservado, arrendado o vendido).'],
+      ['¿Puedo llevar los interesados en un embudo?', 'Sí. Cada prospecto avanza por etapas desde el primer contacto hasta el cierre, con su presupuesto, la zona que busca y la próxima acción agendada.'],
+      ['¿Guarda los datos de los propietarios?', 'Sí. Cada propietario tiene su ficha con sus datos de contacto y los inmuebles que te confió.'],
+    ],
+    related: ['crm-para-negocios', 'software-contable', 'software-de-facturacion'],
+  },
+  {
+    slug: 'software-para-tiendas-de-accesorios',
+    eyebrow: 'Accesorios y coleccionables',
+    metaTitle: 'Software para tiendas de accesorios y coleccionables',
+    h1: 'Software para tu tienda de accesorios',
+    metaDescription:
+      'Pegazo es el software para tiendas de accesorios y coleccionables: peluches, figuras de anime, llaveros, vasos y más, con inventario por color y variante, marcas y franquicias, fiado, caja y devoluciones. Vende en tienda y online con un solo stock.',
+    keywords: [
+      'software para tienda de accesorios',
+      'POS para coleccionables',
+      'inventario de peluches y figuras',
+      'sistema para tienda de regalos',
+      'software para tienda de anime',
+    ],
+    intro:
+      'Peluches, figuras de anime, llaveros, vasos coleccionables, slime antiestrés: surtido variado, muchas referencias y variantes por color o diseño. Pegazo te ordena ese inventario, cobra en segundos y te dice qué se vende y qué se queda quieto, para que compres mejor y no te llenes de plata muerta en la vitrina.',
+    features: [
+      ['Inventario por variante', 'Controla cada referencia por color o diseño, con su stock y alertas de lo que se está agotando.'],
+      ['Marcas y franquicias', 'Organiza por marca o licencia para saber qué línea deja más.'],
+      ['Cobro en segundos', 'Efectivo, tarjeta, transferencia o fiado, con cálculo de cambio y cierre de caja sin cuentas a mano.'],
+      ['Fiado y clientes', 'Registra quién te debe y desde cuándo, con recordatorios de las cuotas.'],
+      ['Cambios y devoluciones', 'Maneja un cambio de producto sin descuadrar tu caja ni tu inventario.'],
+      ['Tienda online conectada', 'Vende por internet con el mismo inventario, sin cargar los productos dos veces.'],
+    ],
+    closing:
+      'Del mostrador a la tienda online, tu tienda de accesorios con un solo inventario, la caja cuadrada y reportes claros de qué deja más.',
+    faq: [
+      ['¿Manejo variantes por color o diseño?', 'Sí. Cada referencia puede tener sus variantes (por ejemplo color o modelo), cada una con su propio stock.'],
+      ['¿Puedo vender fiado?', 'Sí. Registras la venta a crédito asociada al cliente y el sistema te recuerda las cuotas para no perder plata.'],
+      ['¿Sirve si también vendo por internet?', 'Sí. Incluye tienda online conectada al mismo inventario, así que cargas los productos una sola vez.'],
+    ],
+    related: ['software-punto-de-venta', 'software-de-inventario', 'software-para-ropa-y-calzado'],
+  },
 ];
 
 export function getAllSolutions() {
