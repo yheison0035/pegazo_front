@@ -66,11 +66,23 @@ export default function PaymentMethodsPage() {
   const save = async () => {
     const name = (editing?.name || '').trim();
     if (!name || !editing.code) return;
+    // El plazo de desembolso solo aplica a entidades de financiación.
+    const isFin = editing.code === 'FINANCIERA' || editing.code === 'ADDI';
+    const financingDays = isFin
+      ? editing.financingDays === '' || editing.financingDays == null
+        ? null
+        : Number(editing.financingDays)
+      : null;
     setBusy(true);
     try {
       if (editing.id)
-        await updatePaymentMethod(editing.id, { name, code: editing.code });
-      else await createPaymentMethod({ name, code: editing.code });
+        await updatePaymentMethod(editing.id, {
+          name,
+          code: editing.code,
+          financingDays,
+        });
+      else
+        await createPaymentMethod({ name, code: editing.code, financingDays });
       setEditing(null);
       load();
     } catch (e) {
@@ -153,7 +165,12 @@ export default function PaymentMethodsPage() {
                         variant="edit"
                         disabled={busy}
                         onClick={() =>
-                          setEditing({ id: r.id, name: r.name, code: r.code })
+                          setEditing({
+                            id: r.id,
+                            name: r.name,
+                            code: r.code,
+                            financingDays: r.financingDays ?? '',
+                          })
                         }
                       />
                       <TableActionButton
@@ -242,6 +259,31 @@ export default function PaymentMethodsPage() {
                 Financiera queda por desembolsar (ADDI/Sistecrédito giran después,
                 menos comisión), los demás cuentan como pago recibido.
               </p>
+
+              {(editing.code === 'FINANCIERA' || editing.code === 'ADDI') && (
+                <div className="mt-4">
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Plazo de desembolso (días)
+                  </label>
+                  <input
+                    inputMode="numeric"
+                    value={editing.financingDays ?? ''}
+                    onChange={(e) =>
+                      setEditing({
+                        ...editing,
+                        financingDays: e.target.value.replace(/[^\d]/g, ''),
+                      })
+                    }
+                    placeholder="Usa el plazo general del negocio"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  />
+                  <p className="mt-1 text-[11px] text-gray-400">
+                    En cuántos días gira esta entidad (ej. ADDI 8, Sistecrédito
+                    15). Déjalo vacío para usar el plazo general del negocio.
+                  </p>
+                </div>
+              )}
+
               <div className="mt-5 flex justify-end gap-2">
                 <Button variant="secondary" onClick={() => setEditing(null)}>
                   Cancelar
