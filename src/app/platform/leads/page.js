@@ -16,6 +16,7 @@ import {
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
 import { useToast } from '@/context/toastContext';
+import { useConfirm } from '@/context/confirmContext';
 import Button from '@/components/ui/Button';
 import {
   listPlatformLeads,
@@ -100,6 +101,7 @@ function Bubble({ direction, text, options }) {
 // ─────────────────────────────────────────────────────────────
 function LeadDetail({ id, onClose, onSaved }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const [lead, setLead] = useState(null);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
@@ -200,9 +202,14 @@ function LeadDetail({ id, onClose, onSaved }) {
 
   const remove = async () => {
     if (
-      !window.confirm(
-        '¿Eliminar este prospecto y TODA su conversación? Esta acción no se puede deshacer.',
-      )
+      !(await confirm({
+        title: 'Eliminar prospecto',
+        message:
+          '¿Seguro que deseas eliminar este prospecto y TODA su conversación? Esta acción no se puede deshacer.',
+        confirmText: 'Eliminar',
+        cancelText: 'Cancelar',
+        tone: 'danger',
+      }))
     )
       return;
     setBusy(true);
