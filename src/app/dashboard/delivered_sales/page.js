@@ -31,6 +31,7 @@ import { getHeaderTableDeliveredSales } from '@/lib/api/utils/deliveredSales.con
 import ConfirmDeleteModal from '@/components/dashboard/tables/segments/confirmDeleteModal';
 import AlertModal from '@/components/dashboard/modals/alertModal';
 import SaleDetailModal from '@/components/dashboard/sales/SaleDetailModal';
+import SendInvoiceEmailModal from '@/components/dashboard/tables/segments/SendInvoiceEmailModal';
 import { printSaleInvoice } from '@/utils/printInvoice';
 import DailySalesReportModal from '@/components/dashboard/modals/dailySalesReportModal';
 import SalesRangeReModal from '@/components/dashboard/modals/salesRangeReModal';
@@ -55,6 +56,8 @@ export default function Delivered_Sales() {
   const [limit, setLimit] = useState(10);
 
   const [selectedSale, setSelectedSale] = useState(null);
+  // Venta seleccionada para enviar su factura por correo (modal ÚNICO).
+  const [invoiceEmailSale, setInvoiceEmailSale] = useState(null);
 
   // Deep-link desde el buscador global (⌘K): /dashboard/delivered_sales?open=<id>
   // abre el detalle de la factura y limpia el parámetro.
@@ -272,6 +275,7 @@ export default function Delivered_Sales() {
           setSelected={setSelectedSale}
           handleDeleteClick={handleDeleteClick}
           setPrinterInvoice={setPrinterInvoice}
+          onSendInvoice={setInvoiceEmailSale}
         />
 
         {meta && (
@@ -294,6 +298,12 @@ export default function Delivered_Sales() {
           onPrint={(s) => printSaleInvoice(s, usuario)}
         />
       )}
+
+      {/* Modal ÚNICO de enviar factura por correo (compartido por toda la tabla). */}
+      <SendInvoiceEmailModal
+        sale={invoiceEmailSale}
+        onClose={() => setInvoiceEmailSale(null)}
+      />
 
       {showDeleteModal && (
         <ConfirmDeleteModal

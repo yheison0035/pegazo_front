@@ -31,6 +31,7 @@ export default function Actions({
   handleDelete,
   handleToggle,
   setPrinterInvoice,
+  onSendInvoice,
 }) {
   const { can } = usePermissions();
   const auth = useAuth();
@@ -169,7 +170,11 @@ export default function Actions({
       )}
 
       {view === 'delivered_sales' && canView && (
-        <SendInvoiceEmailButton sale={info} disabled={isLocked} />
+        <SendInvoiceEmailButton
+          sale={info}
+          disabled={isLocked}
+          onSend={onSendInvoice}
+        />
       )}
 
       {view === 'delivered_sales' && canView && fiscalEnabled && (

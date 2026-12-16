@@ -59,6 +59,7 @@ export default function ContentData({
   handleDeleteClick,
   handleToggleStatus,
   setPrinterInvoice,
+  onSendInvoice,
   setShowModalChangeAdvisor,
   onEditImages,
   onEditAvatar,
@@ -103,6 +104,7 @@ export default function ContentData({
                 setSelected={setSelected}
                 setSelectedVariants={setSelectedVariants}
                 setPrinterInvoice={setPrinterInvoice}
+                onSendInvoice={onSendInvoice}
                 handleDelete={() =>
                   handleDeleteClick(info.id, info.name || info.code || info.concept)
                 }

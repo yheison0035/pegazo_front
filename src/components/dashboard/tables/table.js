@@ -32,6 +32,7 @@ const Table = ({
   onQuickEdit,
   handleToggleStatus,
   setPrinterInvoice,
+  onSendInvoice,
   meta,
   limit,
   setPage,
@@ -236,6 +237,7 @@ const Table = ({
                 handleDeleteClick={handleDeleteClick}
                 handleToggleStatus={handleToggleStatus}
                 setPrinterInvoice={setPrinterInvoice}
+                onSendInvoice={onSendInvoice}
                 onEditImages={onEditImages}
                 onEditAvatar={onEditAvatar}
                 onRename={onRename}
@@ -311,6 +313,7 @@ const Table = ({
                   handleDeleteClick={handleDeleteClick}
                   handleToggleStatus={handleToggleStatus}
                   setPrinterInvoice={setPrinterInvoice}
+                  onSendInvoice={onSendInvoice}
                   onEditImages={onEditImages}
                   onEditAvatar={onEditAvatar}
                   onRename={onRename}

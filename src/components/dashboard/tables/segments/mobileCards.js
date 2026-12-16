@@ -37,6 +37,7 @@ export default function MobileCards({
   handleDeleteClick,
   handleToggleStatus,
   setPrinterInvoice,
+  onSendInvoice,
   setShowModalChangeAdvisor,
   onEditImages,
   onEditAvatar,
@@ -65,6 +66,7 @@ export default function MobileCards({
       setSelected={setSelected}
       setSelectedVariants={setSelectedVariants}
       setPrinterInvoice={setPrinterInvoice}
+      onSendInvoice={onSendInvoice}
       handleDelete={() =>
         handleDeleteClick(info.id, info.name || info.code || info.concept)
       }
