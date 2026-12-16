@@ -13,6 +13,8 @@ import {
   TrashIcon,
   ArchiveBoxArrowDownIcon,
   ArchiveBoxXMarkIcon,
+  ChevronDownIcon,
+  PencilSquareIcon,
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
 import { useToast } from '@/context/toastContext';
@@ -109,6 +111,7 @@ function LeadDetail({ id, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   // Carga inicial (con spinner) y fija estado/notas editables.
   const load = useCallback(async () => {
@@ -399,13 +402,44 @@ function LeadDetail({ id, onClose, onSaved }) {
                 ))}
               </select>
             </div>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Notas internas del equipo…"
-              rows={2}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-            />
+            {/* Notas internas: acordeón colapsado para evitar ediciones por error */}
+            <div className="rounded-lg border border-gray-200">
+              <button
+                type="button"
+                onClick={() => setNotesOpen((o) => !o)}
+                className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                <span className="flex items-center gap-1.5">
+                  <PencilSquareIcon className="h-4 w-4 text-gray-400" />
+                  Notas internas del equipo
+                  {notes?.trim() ? (
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-normal text-emerald-700">
+                      con notas
+                    </span>
+                  ) : null}
+                </span>
+                <ChevronDownIcon
+                  className={`h-4 w-4 text-gray-400 transition-transform ${
+                    notesOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+              {notesOpen ? (
+                <div className="border-t border-gray-100 p-3">
+                  <textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Notas internas del equipo (no las ve el cliente)…"
+                    rows={3}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+              ) : !notes?.trim() ? (
+                <p className="px-3 pb-2 text-xs text-gray-400">
+                  Despliega para agregar una nota interna.
+                </p>
+              ) : null}
+            </div>
             <div className="flex justify-end">
               <Button onClick={save} disabled={saving}>
                 {saving ? 'Guardando…' : 'Guardar'}
