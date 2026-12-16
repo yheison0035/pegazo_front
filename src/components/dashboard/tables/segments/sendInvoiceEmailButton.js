@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   EnvelopeIcon,
@@ -8,11 +8,18 @@ import {
   XMarkIcon,
   ArrowPathIcon,
   DocumentTextIcon,
+  CheckCircleIcon,
+  UserIcon,
 } from '@heroicons/react/24/outline';
 import TableActionButton from '@/components/ui/TableActionButton';
 import Button from '@/components/ui/Button';
 import { useToast } from '@/context/toastContext';
 import { sendSaleInvoiceEmail } from '@/lib/api/routes/sales';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const formatCOP = (n) =>
+  '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
 
 // Botón de acción (por fila) para enviar la factura de una venta por correo.
 // Al abrirse, el campo se precarga con el correo del cliente de la venta (si
@@ -22,12 +29,26 @@ export default function SendInvoiceEmailButton({ sale, disabled = false }) {
   const [open, setOpen] = useState(false);
   const [emailTo, setEmailTo] = useState('');
   const [sending, setSending] = useState(false);
+  const [prefilled, setPrefilled] = useState(false);
 
   const customerName =
     sale?.customer?.name || sale?.ecommerceCustomer?.name || 'Consumidor final';
+  const prefillEmail =
+    sale?.customer?.email || sale?.ecommerceCustomer?.email || '';
+
+  const trimmed = (emailTo || '').trim();
+  const isValid = EMAIL_RE.test(trimmed);
+  // Mostrar el aviso de "precargado" solo mientras no se edite el valor.
+  const showPrefillHint = prefilled && !!prefillEmail && trimmed === prefillEmail;
+
+  const fileName = useMemo(
+    () => `factura-${sale?.code || 'venta'}.pdf`,
+    [sale?.code],
+  );
 
   const openDialog = () => {
-    setEmailTo(sale?.customer?.email || sale?.ecommerceCustomer?.email || '');
+    setEmailTo(prefillEmail);
+    setPrefilled(!!prefillEmail);
     setOpen(true);
   };
 
@@ -37,7 +58,7 @@ export default function SendInvoiceEmailButton({ sale, disabled = false }) {
 
   const handleSend = async () => {
     const to = (emailTo || '').trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+    if (!EMAIL_RE.test(to)) {
       toast.show({
         type: 'error',
         message: 'Ingresa un correo electrónico válido.',
@@ -119,6 +140,29 @@ export default function SendInvoiceEmailButton({ sale, disabled = false }) {
 
               {/* Cuerpo */}
               <div className="p-5">
+                {/* Vista previa del adjunto: deja claro QUÉ se enviará. */}
+                <div className="mb-4 flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50/80 px-3 py-2.5">
+                  <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-red-50 text-red-500 ring-1 ring-inset ring-red-100">
+                    <DocumentTextIcon className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-gray-800">
+                      {fileName}
+                    </p>
+                    <p className="truncate text-xs text-gray-500">
+                      <span className="inline-flex items-center gap-1">
+                        <UserIcon className="h-3 w-3 flex-none" />
+                        {customerName}
+                      </span>
+                    </p>
+                  </div>
+                  {sale?.totalAmount != null && (
+                    <span className="flex-none rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gray-800 ring-1 ring-inset ring-gray-200">
+                      {formatCOP(sale.totalAmount)}
+                    </span>
+                  )}
+                </div>
+
                 <label
                   htmlFor="send-invoice-email"
                   className="mb-1.5 block text-xs font-semibold text-gray-500"
@@ -131,21 +175,38 @@ export default function SendInvoiceEmailButton({ sale, disabled = false }) {
                     id="send-invoice-email"
                     type="email"
                     value={emailTo}
-                    onChange={(e) => setEmailTo(e.target.value)}
+                    onChange={(e) => {
+                      setEmailTo(e.target.value);
+                      setPrefilled(false);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !sending) handleSend();
                     }}
                     placeholder="correo@ejemplo.com"
                     disabled={sending}
                     autoFocus
-                    className="w-full rounded-xl border border-gray-200 py-2.5 pl-10 pr-3 text-sm text-gray-800 transition focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 disabled:opacity-60"
+                    className={`w-full rounded-xl border py-2.5 pl-10 pr-10 text-sm text-gray-800 transition focus:outline-none focus:ring-2 disabled:opacity-60 ${
+                      isValid
+                        ? 'border-emerald-300 focus:border-emerald-400 focus:ring-emerald-500/30'
+                        : 'border-gray-200 focus:border-indigo-400 focus:ring-indigo-500/40'
+                    }`}
                   />
+                  {isValid && (
+                    <CheckCircleIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-emerald-500" />
+                  )}
                 </div>
 
-                <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-indigo-50/70 px-3 py-2 text-xs text-indigo-700">
-                  <DocumentTextIcon className="h-4 w-4 flex-none" />
-                  Se enviará la factura en PDF al correo indicado.
-                </p>
+                {showPrefillHint ? (
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-600">
+                    <CheckCircleIcon className="h-4 w-4 flex-none" />
+                    Precargado con el correo del cliente.
+                  </p>
+                ) : (
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-gray-400">
+                    <DocumentTextIcon className="h-4 w-4 flex-none" />
+                    Se enviará la factura en PDF al correo indicado.
+                  </p>
+                )}
               </div>
 
               {/* Acciones */}
@@ -156,7 +217,7 @@ export default function SendInvoiceEmailButton({ sale, disabled = false }) {
                 <button
                   type="button"
                   onClick={handleSend}
-                  disabled={sending}
+                  disabled={sending || !isValid}
                   className="relative inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-all duration-150 hover:bg-indigo-700 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 focus-visible:ring-offset-1 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
                 >
                   {sending ? (
