@@ -12,6 +12,7 @@ import {
   CodeBracketIcon,
   ShieldCheckIcon,
   ExclamationTriangleIcon,
+  UserPlusIcon,
 } from '@heroicons/react/24/outline';
 
 export const PLATFORM_NAVIGATION = [
@@ -22,6 +23,11 @@ export const PLATFORM_NAVIGATION = [
         name: 'Empresas',
         href: '/platform/companies',
         icon: BuildingOfficeIcon,
+      },
+      {
+        name: 'Prospectos',
+        href: '/platform/leads',
+        icon: UserPlusIcon,
       },
       {
         name: 'Usuarios Globales',
