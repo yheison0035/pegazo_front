@@ -10,6 +10,9 @@ import {
   ArrowPathIcon,
   ExclamationTriangleIcon,
   IdentificationIcon,
+  TrashIcon,
+  ArchiveBoxArrowDownIcon,
+  ArchiveBoxXMarkIcon,
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
 import { useToast } from '@/context/toastContext';
@@ -18,6 +21,10 @@ import {
   listPlatformLeads,
   getPlatformLead,
   updatePlatformLead,
+  replyPlatformLead,
+  archivePlatformLead,
+  unarchivePlatformLead,
+  deletePlatformLead,
   simulatePlatformLead,
 } from '@/lib/api/routes/platformLeads';
 
@@ -98,7 +105,10 @@ function LeadDetail({ id, onClose, onSaved }) {
   const [status, setStatus] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [reply, setReply] = useState('');
+  const [sending, setSending] = useState(false);
 
+  // Carga inicial (con spinner) y fija estado/notas editables.
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -113,20 +123,98 @@ function LeadDetail({ id, onClose, onSaved }) {
     }
   }, [id, toast]);
 
+  // Refresco silencioso: solo actualiza la conversación/perfil, sin tocar lo que
+  // la persona está editando (estado/notas) ni mostrar "Cargando…".
+  const refresh = useCallback(async () => {
+    try {
+      const { data } = await getPlatformLead(id);
+      setLead(data);
+    } catch {
+      /* silencioso: es un sondeo en segundo plano */
+    }
+  }, [id]);
+
   useEffect(() => {
     load();
   }, [load]);
+
+  // Tiempo real: refresca la conversación cada 4 s mientras el modal está abierto.
+  useEffect(() => {
+    const t = setInterval(() => {
+      refresh();
+    }, 4000);
+    return () => clearInterval(t);
+  }, [refresh]);
 
   const save = async () => {
     setSaving(true);
     try {
       await updatePlatformLead(id, { status, notes });
-      toast.show({ type: 'success', message: 'Prospecto actualizado' });
-      onSaved?.();
+      toast.show({ type: 'success', message: 'Guardado' });
+      await refresh();
+      onSaved?.(); // refresca la lista de fondo; NO cierra el modal
     } catch (e) {
       toast.show({ type: 'error', message: e.message || 'Error al guardar' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const sendReply = async () => {
+    const text = reply.trim();
+    if (!text || sending) return;
+    setSending(true);
+    try {
+      const { data } = await replyPlatformLead(id, text);
+      setLead(data);
+      setStatus(data.status);
+      setReply('');
+      onSaved?.();
+    } catch (e) {
+      toast.show({ type: 'error', message: e.message || 'No se pudo enviar' });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const [busy, setBusy] = useState(false);
+
+  const toggleArchive = async () => {
+    setBusy(true);
+    try {
+      if (lead.archived) {
+        await unarchivePlatformLead(id);
+        toast.show({ type: 'success', message: 'Prospecto desarchivado' });
+      } else {
+        await archivePlatformLead(id);
+        toast.show({ type: 'success', message: 'Prospecto archivado' });
+      }
+      onSaved?.();
+      onClose?.();
+    } catch (e) {
+      toast.show({ type: 'error', message: e.message || 'Error al archivar' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (
+      !window.confirm(
+        '¿Eliminar este prospecto y TODA su conversación? Esta acción no se puede deshacer.',
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      await deletePlatformLead(id);
+      toast.show({ type: 'success', message: 'Prospecto eliminado' });
+      onSaved?.();
+      onClose?.();
+    } catch (e) {
+      toast.show({ type: 'error', message: e.message || 'Error al eliminar' });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -152,12 +240,39 @@ function LeadDetail({ id, onClose, onSaved }) {
               </a>
             ) : null}
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-          >
-            <XMarkIcon className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            {lead ? (
+              <>
+                <button
+                  onClick={toggleArchive}
+                  disabled={busy}
+                  title={lead.archived ? 'Desarchivar' : 'Archivar'}
+                  className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
+                >
+                  {lead.archived ? (
+                    <ArchiveBoxXMarkIcon className="h-5 w-5" />
+                  ) : (
+                    <ArchiveBoxArrowDownIcon className="h-5 w-5" />
+                  )}
+                </button>
+                <button
+                  onClick={remove}
+                  disabled={busy}
+                  title="Eliminar"
+                  className="rounded-full p-1.5 text-gray-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                >
+                  <TrashIcon className="h-5 w-5" />
+                </button>
+              </>
+            ) : null}
+            <button
+              onClick={onClose}
+              title="Cerrar"
+              className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            >
+              <XMarkIcon className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -227,10 +342,43 @@ function LeadDetail({ id, onClose, onSaved }) {
           </div>
         ) : null}
 
-        {/* Pie: estado + notas */}
+        {/* Pie: responder al cliente + estado + notas */}
         {lead ? (
           <div className="space-y-3 border-t bg-white px-5 py-4">
-            <div className="flex items-center gap-3">
+            {/* Responder al cliente por WhatsApp (una persona toma la conversación) */}
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Responder al cliente por WhatsApp
+              </label>
+              <div className="flex items-end gap-2">
+                <textarea
+                  value={reply}
+                  onChange={(e) => setReply(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      sendReply();
+                    }
+                  }}
+                  placeholder="Escribe tu mensaje… (Enter envía · Shift+Enter salto de línea)"
+                  rows={2}
+                  className="flex-1 resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+                <Button
+                  onClick={sendReply}
+                  disabled={sending || !reply.trim()}
+                  icon={PaperAirplaneIcon}
+                >
+                  {sending ? 'Enviando…' : 'Enviar'}
+                </Button>
+              </div>
+              <p className="mt-1 text-xs text-gray-400">
+                Al enviar, el bot deja de responder automáticamente y tú continúas la
+                conversación en tiempo real.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 border-t pt-3">
               <label className="text-sm font-medium text-gray-700">Estado</label>
               <select
                 value={status}
@@ -443,7 +591,7 @@ export default function PlatformLeadsPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState({ status: '', vertical: '', escalated: '', q: '' });
+  const [filters, setFilters] = useState({ status: '', vertical: '', escalated: '', archived: '', q: '' });
   const [detailId, setDetailId] = useState(null);
   const [showSim, setShowSim] = useState(false);
   const pageSize = 20;
@@ -522,6 +670,11 @@ export default function PlatformLeadsPage() {
             <option value="">Escalado: todos</option>
             <option value="true">Solo escalados</option>
             <option value="false">Sin escalar</option>
+          </select>
+          <select value={filters.archived} onChange={setF('archived')} className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none">
+            <option value="">Activos</option>
+            <option value="true">Archivados</option>
+            <option value="all">Todos</option>
           </select>
         </div>
 
@@ -611,7 +764,8 @@ export default function PlatformLeadsPage() {
           id={detailId}
           onClose={() => setDetailId(null)}
           onSaved={() => {
-            setDetailId(null);
+            // Refresca la lista de fondo pero mantiene el modal abierto para
+            // seguir la conversación en tiempo real.
             load();
           }}
         />
