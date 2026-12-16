@@ -29,6 +29,7 @@ const BEHAVIORS = [
   { code: 'TRANSFERENCIA', label: 'Transferencia (banco)' },
   { code: 'BANCOLOMBIA', label: 'Bancolombia (banco)' },
   { code: 'DATAFONO', label: 'Datáfono / tarjeta' },
+  { code: 'FINANCIERA', label: 'Financiera (ADDI, Sistecrédito, Brilla…)' },
   { code: 'ADDI', label: 'Addi' },
   { code: 'CREDITO', label: 'Crédito (fiado)' },
 ];
@@ -238,7 +239,8 @@ export default function PaymentMethodsPage() {
               </select>
               <p className="mt-1 text-[11px] text-gray-400">
                 Define la lógica: Efectivo entra a la caja, Crédito marca el fiado,
-                los demás cuentan como pago recibido.
+                Financiera queda por desembolsar (ADDI/Sistecrédito giran después,
+                menos comisión), los demás cuentan como pago recibido.
               </p>
               <div className="mt-5 flex justify-end gap-2">
                 <Button variant="secondary" onClick={() => setEditing(null)}>

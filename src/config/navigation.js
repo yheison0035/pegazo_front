@@ -285,6 +285,12 @@ export const NAVIGATION = [
         icon: CreditCardIcon,
         roles: ['SUPER_ADMIN', 'ADMIN', 'ASESOR', 'RECEPCIONISTA', 'CAJA'],
       },
+      {
+        name: 'Desembolsos',
+        href: '/dashboard/financing',
+        icon: BuildingLibraryIcon,
+        roles: ['SUPER_ADMIN', 'ADMIN', 'COORDINADOR', 'CAJA'],
+      },
     ],
   },
 
