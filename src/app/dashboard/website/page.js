@@ -262,6 +262,9 @@ export default function WebsitePage() {
         googleSiteVerification: settings.googleSiteVerification || '',
         footerText: settings.footerText || '',
         ecommerceLocalId: settings.ecommerceLocalId || '',
+        checkoutMode: settings.checkoutMode || 'online',
+        hideWelcome: !!settings.hideWelcome,
+        highlightCategories: !!settings.highlightCategories,
       });
     } catch (err) {
       setAlert({ type: 'error', message: err.message });
@@ -892,6 +895,72 @@ export default function WebsitePage() {
                     pégalo aquí. Guarda y luego pulsa “Verificar” en Google.
                   </p>
                 </Field>
+              </div>
+            </Section>
+
+            {/* ---------- CATÁLOGO WEB (OPCIONES) ---------- */}
+            <Section
+              title="Catálogo web (opciones)"
+              description="Ajustes del comportamiento y el diseño de tu catálogo. No afectan a otras tiendas."
+            >
+              <div className="grid gap-4">
+                <Field
+                  label="¿Cómo cobra el catálogo?"
+                  hint="Con 'Pedido por WhatsApp' el botón de pago arma el carrito y abre tu WhatsApp para cerrar la venta por chat (no usa pasarela de pago)."
+                >
+                  <select
+                    value={form.checkoutMode || 'online'}
+                    onChange={(e) => set('checkoutMode')(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="online">Pago en línea (pasarela)</option>
+                    <option value="whatsapp">Pedido por WhatsApp</option>
+                  </select>
+                  {form.checkoutMode === 'whatsapp' && !form.whatsapp && (
+                    <p className="mt-1 text-xs text-amber-600">
+                      Escribe arriba el número de WhatsApp: es a donde llegará el
+                      pedido con el carrito.
+                    </p>
+                  )}
+                </Field>
+
+                <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-3">
+                  <input
+                    type="checkbox"
+                    checked={!!form.hideWelcome}
+                    onChange={(e) => set('hideWelcome')(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium text-gray-800">
+                      Ocultar la bienvenida del inicio
+                    </span>
+                    <span className="block text-xs text-gray-500">
+                      Quita el texto/sección de bienvenida del home y muestra
+                      directamente el catálogo.
+                    </span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-3">
+                  <input
+                    type="checkbox"
+                    checked={!!form.highlightCategories}
+                    onChange={(e) =>
+                      set('highlightCategories')(e.target.checked)
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium text-gray-800">
+                      Resaltar las categorías
+                    </span>
+                    <span className="block text-xs text-gray-500">
+                      Muestra las categorías como protagonistas del inicio (ideal
+                      para catálogos visuales como cuadros o arte).
+                    </span>
+                  </span>
+                </label>
               </div>
             </Section>
 
