@@ -305,4 +305,11 @@ export const BUSINESS_TYPES = {
     'locals', 'users', 'properties', 'property-owners', 'leads', 'customers',
     'expenses', 'payables', 'statistics',
   ],
+
+  // Cuadros y arte: por ahora solo catálogo web (lienzos, fotos personalizadas,
+  // imágenes religiosas, abstractos…). Lo mínimo para cargar productos por
+  // categoría y gestionar clientes; la tienda online se habilita por empresa.
+  CUADROS: [
+    'locals', 'users', 'categories', 'inventory', 'customers', 'statistics',
+  ],
 };
