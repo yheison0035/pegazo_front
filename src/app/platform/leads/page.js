@@ -9,6 +9,7 @@ import {
   PaperAirplaneIcon,
   ArrowPathIcon,
   ExclamationTriangleIcon,
+  IdentificationIcon,
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
 import { useToast } from '@/context/toastContext';
@@ -23,9 +24,7 @@ import {
 const STATUS_META = {
   NUEVO: { label: 'Nuevo', cls: 'bg-gray-100 text-gray-700' },
   EN_CURSO: { label: 'En curso', cls: 'bg-blue-100 text-blue-700' },
-  CALIFICADO: { label: 'Calificado', cls: 'bg-indigo-100 text-indigo-700' },
-  PRUEBA: { label: 'Pidió prueba', cls: 'bg-emerald-100 text-emerald-700' },
-  DEMO: { label: 'Pidió demo', cls: 'bg-teal-100 text-teal-700' },
+  CALIFICADO: { label: 'Registro completo', cls: 'bg-indigo-100 text-indigo-700' },
   NUEVO_TIPO: { label: 'Crear vertical', cls: 'bg-amber-100 text-amber-800' },
   HUMANO: { label: 'Quiere humano', cls: 'bg-orange-100 text-orange-700' },
   GANADO: { label: 'Ganado', cls: 'bg-green-100 text-green-700' },
@@ -183,6 +182,31 @@ function LeadDetail({ id, onClose, onSaved }) {
               <Field label="Hoy usa" value={p.currentSystem} />
               <Field label="Origen" value={lead.source} />
             </div>
+
+            {/* Datos de registro para crear credenciales */}
+            {p.fullName ||
+            p.idNumber ||
+            p.cellphone ||
+            p.companyEmail ||
+            p.birthDate ||
+            p.companyName ||
+            p.nit ? (
+              <div className="border-t bg-indigo-50/40 px-5 py-4">
+                <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-gray-700">
+                  <IdentificationIcon className="h-4 w-4" /> Datos de registro
+                  <span className="font-normal text-gray-400">· para crear credenciales</span>
+                </h3>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <Field label="Nombre completo" value={p.fullName} />
+                  <Field label="Cédula" value={p.idNumber} />
+                  <Field label="Celular" value={p.cellphone} />
+                  <Field label="Correo empresa" value={p.companyEmail} />
+                  <Field label="Nacimiento" value={p.birthDate} />
+                  <Field label="Empresa" value={p.companyName} />
+                  <Field label="NIT" value={p.nit} />
+                </div>
+              </div>
+            ) : null}
 
             {/* Transcripción */}
             <div className="border-t px-5 py-4">
