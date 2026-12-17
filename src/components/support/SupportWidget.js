@@ -52,7 +52,9 @@ export default function SupportWidget() {
     const openIt = (e) => {
       setOpen(true);
       const prefill = e?.detail?.text;
-      if (prefill) setText(prefill);
+      // Solo precargar si la caja está vacía: así no pisamos lo que el usuario ya
+      // escribió ni re-inyectamos el texto si llega otro evento mientras escribe.
+      if (prefill) setText((cur) => cur || prefill);
     };
     window.addEventListener('pegazo-open-support', openIt);
     return () => window.removeEventListener('pegazo-open-support', openIt);
