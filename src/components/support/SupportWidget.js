@@ -59,6 +59,21 @@ export default function SupportWidget() {
   }, []);
   const endRef = useRef(null);
   const fileRef = useRef(null);
+  const textRef = useRef(null);
+
+  // El cuadro de texto crece con su contenido (hasta su alto máximo), para que un
+  // mensaje prellenado largo —p. ej. el de activación— se lea completo y no quede
+  // recortado en una sola línea. Se recalcula al cambiar el texto o al abrirse.
+  const MAX_TA_PX = 112; // = max-h-28 (7rem)
+  const autoGrowText = useCallback(() => {
+    const el = textRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, MAX_TA_PX) + 'px';
+  }, []);
+  useEffect(() => {
+    autoGrowText();
+  }, [text, open, autoGrowText]);
 
   const pickFile = (f) => {
     if (!f) return;
@@ -266,6 +281,7 @@ export default function SupportWidget() {
                 <PhotoIcon className="h-5 w-5" />
               </button>
               <textarea
+                ref={textRef}
                 rows={1}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -276,7 +292,7 @@ export default function SupportWidget() {
                   }
                 }}
                 placeholder="Escribe tu mensaje…"
-                className="max-h-28 flex-1 resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400"
+                className="max-h-28 flex-1 resize-none overflow-y-auto rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400"
               />
               <button
                 onClick={send}
