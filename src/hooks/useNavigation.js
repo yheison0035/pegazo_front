@@ -1,6 +1,7 @@
 'use client';
 
 import { BUSINESS_TYPES, HIDDEN_MODULES } from '@/config/businessTypes';
+import { pruneOrphanModules } from '@/config/modules';
 import { NAVIGATION } from '@/config/navigation';
 import { PLATFORM_NAVIGATION } from '@/config/platformNavigation';
 import {
@@ -125,8 +126,16 @@ export default function useNavigation() {
     modules.push('nomina-electronica');
   }
 
-  // Oculta los módulos que aún no están 100% terminados/comprobados.
-  const visibleModules = modules.filter((m) => !HIDDEN_MODULES.has(m));
+  // Oculta los módulos que aún no están 100% terminados/comprobados y poda los
+  // que queden huérfanos (un módulo cuyo padre no está presente; ver
+  // MODULE_DEPENDENCIES). Así nunca se muestra, p. ej., Devoluciones sin el POS.
+  const visibleModules = pruneOrphanModules(
+    modules.filter((m) => !HIDDEN_MODULES.has(m)),
+  );
+
+  // Cuando la plataforma arma los módulos a mano (enabledModules), también se
+  // podan los huérfanos: si marcó un hijo pero no su padre, el hijo no aparece.
+  const manualAllowed = useManual ? new Set(pruneOrphanModules(manual)) : null;
 
   // Filtrar por módulos del negocio + rol. El gating por plan NO oculta: marca
   // el módulo como "bloqueado" (candado) para poder ofrecer el plan superior.
@@ -174,7 +183,7 @@ export default function useNavigation() {
 
   const isAllowedKey = (k) =>
     CORE.has(k) ||
-    (useManual ? manual.includes(k) : visibleModules.includes(k));
+    (useManual ? manualAllowed.has(k) : visibleModules.includes(k));
 
   const filteredSections = NAVIGATION.map((section) => {
     const items = section.items

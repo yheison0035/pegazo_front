@@ -80,3 +80,71 @@ export const MODULE_GROUPS = TOGGLEABLE_MODULES.reduce((acc, m) => {
   (acc[m.group] = acc[m.group] || []).push(m);
   return acc;
 }, {});
+
+// ──────────────────────────────────────────────────────────────────────────
+// RELACIÓN ENTRE MÓDULOS (dependencias duras)
+//
+// Un módulo "hijo" NO tiene sentido si su(s) módulo(s) "padre" no está(n)
+// visible(s): es una sub-función de ese padre. La clave es el hijo; el valor,
+// los padres que DEBEN estar presentes (todos). Se usa para:
+//   1) Podar el menú en runtime (useNavigation) — nunca mostrar un hijo cuyo
+//      padre esté oculto, también cuando la plataforma arma los módulos a mano
+//      (enabledModules).
+//   2) Validar en tests que ningún tipo de negocio quede mal armado.
+//
+// REGLA: solo se listan dependencias REALES (sub-función de). Se deja fuera a
+// propósito lo que NO depende:
+//   - `delivered_sales` (historial de ventas) NO depende de `sales`: en guarda
+//     cascos / parqueadero el cobro va por `storage`/`parking` y aun así hay
+//     historial. Es una salida de CUALQUIER punto de cobro, no de `sales`.
+//   - `cash`, `expenses`, `payables`, `impuestos`, `employee-charges`,
+//     `statistics` operan solos (no cuelgan de otro módulo).
+//
+// Mantener en sintonía con business-types.seed.ts del backend (misma relación).
+export const MODULE_DEPENDENCIES = {
+  // Catálogo
+  brands: ['inventory'], // la marca es un atributo del producto
+  supplies: ['inventory'], // insumos/recetas se descuentan del inventario
+  purchases: ['inventory', 'providers'], // comprar stock a un proveedor
+  'catalog-web': ['inventory'], // la página pública publica el inventario
+
+  // Ventas
+  returns: ['sales'], // se devuelve una venta
+  cartera: ['sales'], // el fiado nace de una venta a crédito
+  layaway: ['sales', 'inventory'], // apartar un producto y cobrarlo por partes
+
+  // Clientes
+  loyalty: ['customers'], // la fidelización premia al cliente
+  memberships: ['customers'], // la membresía es de un cliente
+
+  // Atención
+  appointments: ['services'], // se agenda un servicio
+  clinical: ['appointments'], // la historia clínica nace de la atención
+  kitchen: ['mesas'], // el KDS cocina lo pedido en mesa
+
+  // Tienda online
+  orders: ['website'], // los pedidos llegan de la tienda online
+
+  // Inmobiliaria
+  'property-owners': ['properties'], // el propietario es dueño de un inmueble
+  leads: ['properties'], // el prospecto pregunta por un inmueble
+};
+
+// Quita de una lista de módulos los que queden "huérfanos": un módulo cuyo
+// padre (MODULE_DEPENDENCIES) no está presente. Es iterativo: si un padre se
+// cae, sus hijos también. Conserva el orden original de `keys`.
+export function pruneOrphanModules(keys) {
+  const present = new Set(keys);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const key of Array.from(present)) {
+      const deps = MODULE_DEPENDENCIES[key];
+      if (deps && !deps.every((d) => present.has(d))) {
+        present.delete(key);
+        changed = true;
+      }
+    }
+  }
+  return keys.filter((key) => present.has(key));
+}

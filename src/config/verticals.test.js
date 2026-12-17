@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BUSINESS_TYPES } from './businessTypes';
-import { MODULE_KEYS } from './modules';
+import { MODULE_KEYS, MODULE_DEPENDENCIES, pruneOrphanModules } from './modules';
 import { getTerms } from './terminology';
 import { getProductFields } from './verticalProfiles';
 import { assignableRolesForType } from './roleLabels';
@@ -38,6 +38,35 @@ describe('Módulos por tipo de negocio', () => {
       }
       if (m.includes('appointments')) expect({ tipo: t, serv: m.includes('services') }).toEqual({ tipo: t, serv: true });
     }
+  });
+  it('ningún tipo deja un módulo huérfano: cada hijo tiene presente a su padre (MODULE_DEPENDENCIES)', () => {
+    for (const t of TYPES) {
+      const m = BUSINESS_TYPES[t];
+      const faltantes = [];
+      for (const key of m) {
+        const deps = MODULE_DEPENDENCIES[key] || [];
+        for (const d of deps) {
+          if (!m.includes(d)) faltantes.push(`${key}→${d}`);
+        }
+      }
+      expect({ tipo: t, faltantes }).toEqual({ tipo: t, faltantes: [] });
+    }
+  });
+  it('podar huérfanos no quita nada a un tipo bien armado (los mapas ya son consistentes)', () => {
+    for (const t of TYPES) {
+      const m = BUSINESS_TYPES[t];
+      expect({ tipo: t, podado: pruneOrphanModules(m) }).toEqual({ tipo: t, podado: m });
+    }
+  });
+  it('pruneOrphanModules quita el hijo cuando falta el padre (y en cascada)', () => {
+    // returns sin sales -> fuera; brands sin inventory -> fuera.
+    expect(pruneOrphanModules(['returns', 'customers'])).toEqual(['customers']);
+    expect(pruneOrphanModules(['brands', 'categories'])).toEqual(['categories']);
+    // cascada: purchases depende de inventory+providers; si cae inventory,
+    // también cae purchases y brands.
+    expect(pruneOrphanModules(['providers', 'purchases', 'brands'])).toEqual(['providers']);
+    // con el padre presente, el hijo se conserva.
+    expect(pruneOrphanModules(['sales', 'returns'])).toEqual(['sales', 'returns']);
   });
 });
 

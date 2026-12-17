@@ -312,6 +312,6 @@ export const BUSINESS_TYPES = {
   // habilitan por empresa, aparte del POS presencial.
   CUADROS: [
     'locals', 'users', 'categories', 'providers', 'inventory', 'customers',
-    'sales', 'statistics', 'blog',
+    'sales', 'delivered_sales', 'statistics', 'blog',
   ],
 };
