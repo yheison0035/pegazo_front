@@ -326,7 +326,7 @@ function FacturacionElectronica() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-gray-500">
-            Emisión directa ante la DIAN · sin costo por documento
+            Emisión directa ante la DIAN desde tu panel
           </p>
         </div>
 
@@ -1284,7 +1284,7 @@ function OnboardingWizard({ status, working, onSetup, onResolution, openSupport 
       title: 'Registra tu resolución de numeración',
       desc: migra
         ? 'Usa la MISMA resolución que ya tenías (no pidas una nueva); regístrala aquí.'
-        : 'Es gratis. La DIAN te da un prefijo y un rango autorizado; regístralo aquí.',
+        : 'La DIAN te da un prefijo y un rango autorizado; regístralo aquí.',
       body: (
         <Button variant="primary" size="sm" onClick={onResolution}>
           Registrar resolución
