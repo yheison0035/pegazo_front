@@ -56,6 +56,8 @@ Agrupados por familia. Entre paréntesis, lo distintivo de cada uno.
 
 ### Alta self-service: el asistente «arma tu CRM»
 
+> **Para marketing — dos formas de registrarse, misma experiencia.** El cliente puede crear su cuenta por donde le quede más cómodo: **(1) desde la página** (`/register` en pegazo.co) o **(2) por el chat de WhatsApp** del bot. En ambos casos responde unas preguntas, el sistema le **arma el CRM a su medida**, le **crea la cuenta y le entrega sus accesos** (link + credenciales) al instante, y al entrar ve lo mismo: su CRM listo, que activa con el primer pago. Es exactamente la misma lógica por los dos canales.
+
 El registro (`/register`, repo CRM) **no es un formulario con un `select` de tipo**: es un **asistente guiado determinista (sin IA)** con el que el propio cliente arma su CRM a la medida, y la cuenta se **autoprovisiona** (crea credenciales + empresa) sin que el equipo intervenga. Flujo en 3 pasos + resumen en vivo:
 
 1. **Familia** — «¿a qué se dedica tu negocio?» (7 familias que agrupan todas las verticales).
@@ -66,7 +68,7 @@ El motor es una **función pura** `recommendSetup(answers) → { type, modules, 
 
 **Activación por pago.** Al entrar, el negocio auto-registrado **ve su CRM completo** armado a su medida, pero **no puede registrar nada** hasta su primer pago. En lugar de un muro, un **banner no bloqueante** lo invita a activarse por el **chat de soporte interno** (y si intenta crear/editar algo, ese chat se abre solo, prellenado, pidiendo los datos del pago). El bloqueo de escrituras lo refuerza el backend (`SubscriptionInterceptor` → `402 REGISTRATION_PENDING`). Ver Fase 6 en `ONBOARDING.md`.
 
-**Mismo asistente por WhatsApp.** El bot de captación (`platform-leads` en el backend) usa el **mismo motor** para armar el CRM y, al terminar, **crea la cuenta igual que el register web** (`selfRegistered`, plan gratis); soporte la activa con el pago. El motor compartido vive en `platform-leads/onboarding-recommend.ts` (espejo de `recommendSetup` sobre `BUSINESS_TYPE_MODULES`).
+**Mismo asistente por WhatsApp.** El bot de captación (`platform-leads` en el backend) usa el **mismo motor** para armar el CRM y, al terminar, **crea la cuenta igual que el register web** (`selfRegistered`, plan gratis) y **le entrega los accesos por el mismo chat**: link de ingreso (`FRONTEND_URL/login`), correo y una contraseña generada (que el cliente cambia al entrar). Así el cliente puede entrar ya, exactamente como si se hubiera registrado por la web; soporte lo activa con el pago. El motor compartido vive en `platform-leads/onboarding-recommend.ts` (espejo de `recommendSetup` sobre `BUSINESS_TYPE_MODULES`); el mensaje de accesos es `accountReadyReply` en `conversation-engine.ts`. Si el correo ya tuviera cuenta, no duplica: deja el cierre genérico para que una persona ayude.
 
 ---
 
