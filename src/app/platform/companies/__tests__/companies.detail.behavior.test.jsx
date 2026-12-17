@@ -53,6 +53,7 @@ function detailApi(detail = DETAIL) {
     on('POST', /^\/users\/platform\/company\/1$/, ok({ id: 99 })),
     on('PATCH', /^\/users\/platform\/\d+$/, ok({})),
     on('PATCH', /^\/users\/platform\/\d+\/reset-password$/, ok({})),
+    on('PUT', /^\/companies\/1$/, ok({})),
     ...baseRoutes(),
   ]);
 }
@@ -76,8 +77,39 @@ describe('Plataforma · Panel 360° de empresa', () => {
     expect(screen.getByText('Usuarios (1)')).toBeInTheDocument();
     expect(screen.getByText('Carlos Pérez')).toBeInTheDocument();
     expect(screen.getByText('Historial de pagos (1)')).toBeInTheDocument();
-    expect(screen.getByText('sales')).toBeInTheDocument();
+    // Los módulos se muestran con su etiqueta amable (no la clave cruda).
+    expect(screen.getByText('Realizar factura (POS)')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Editar/ })).toHaveAttribute('href', '/platform/companies/edit/1');
+  });
+
+  it('editar módulos a medida: abre, marca uno y guarda el set', async () => {
+    await renderPage(<CompanyDetailPage />);
+    await screen.findByRole('heading', { name: 'NEGOCIO UNO' });
+    await click(button('Editar módulos'));
+    const heading = await screen.findByRole('heading', { name: 'Editar módulos a medida' });
+    const modal = within(heading.closest('.fixed'));
+    // El set actual viene marcado.
+    expect(modal.getByRole('checkbox', { name: 'Realizar factura (POS)' })).toBeChecked();
+    expect(modal.getByRole('checkbox', { name: 'Inventario' })).toBeChecked();
+    // Marca Clientes y guarda.
+    await click(modal.getByRole('checkbox', { name: 'Clientes' }));
+    await click(modal.getByRole('button', { name: 'Guardar módulos' }));
+    const call = await waitForCall(api, 'PUT', /^\/companies\/1$/);
+    expect(call.body.enabledModules).toEqual(
+      expect.arrayContaining(['sales', 'inventory', 'customers']),
+    );
+    await waitForCall(api, 'GET', /^\/companies\/platform\/1\/detail$/, { count: 2 });
+  });
+
+  it('editar módulos: avisa de los que se caen por dependencia (huérfanos)', async () => {
+    await renderPage(<CompanyDetailPage />);
+    await screen.findByRole('heading', { name: 'NEGOCIO UNO' });
+    await click(button('Editar módulos'));
+    const heading = await screen.findByRole('heading', { name: 'Editar módulos a medida' });
+    const modal = within(heading.closest('.fixed'));
+    // Fidelización depende de Clientes (no está marcado) → debe avisar.
+    await click(modal.getByRole('checkbox', { name: 'Fidelización' }));
+    expect(modal.getByText(/Se quitarán por dependencia:/)).toBeInTheDocument();
   });
 
   it('registrar un pago calcula el total y lo envía', async () => {

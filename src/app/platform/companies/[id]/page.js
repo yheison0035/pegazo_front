@@ -37,6 +37,18 @@ import {
   platformUpdateUser,
   platformResetUserPassword,
 } from '@/lib/api/routes/users';
+import {
+  MODULE_GROUPS,
+  TOGGLEABLE_MODULES,
+  pruneOrphanModules,
+} from '@/config/modules';
+import { BUSINESS_TYPES } from '@/config/businessTypes';
+
+// Etiqueta amable por clave de módulo (para mostrar/editar el set a medida).
+const MODULE_LABEL = Object.fromEntries(
+  TOGGLEABLE_MODULES.map((m) => [m.key, m.label]),
+);
+const moduleLabel = (k) => MODULE_LABEL[k] || k;
 
 const ASSIGNABLE_ROLES = [
   'SUPER_ADMIN',
@@ -172,6 +184,43 @@ export default function CompanyDetail() {
       flash('success', 'Empresa activada: ya entra directo al CRM.');
     } catch (e) {
       flash('error', e?.message || 'No se pudo activar la empresa.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  // ── Editor de módulos "a medida" (lo que eligió el cliente en el asistente;
+  // la plataforma lo puede ajustar). Vacío = automático por su vertical. ──
+  const [modulesModal, setModulesModal] = useState(false);
+  const [modSel, setModSel] = useState([]);
+  const openModules = () => {
+    setModSel(Array.isArray(c?.enabledModules) ? c.enabledModules : []);
+    setModulesModal(true);
+  };
+  const toggleMod = (k) =>
+    setModSel((prev) =>
+      prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k],
+    );
+  const loadVerticalMods = () => setModSel(BUSINESS_TYPES[c?.type] || []);
+  const clearMods = () => setModSel([]);
+  // Lo que REALMENTE quedará tras podar huérfanos (igual que hace el backend y
+  // el menú). Sirve de aviso en vivo al administrador.
+  const modEffective = pruneOrphanModules(modSel);
+  const modDropped = modSel.filter((k) => !modEffective.includes(k));
+  const saveModules = async () => {
+    setBusy('modules');
+    try {
+      await updateCompany(Number(id), { enabledModules: modSel });
+      await fetchData();
+      setModulesModal(false);
+      flash(
+        'success',
+        modSel.length
+          ? 'Módulos actualizados.'
+          : 'Módulos en automático (según el tipo de negocio).',
+      );
+    } catch (e) {
+      flash('error', e?.message || 'No se pudieron guardar los módulos.');
     } finally {
       setBusy('');
     }
@@ -504,9 +553,19 @@ export default function CompanyDetail() {
                   <FeatureRow label="Tienda online" on={c.websiteEnabled} />
                 </ul>
                 <div className="mt-4 border-t border-gray-100 pt-3">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                    Módulos
-                  </p>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                      Módulos {c.enabledModules?.length ? 'a medida' : ''}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={openModules}
+                      aria-label="Editar módulos"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:text-orange-700"
+                    >
+                      <PencilSquareIcon className="h-4 w-4" /> Editar
+                    </button>
+                  </div>
                   {c.enabledModules?.length ? (
                     <div className="flex flex-wrap gap-1.5">
                       {c.enabledModules.map((m) => (
@@ -514,7 +573,7 @@ export default function CompanyDetail() {
                           key={m}
                           className="rounded-full bg-orange-50 px-2 py-0.5 text-xs text-orange-600"
                         >
-                          {m}
+                          {moduleLabel(m)}
                         </span>
                       ))}
                     </div>
@@ -522,6 +581,20 @@ export default function CompanyDetail() {
                     <p className="text-xs text-gray-400">
                       Automático (según tipo de negocio y plan).
                     </p>
+                  )}
+
+                  {/* Resultado del asistente de alta "arma tu CRM" */}
+                  {c.onboarding && (
+                    <div className="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
+                      <SparklesIcon className="mr-1 inline h-3.5 w-3.5 text-orange-400" />
+                      Armado por el cliente en el alta
+                      {c.onboarding.wantsWebsite
+                        ? ' · pidió tienda online'
+                        : ''}
+                      {c.onboarding.at
+                        ? ` · ${formatDateOnly(c.onboarding.at)}`
+                        : ''}
+                    </div>
                   )}
                 </div>
               </div>
@@ -637,6 +710,112 @@ export default function CompanyDetail() {
               fetchData();
             }}
           />
+        )}
+
+        {modulesModal && c && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
+            <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+              <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-6 py-4">
+                <div>
+                  <h2 className="text-base font-bold text-gray-900">
+                    Editar módulos a medida
+                  </h2>
+                  <p className="mt-0.5 text-xs text-gray-500">
+                    Marca lo que verá esta empresa. Sin nada marcado = automático
+                    según su tipo de negocio{c.type ? ` (${c.type})` : ''}. Los
+                    siempre-disponibles (banco, catálogo web, tienda online,
+                    contabilidad) se añaden solos según su estado.
+                  </p>
+                </div>
+                <span className="flex-none rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-600">
+                  {modEffective.length} módulos
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2 border-b border-gray-100 px-6 py-3">
+                <button
+                  type="button"
+                  onClick={loadVerticalMods}
+                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Cargar los del tipo{c.type ? ` (${c.type})` : ''}
+                </button>
+                <button
+                  type="button"
+                  onClick={clearMods}
+                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Limpiar (volver a automático)
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+                {Object.entries(MODULE_GROUPS).map(([group, mods]) => (
+                  <div key={group}>
+                    <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                      {group}
+                    </p>
+                    <div className="grid gap-1.5 sm:grid-cols-2">
+                      {mods.map((m) => {
+                        const checked = modSel.includes(m.key);
+                        const willDrop = modDropped.includes(m.key);
+                        return (
+                          <label
+                            key={m.key}
+                            className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
+                              checked
+                                ? willDrop
+                                  ? 'border-amber-300 bg-amber-50'
+                                  : 'border-orange-300 bg-orange-50'
+                                : 'border-gray-200 bg-white hover:border-gray-300'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleMod(m.key)}
+                              className="h-4 w-4 rounded border-gray-300 text-orange-500 focus:ring-orange-500"
+                            />
+                            <span className="text-gray-700">{m.label}</span>
+                            {willDrop && (
+                              <span className="ml-auto text-[10px] font-semibold text-amber-600">
+                                falta su módulo padre
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {modDropped.length > 0 && (
+                <div className="border-t border-amber-100 bg-amber-50 px-6 py-2 text-xs text-amber-700">
+                  Se quitarán por dependencia:{' '}
+                  {modDropped.map(moduleLabel).join(', ')}.
+                </div>
+              )}
+
+              <div className="flex flex-col-reverse gap-2 border-t border-gray-100 px-6 py-4 sm:flex-row sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setModulesModal(false)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  loading={busy === 'modules'}
+                  onClick={saveModules}
+                >
+                  Guardar módulos
+                </Button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </RoleGuard>
