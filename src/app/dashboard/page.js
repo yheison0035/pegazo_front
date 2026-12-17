@@ -349,6 +349,7 @@ export default function DashboardHome() {
         open={showWelcome}
         steps={steps}
         companyName={usuario?.company?.name}
+        company={usuario?.company}
         onClose={closeWelcome}
       />
 

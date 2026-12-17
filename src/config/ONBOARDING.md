@@ -43,8 +43,11 @@ Antes, cuando `enabledModules` estaba lleno, `useNavigation` entraba en **modo m
 | 1 | Motor `recommendSetup` + tests (`config/onboarding.js`) | ✅ (12/12) |
 | 2 | Backend: `register-business` acepta/persiste `enabledModules` + flags; valida + poda (`sanitizeEnabledModules`); guarda `Company.onboarding` (JSON) con `websiteWanted` | ✅ |
 | 3 | UI del asistente (stepper familia→rubro→ajustes→resumen) en `app/register`; arreglo de `useNavigation` (base efectiva, modo manual) | ✅ |
-| 4 | Resumen "tu CRM quedó así" + bienvenida; el tenant arranca provisionado | parcial (resumen en vivo ya está en el registro; falta pantalla de bienvenida post-alta) |
+| 4 | Resumen "tu CRM quedó así" + bienvenida; el tenant arranca provisionado | ✅ (resumen en vivo en el registro + `WelcomeWizard` post-alta muestra el set armado y qué monta el equipo después) |
 | 5 | Panel plataforma: ver/editar lo que eligió el cliente (`enabledModules` + `Company.onboarding`) | pendiente |
+
+### Fase 4 — detalle
+El primer ingreso muestra `WelcomeWizard` (`components/dashboard/home/WelcomeWizard.js`), que ahora: (1) si la empresa trae `enabledModules` (vino del asistente), pinta **"Tu CRM quedó armado con N funciones"** con las etiquetas de cada módulo; (2) lista los primeros pasos; (3) explica qué **termina de montar el equipo** (tienda online —adaptado según `Company.onboarding.wantsWebsite`—, diseño, pasarela de pagos, notificaciones de transferencias). Para alimentarlo, `/auth/me` (`users.service.ts`) ahora **proyecta** `enabledModules`, `onboarding` y `loyaltyEnabled` en el objeto `company`. Cubierto por `WelcomeWizard.test.jsx`.
 
 ## Cómo mantener
 - Vertical nueva → añádela a su familia en `ONBOARDING_FAMILIES` (el test exige que toda vertical esté en una familia).

@@ -6,13 +6,36 @@ import {
   CheckCircleIcon,
   ArrowRightIcon,
 } from '@heroicons/react/24/outline';
+import { TOGGLEABLE_MODULES } from '@/config/modules';
 
-// Asistente de bienvenida para el primer ingreso de un negocio nuevo. Muestra
-// los primeros pasos (ya adaptados a la terminología del tipo de negocio) y
-// lleva al dueño al primero que falta. Se muestra una sola vez por empresa.
-export default function WelcomeWizard({ open, steps = [], companyName, onClose }) {
+// Etiquetas amables de módulo para el resumen "tu CRM quedó así".
+const MODULE_LABEL = Object.fromEntries(
+  TOGGLEABLE_MODULES.map((m) => [m.key, m.label]),
+);
+const labelFor = (k) => MODULE_LABEL[k] || k;
+
+// Asistente de bienvenida para el primer ingreso de un negocio nuevo. Muestra:
+//  1) un resumen "tu CRM quedó armado a tu medida" (si el cliente usó el
+//     asistente de alta, i.e. la empresa trae `enabledModules`),
+//  2) los primeros pasos (ya adaptados a la terminología del tipo de negocio) y
+//     lleva al dueño al primero que falta,
+//  3) qué termina de montar el equipo (tienda online, diseño, pasarela, avisos).
+// Se muestra una sola vez por empresa.
+export default function WelcomeWizard({
+  open,
+  steps = [],
+  companyName,
+  company,
+  onClose,
+}) {
   const router = useRouter();
   if (!open) return null;
+
+  const modules = Array.isArray(company?.enabledModules)
+    ? company.enabledModules
+    : [];
+  const aMedida = modules.length > 0; // armado por el asistente de alta
+  const wantsWebsite = !!company?.onboarding?.wantsWebsite;
 
   const firstPending = steps.find((s) => !s.done) || steps[0];
   const start = () => {
@@ -22,42 +45,102 @@ export default function WelcomeWizard({ open, steps = [], companyName, onClose }
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl">
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
         <div className="bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-5">
           <div className="flex items-center gap-2 text-white">
             <SparklesIcon className="h-6 w-6" />
             <h2 className="text-lg font-bold">¡Bienvenido a Pegazo!</h2>
           </div>
           <p className="mt-1 text-sm text-white/90">
-            {companyName ? `${companyName}, ` : ''}ya dejamos Pegazo adaptado a tu
-            negocio. Empieza con estos pasos:
+            {companyName ? `${companyName}, ` : ''}
+            {aMedida
+              ? 'tu CRM quedó armado a tu medida. Ya puedes empezar a trabajar.'
+              : 'ya dejamos Pegazo adaptado a tu negocio. Empieza con estos pasos:'}
           </p>
         </div>
 
-        <div className="space-y-2 px-6 py-5">
-          {steps.map((s, i) => (
-            <div
-              key={s.label}
-              className={`flex items-center justify-between rounded-xl border px-4 py-3 ${
-                s.done
-                  ? 'border-emerald-200 bg-emerald-50'
-                  : 'border-gray-200 bg-white'
-              }`}
-            >
-              <span className="flex items-center gap-3 text-sm font-medium text-gray-800">
-                {s.done ? (
-                  <CheckCircleIcon className="h-5 w-5 text-emerald-500" />
-                ) : (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-600">
-                    {i + 1}
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          {/* Resumen del CRM armado por el asistente de alta */}
+          {aMedida && (
+            <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-4">
+              <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                <CheckCircleIcon className="h-5 w-5 text-orange-500" />
+                Tu CRM quedó armado con {modules.length} funciones
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {modules.map((m) => (
+                  <span
+                    key={m}
+                    className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-gray-600 ring-1 ring-gray-200"
+                  >
+                    {labelFor(m)}
                   </span>
-                )}
-                <span className={s.done ? 'text-gray-400 line-through' : ''}>
-                  {s.label}
-                </span>
-              </span>
+                ))}
+              </div>
             </div>
-          ))}
+          )}
+
+          {/* Primeros pasos */}
+          {steps.length > 0 && (
+            <div>
+              <p className="mb-2 text-sm font-bold text-gray-800">
+                Empieza con estos pasos:
+              </p>
+              <div className="space-y-2">
+                {steps.map((s, i) => (
+                  <div
+                    key={s.label}
+                    className={`flex items-center justify-between rounded-xl border px-4 py-3 ${
+                      s.done
+                        ? 'border-emerald-200 bg-emerald-50'
+                        : 'border-gray-200 bg-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 text-sm font-medium text-gray-800">
+                      {s.done ? (
+                        <CheckCircleIcon className="h-5 w-5 text-emerald-500" />
+                      ) : (
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-600">
+                          {i + 1}
+                        </span>
+                      )}
+                      <span className={s.done ? 'text-gray-400 line-through' : ''}>
+                        {s.label}
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Qué termina de montar el equipo (fuera del alcance del asistente) */}
+          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <p className="text-sm font-bold text-gray-800">
+              Nuestro equipo te ayuda con el resto
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              Tu CRM ya está listo para trabajar. Nos encargamos de montar contigo:
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {[
+                wantsWebsite
+                  ? 'Tu tienda online (la que pediste en el registro)'
+                  : 'Tu tienda online, cuando la necesites',
+                'El diseño y la marca de tu negocio',
+                'La pasarela de pagos',
+                'Las notificaciones de transferencias bancarias en tiempo real',
+              ].map((it) => (
+                <li
+                  key={it}
+                  className="flex items-start gap-2 text-xs text-gray-600"
+                >
+                  <ArrowRightIcon className="mt-0.5 h-3.5 w-3.5 flex-none text-orange-400" />
+                  {it}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         <div className="flex flex-col-reverse gap-2 border-t border-gray-100 px-6 py-4 sm:flex-row sm:justify-end">
@@ -68,13 +151,15 @@ export default function WelcomeWizard({ open, steps = [], companyName, onClose }
           >
             Explorar por mi cuenta
           </button>
-          <button
-            type="button"
-            onClick={start}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600"
-          >
-            Empezar ahora <ArrowRightIcon className="h-4 w-4" />
-          </button>
+          {firstPending?.href && (
+            <button
+              type="button"
+              onClick={start}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+            >
+              Empezar ahora <ArrowRightIcon className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
     </div>
