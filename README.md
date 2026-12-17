@@ -34,7 +34,7 @@ Cada empresa tiene un `type` (BusinessType). Ese tipo define **qué módulos ve*
 2. **Frontend CRM — `src/config/`**: `businessTypes.js` (módulos por tipo), `terminology.js` (vocabulario), `verticalProfiles.js` (campos de producto), `roleLabels.js`, `planFeaturesByType.js`, `navigation.js` (menú), `modules.js`. Es el respaldo si la BD no trae config.
 3. **Override por empresa**: `Company.enabledModules` manda sobre todo (la plataforma activa/desactiva módulos a una empresa puntual).
 
-El menú se arma en `src/hooks/useNavigation.js`: toma los módulos del tipo, añade los **siempre disponibles** (`settings`, `bank`), y activa **dinámicamente** según el estado real de la empresa: `layaway` (plan separe, si vende productos POS), `catalog-web` (catálogo web, si maneja inventario y no agenda), **Tienda online + Pedidos** (solo si `websiteEnabled` + `domain`), **Contabilidad** (si `accountingEnabled`), **Facturación/Nómina electrónica** (si `einvoicingReleased`). El plan **no oculta**: marca el módulo con candado para ofrecer el upgrade.
+El menú se arma en `src/hooks/useNavigation.js`: toma los módulos del tipo, añade los **siempre disponibles** (`settings`, `bank`), y activa **dinámicamente** según el estado real de la empresa: `layaway` (plan separe, si vende productos POS), `catalog-web` (catálogo web, si maneja inventario y no agenda), **Tienda online + Pedidos** (solo si `websiteEnabled` + `domain`), **Contabilidad** (si `accountingEnabled`), **Facturación/Nómina electrónica** (si `einvoicingReleased`). Además **poda los módulos huérfanos**: nunca muestra un módulo cuyo módulo del que depende está oculto (p. ej. Devoluciones sin el POS, Marcas sin Inventario), según el grafo `MODULE_DEPENDENCIES` de `config/modules.js` — también cuando la plataforma arma los módulos a mano (`enabledModules`). El plan **no oculta**: marca el módulo con candado para ofrecer el upgrade.
 
 ### Verticales disponibles (BusinessType completo, ~41)
 
@@ -51,6 +51,7 @@ Agrupados por familia. Entre paréntesis, lo distintivo de cada uno.
 - **Cobro por un solo punto** (sin "Realizar factura" ni caja suelta): `PARQUEADERO` (módulo `parking`: ingreso/salida con tarifa), `GUARDA_CASCOS` (módulo `storage`: custodia + lavado).
 - **Financiera** (`FINANCIERA`): todo gira sobre el préstamo (`prestamos`); sin inventario, ventas ni cartera.
 - **Inmobiliaria** (`INMOBILIARIA`): dominio propio (inmuebles + propietarios + prospectos); sin inventario, ventas ni caja.
+- **Arte y cuadros** (`CUADROS`): venta por catálogo (lienzos, fotos personalizadas, imágenes religiosas, abstractos) con POS, proveedores y **blog** propio de la tienda; la tienda online y su checkout (p. ej. por WhatsApp) se habilitan por empresa.
 - Otros con etiqueta propia: `ZORVEX`.
 
 ---
@@ -133,7 +134,7 @@ Agrupados como los ve el dueño en el menú. No todos los ve cada negocio (depen
 
 Una sola base de código **multi-tenant** que sirve el sitio de cualquier empresa con tienda habilitada. Idioma **es-CO**, moneda **COP** (sin multimoneda/multidioma). Se adapta al vertical igual que el CRM (vocabulario, layout grid o menú, variantes por color/talla/peso, modos de entrega).
 
-- **Páginas**: Home (hero, beneficios, categorías, más vendidos, novedades, ofertas), Categoría (y las virtuales `/novedades`, `/ofertas`, `/mas-vendidos`), Ficha de producto (galería, variantes, specs, modo de uso, FAQ, reseñas, relacionados), Carrito (drawer), Checkout, Resultado de pago, Confirmar pedido, Mi cuenta (compras, favoritos, datos, direcciones), páginas legales. *No tiene blog* (el blog vive en el CRM/landing).
+- **Páginas**: Home (hero, beneficios, categorías, más vendidos, novedades, ofertas), Categoría (y las virtuales `/novedades`, `/ofertas`, `/mas-vendidos`), Ficha de producto (galería, variantes, specs, modo de uso, FAQ, reseñas, relacionados), Carrito (drawer), Checkout, Resultado de pago, Confirmar pedido, Mi cuenta (compras, favoritos, datos, direcciones), páginas legales, y **Blog propio de la tienda** (`/blog` + artículo por `slug`) cuando la empresa lo activa (`WebsiteSetting.blogEnabled`). *(Distinto del blog de marketing de Pegazo en `pegazo.co/blog`.)*
 - **Compra**: navegar/buscar (buscador con recientes + voz) → producto → carrito → checkout (datos + entrega + pago) → pedido en el backend. **Entrega** según config: envío nacional (cotización por transportadora), domicilio local, recoger en tienda o mesa. **Pago**: contra entrega (COD) o en línea con **Wompi por empresa** (Tarjeta, PSE, Nequi, Daviplata; el dinero cae en el banco de cada empresa), con descuento opcional por prepago.
 - **Cuenta del comprador**: registro/login propio + **Google**; favoritos, direcciones, seguimiento de pedido (nº + cédula, línea de tiempo de 7 estados) y confirmación contra entrega por enlace de WhatsApp/correo.
 - **SEO/infra**: metadata y **JSON-LD** por vertical (Store/Restaurant/Pharmacy…, Product con oferta/envío/retracto, FAQPage, BreadcrumbList, AggregateRating solo con reseñas reales), sitemap dinámico, robots, **Google Merchant feed** (XML), **PWA** instalable con Web Push, banner de consentimiento de cookies. Branding y tema por empresa; modo edición in-situ para el dueño.
@@ -180,3 +181,6 @@ Cuando se integre o cambie algo, actualizar la sección correspondiente aquí mi
 - **Vertical Accesorios y coleccionables**: retail de mostrador (peluches, figuras, llaveros).
 - **Celulares**: usan el vertical **Tecnología** (retail + cotizaciones + garantías).
 - Páginas de solución y blog nuevos para Inmobiliaria y Accesorios.
+- **Vertical Cuadros y arte** (`CUADROS`): venta por catálogo (lienzos, fotos, imágenes religiosas) con POS, proveedores, catálogo web y **blog** propio; tienda online/checkout por empresa.
+- **Blog por tienda (por tenant)**: el dueño escribe y publica desde el CRM (`/dashboard/blog`) y aparece en su storefront en `/blog` con SEO, gateado por `WebsiteSetting.blogEnabled`. (Distinto del blog de marketing `pegazo.co/blog`.)
+- **Estructura de dependencias de módulos**: grafo `MODULE_DEPENDENCIES` (`config/modules.js`) + poda en `useNavigation` → nunca se muestra un módulo cuyo padre está oculto (también en override manual). Validado por tests en front (`verticals.test.js`) y backend (`business-types.seed.spec.ts`).
