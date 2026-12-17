@@ -48,94 +48,74 @@ export default function useNavigation() {
 
   // Módulos del tipo de negocio. La plataforma los configura en BD
   // (company.typeModules, vía BusinessTypeConfig); si no hay configuración se
-  // cae al mapa por defecto del código. 'settings' siempre disponible.
+  // cae al mapa por defecto del código.
   const typeModules = usuario.company?.typeModules;
-  const baseModules =
+  const verticalBase =
     Array.isArray(typeModules) && typeModules.length > 0
       ? typeModules
       : BUSINESS_TYPES[businessType] || BUSINESS_TYPES.COMERCIO;
-  const modules = [
-    ...baseModules,
-    'settings',
-    // Aviso de consignaciones al banco: disponible para cualquier negocio.
-    'bank',
-  ];
 
-  // Planes separe (apartados): aplica a negocios que venden PRODUCTOS por POS
-  // (tienen 'sales' + 'inventory'). No aplica a servicios puros ni a guarda
-  // cascos (que no usa 'sales').
-  if (
-    baseModules.includes('sales') &&
-    baseModules.includes('inventory') &&
-    !modules.includes('layaway')
-  ) {
-    modules.push('layaway');
+  // Base efectiva de módulos. Si la plataforma armó los módulos a mano
+  // (enabledModules), MANDA esa lista (podada de huérfanos); si no, la de la
+  // vertical. Sobre ESTA base se aplican por igual, en ambos modos, los extras
+  // automáticos de abajo: así el modo manual nunca pierde el banco, el catálogo
+  // web, la tienda online ni la contabilidad por no haberlos marcado uno a uno.
+  const base = useManual ? pruneOrphanModules(manual) : verticalBase;
+
+  // Extras automáticos, calculados SIEMPRE sobre la base efectiva:
+  //  - 'settings' y 'bank' (aviso de consignaciones) para cualquier negocio.
+  //  - 'layaway' (separe/apartados) para negocios de PRODUCTOS por POS
+  //    ('sales' + 'inventory'); no aplica a servicios puros ni a guarda cascos.
+  //  - 'catalog-web' (catálogo público view-only) para negocios de PRODUCTOS que
+  //    NO usan agenda (los de servicios editan su página desde Citas → Diseño).
+  //  - 'website'/'orders' SOLO cuando la plataforma ya montó el sitio del cliente
+  //    (websiteEnabled Y domain). Reseñas/FAQ NO son módulos de menú: viven como
+  //    pestañas dentro de "Tienda online" según storeComponents.
+  //  - Contabilidad (accountingEnabled) y DIAN (einvoicingReleased) según flags.
+  const extras = ['settings', 'bank'];
+  if (base.includes('sales') && base.includes('inventory')) {
+    extras.push('layaway');
   }
-
-  // Catálogo web: página pública view-only para negocios de PRODUCTOS (tienen
-  // inventario y NO usan agenda de citas). Los de servicios editan su página
-  // pública desde Citas → Diseño.
-  if (
-    baseModules.includes('inventory') &&
-    !baseModules.includes('appointments') &&
-    !modules.includes('catalog-web')
-  ) {
-    modules.push('catalog-web');
+  if (base.includes('inventory') && !base.includes('appointments')) {
+    extras.push('catalog-web');
   }
-
-  // La Tienda online (y Pedidos) SOLO aparecen cuando la plataforma ya montó el
-  // sitio del cliente: requiere `websiteEnabled` Y un `domain` cargado. Mientras
-  // superplatform no le adquiera/asigne el dominio y cargue el sitio, el dueño
-  // no ve el módulo. Así queda 100% dinámico según el estado real de su tienda.
   if (usuario.company?.websiteEnabled && usuario.company?.domain) {
-    modules.push('website');
-    if (!modules.includes('orders')) modules.push('orders');
-    // Reseñas y Preguntas frecuentes NO son módulos de menú: viven como secciones
-    // (pestañas) dentro de "Tienda online", y se muestran allí según el componente
-    // que la plataforma haya habilitado (storeComponents).
+    extras.push('website', 'orders');
   }
-
-  // Sección Contabilidad (activos y, a futuro, plan de cuentas / estados). Se
-  // muestra cuando el dueño la activa (accountingEnabled); el plan (Altura+)
-  // decide si queda desbloqueada o con candado. Disponible en cualquier tipo.
   if (usuario.company?.accountingEnabled) {
     if (usuario.company?.hasAccountant) {
       // La lleva un contador enlazado. El detalle técnico (plan de cuentas,
-      // libros, estados financieros, calendario) vive con el contador para no
-      // saturar al dueño. Pero el dueño SÍ ve lo que entiende: el resumen simple
-      // y sus Activos (los bienes/equipos de su negocio).
-      modules.push('resumen-contable');
-      modules.push('assets');
+      // libros, estados, calendario) vive con el contador para no saturar al
+      // dueño. Pero el dueño SÍ ve lo que entiende: el resumen simple y sus
+      // Activos (los bienes/equipos de su negocio).
+      extras.push('resumen-contable', 'assets');
     } else {
-      modules.push('assets');
-      modules.push('plan-cuentas');
-      modules.push('asientos');
-      modules.push('libros');
-      modules.push('estados-financieros');
-      modules.push('calendario-tributario');
+      extras.push(
+        'assets',
+        'plan-cuentas',
+        'asientos',
+        'libros',
+        'estados-financieros',
+        'calendario-tributario',
+      );
     }
   }
-
-  // Facturación/nómina electrónica DIAN: `einvoicingReleased` (del backend) ya
-  // combina las 2 condiciones — que Pegazo (Proveedor Tecnológico) tenga su
-  // certificado cargado Y que la empresa la tenga activada. Mientras no haya
-  // certificado del PT, NADIE la ve (para que los clientes no se confundan).
   if (usuario.company?.einvoicingReleased) {
-    modules.push('facturacion-electronica');
-    // Nómina electrónica: mismo enlace DIAN; el candado de plan (Órbita) decide.
-    modules.push('nomina-electronica');
+    // `einvoicingReleased` (backend) ya combina que Pegazo (Proveedor
+    // Tecnológico) tenga su certificado cargado Y que la empresa la active.
+    extras.push('facturacion-electronica', 'nomina-electronica');
   }
 
   // Oculta los módulos que aún no están 100% terminados/comprobados y poda los
-  // que queden huérfanos (un módulo cuyo padre no está presente; ver
+  // que queden huérfanos (un hijo cuyo padre no está presente; ver
   // MODULE_DEPENDENCIES). Así nunca se muestra, p. ej., Devoluciones sin el POS.
+  // En modo manual, un módulo marcado a mano por la plataforma IGNORA el
+  // ocultado (override para pilotos); los extras automáticos sí se ocultan.
   const visibleModules = pruneOrphanModules(
-    modules.filter((m) => !HIDDEN_MODULES.has(m)),
+    [...base, ...extras].filter(
+      (m) => !HIDDEN_MODULES.has(m) || (useManual && manual.includes(m)),
+    ),
   );
-
-  // Cuando la plataforma arma los módulos a mano (enabledModules), también se
-  // podan los huérfanos: si marcó un hijo pero no su padre, el hijo no aparece.
-  const manualAllowed = useManual ? new Set(pruneOrphanModules(manual)) : null;
 
   // Filtrar por módulos del negocio + rol. El gating por plan NO oculta: marca
   // el módulo como "bloqueado" (candado) para poder ofrecer el plan superior.
@@ -181,9 +161,7 @@ export default function useNavigation() {
     appointments: 'Ver agenda',
   };
 
-  const isAllowedKey = (k) =>
-    CORE.has(k) ||
-    (useManual ? manualAllowed.has(k) : visibleModules.includes(k));
+  const isAllowedKey = (k) => CORE.has(k) || visibleModules.includes(k);
 
   const filteredSections = NAVIGATION.map((section) => {
     const items = section.items

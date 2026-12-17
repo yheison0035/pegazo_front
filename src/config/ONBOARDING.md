@@ -1,0 +1,51 @@
+# Asistente de alta ("arma tu CRM")
+
+> **Objetivo:** que el cliente, al registrarse, responda unas preguntas y el sistema calcule **el CRM exacto** (tipo de negocio + módulos + config). Así el tenant nace configurado y el equipo sabe qué necesita cada cliente sin preguntarle a mano → onboarding más rápido.
+
+## Flujo (híbrido, stepper determinista — sin IA)
+
+1. **Paso 1 — ¿Qué tipo de negocio tienes?** El cliente elige una **familia** (`ONBOARDING_FAMILIES`) y dentro su **vertical**. La vertical fija la **base de módulos** curada (`BUSINESS_TYPES[type]`) + vocabulario + storefront.
+2. **Paso 2 — Afinar.** Preguntas sí/no (`ONBOARDING_REFINEMENTS`) que **añaden o quitan** módulos sobre la base y encienden flags. El valor por defecto de cada pregunta = si la vertical ya trae ese módulo (el cliente **confirma o recorta**).
+3. **Resultado.** `recommendSetup(answers)` → `{ type, modules, config }`. El set **siempre** pasa por `pruneOrphanModules` → nunca queda un módulo huérfano.
+
+## Mapa respuesta → efecto (paso 2)
+
+| Pregunta | Enciende módulos | Flag de config | Aplica si |
+|---|---|---|---|
+| ¿Vendes fiado? | `cartera` | — | tiene `sales` |
+| ¿Agendas citas? | `services`, `appointments` | — | no es parqueadero/financiera/inmobiliaria |
+| ¿Fidelizas clientes? | `loyalty` | `loyaltyEnabled` | tiene `customers` |
+| ¿Compras a proveedores? | `providers`, `purchases` | — | tiene `inventory` |
+| ¿Produces con insumos/recetas? | `supplies` | — | tiene `inventory` |
+| ¿Cotizas antes de vender? | `quotes` | — | tiene `sales` |
+| ¿Devoluciones/garantías? | `returns` | — | tiene `sales` |
+| ¿Caja por turno? | `cash` | `requireCashOpen` | tiene `sales` |
+| ¿Gastos y cuentas por pagar? | `expenses`, `payables` | — | siempre |
+| ¿Vender por internet? | — | `websiteWanted` | siempre |
+| ¿Contabilidad / DIAN? | — | `accountingEnabled` | siempre |
+
+## Modelo de datos (qué se guarda al crear la empresa)
+
+- `Company.type` → la vertical elegida.
+- `Company.enabledModules` → el set EXACTO calculado (`modules`). Es el override manual por empresa (manda sobre los módulos del tipo).
+- Flags de `config` → `Company.loyaltyEnabled`, `Company.requireCashOpen`, `Company.accountingEnabled`.
+- `websiteWanted` → señal de "quiere tienda online" para que la plataforma le monte el dominio (no enciende `websiteEnabled` sola, porque eso requiere dominio). **Resuelto (Fase 2):** se guarda en `Company.onboarding` (columna **JSON**), junto a la marca de tiempo: `{ wantsWebsite: boolean, at: ISO }`. Se eligió JSON para no multiplicar columnas booleanas por cada señal futura de onboarding.
+
+## Nota técnica (Fase 3) — RESUELTA
+
+Antes, cuando `enabledModules` estaba lleno, `useNavigation` entraba en **modo manual** y **NO** añadía los módulos siempre-disponibles ni los dependientes de flags (`bank`, `catalog-web`, `website`/`orders`, Contabilidad, DIAN), así que un tenant "a medida" los perdía. **Arreglado:** `useNavigation` ahora calcula una **base efectiva** (manual si hay `enabledModules`, si no la vertical) y aplica los auto-añadidos **por igual en ambos modos**. El set que produce `recommendSetup` sigue **excluyendo** a propósito esos módulos (son responsabilidad del menú).
+
+## Fases
+
+| Fase | Qué | Estado |
+|---|---|---|
+| 0 | Diseño (este doc) | ✅ |
+| 1 | Motor `recommendSetup` + tests (`config/onboarding.js`) | ✅ (12/12) |
+| 2 | Backend: `register-business` acepta/persiste `enabledModules` + flags; valida + poda (`sanitizeEnabledModules`); guarda `Company.onboarding` (JSON) con `websiteWanted` | ✅ |
+| 3 | UI del asistente (stepper familia→rubro→ajustes→resumen) en `app/register`; arreglo de `useNavigation` (base efectiva, modo manual) | ✅ |
+| 4 | Resumen "tu CRM quedó así" + bienvenida; el tenant arranca provisionado | parcial (resumen en vivo ya está en el registro; falta pantalla de bienvenida post-alta) |
+| 5 | Panel plataforma: ver/editar lo que eligió el cliente (`enabledModules` + `Company.onboarding`) | pendiente |
+
+## Cómo mantener
+- Vertical nueva → añádela a su familia en `ONBOARDING_FAMILIES` (el test exige que toda vertical esté en una familia).
+- Necesidad nueva que varíe por cliente → una fila en `ONBOARDING_REFINEMENTS` (módulos + flag + `when`).

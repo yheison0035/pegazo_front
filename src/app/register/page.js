@@ -10,6 +10,12 @@ import { PLANS, AVAILABLE_PLANS } from '@/lib/plans';
 import LogoUploader from '@/components/ui/LogoUploader';
 import Button from '@/components/ui/Button';
 import { BUSINESS_TYPES as BT } from '@/config/businessTypes';
+import {
+  ONBOARDING_FAMILIES,
+  refinementsFor,
+  recommendSetup,
+} from '@/config/onboarding';
+import { TOGGLEABLE_MODULES } from '@/config/modules';
 import InstallPrompt from '@/components/pwa/InstallPrompt';
 
 // Etiquetas amables por tipo. La LISTA de opciones se deriva de la config (BT),
@@ -56,10 +62,30 @@ const TYPE_LABELS = {
 };
 const prettifyType = (k) =>
   k.charAt(0) + k.slice(1).toLowerCase().replace(/_/g, ' ');
-const BUSINESS_TYPES = Object.keys(BT).map((id) => ({
-  id,
-  name: TYPE_LABELS[id] || prettifyType(id),
-}));
+
+// A qué familia (paso 1 del asistente) pertenece cada vertical, para preseleccionar.
+const FAMILY_OF_TYPE = {};
+ONBOARDING_FAMILIES.forEach((f) =>
+  f.types.forEach((t) => {
+    FAMILY_OF_TYPE[t] = f.key;
+  }),
+);
+
+// Etiquetas amables de módulo (para el resumen "tu CRM quedó armado con…").
+const MODULE_LABEL = Object.fromEntries(
+  TOGGLEABLE_MODULES.map((m) => [m.key, m.label]),
+);
+const prettyModule = (k) => MODULE_LABEL[k] || k;
+
+// Valores por defecto de los ajustes (paso 3) para un tipo: si la vertical ya
+// trae esos módulos, el ajuste arranca en "sí".
+function defaultRefs(type) {
+  const out = {};
+  refinementsFor(type).forEach((r) => {
+    out[r.key] = r.default;
+  });
+  return out;
+}
 
 // Solo se ofrece el plan disponible (Órbita). Si llega ?plan=otro, se ignora.
 const PLAN_IDS = AVAILABLE_PLANS.map((p) => p.id);
@@ -186,6 +212,9 @@ export default function Register() {
     phone: '',
   });
   const [logo, setLogo] = useState('');
+  // Asistente "arma tu CRM": familia (paso 1) y ajustes de sí/no (paso 3).
+  const [family, setFamily] = useState(FAMILY_OF_TYPE.COMERCIO || 'retail');
+  const [refs, setRefs] = useState(() => defaultRefs('COMERCIO'));
   const [plan, setPlan] = useState(DEFAULT_PLAN);
   const [coupon, setCoupon] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -213,6 +242,40 @@ export default function Register() {
     const { name, value } = e.target;
     setErrors((prev) => ({ ...prev, [name]: validateField(name, value) }));
   };
+
+  // Asistente: elegir familia reinicia al primer rubro de esa familia; elegir
+  // rubro recalcula los ajustes por defecto. Todo determinista (sin IA).
+  const selectFamily = (key) => {
+    setFamily(key);
+    const fam = ONBOARDING_FAMILIES.find((f) => f.key === key);
+    const firstType = (fam?.types || []).find((t) => BT[t]) || 'COMERCIO';
+    setForm((prev) => ({ ...prev, type: firstType }));
+    setRefs(defaultRefs(firstType));
+  };
+  const selectType = (type) => {
+    setForm((prev) => ({ ...prev, type }));
+    setRefs(defaultRefs(type));
+  };
+  const toggleRef = (key) =>
+    setRefs((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const familyTypes = (
+    ONBOARDING_FAMILIES.find((f) => f.key === family)?.types || []
+  )
+    .filter((t) => BT[t])
+    .map((t) => ({ id: t, name: TYPE_LABELS[t] || prettifyType(t) }));
+  const activeRefinements = refinementsFor(form.type);
+  // Resultado en vivo: tipo + módulos EXACTOS (sin huérfanos) + flags.
+  const setup = recommendSetup({ type: form.type, refinements: refs });
+  const setupFlagNotes = [];
+  if (setup.config.loyaltyEnabled)
+    setupFlagNotes.push('Fidelización de clientes activada');
+  if (setup.config.requireCashOpen)
+    setupFlagNotes.push('Apertura y cierre de caja por turno');
+  if (setup.config.accountingEnabled)
+    setupFlagNotes.push('Contabilidad / facturación electrónica (DIAN)');
+  if (setup.config.websiteWanted)
+    setupFlagNotes.push('Quieres tienda online — la montamos contigo');
 
   const selectPlan = (id) => {
     setPlan(id);
@@ -276,7 +339,7 @@ export default function Register() {
     try {
       await registerBusiness({
         companyName: form.companyName.trim(),
-        type: form.type,
+        type: setup.type,
         ownerName: form.ownerName.trim(),
         email: form.email.trim().toLowerCase(),
         password: form.password,
@@ -284,6 +347,15 @@ export default function Register() {
         logo: logo || undefined,
         plan,
         couponCode: appliedCoupon?.code || undefined,
+        // Resultado del asistente: el CRM queda armado EXACTO a la medida del
+        // cliente. enabledModules activa el modo "a medida"; los flags encienden
+        // fidelización/caja/contabilidad; websiteWanted marca el interés en
+        // tienda online (la monta el equipo después).
+        enabledModules: setup.modules,
+        loyaltyEnabled: setup.config.loyaltyEnabled || undefined,
+        requireCashOpen: setup.config.requireCashOpen || undefined,
+        accountingEnabled: setup.config.accountingEnabled || undefined,
+        websiteWanted: setup.config.websiteWanted || undefined,
       });
       router.push('/dashboard');
     } catch (err) {
@@ -421,62 +493,185 @@ export default function Register() {
             </div>
           </section>
 
-          {/* 2. Datos del negocio */}
-          <section className="grid gap-4 sm:grid-cols-2">
-            <h2 className="col-span-full text-lg font-bold text-neutral-900">
-              2. Datos de tu negocio
-            </h2>
-
-            <Field
-              label="Nombre del negocio *"
-              name="companyName"
-              value={form.companyName}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              error={errors.companyName}
-            />
-
-            <div className="flex flex-col">
-              <label className="mb-1 text-xs font-semibold text-neutral-600">
-                Tipo de negocio
-              </label>
-              <select
-                name="type"
-                value={form.type}
-                onChange={handleChange}
-                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
-              >
-                {BUSINESS_TYPES.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
+          {/* 2. Negocio + asistente "arma tu CRM" (guiado, determinista) */}
+          <section className="space-y-5">
+            <div>
+              <h2 className="text-lg font-bold text-neutral-900">
+                2. Tu negocio
+              </h2>
+              <p className="text-sm text-neutral-500">
+                Respóndenos unas preguntas y armamos tu CRM a tu medida. Lo
+                puedes cambiar después.
+              </p>
             </div>
 
-            <Field
-              label="Tu nombre (administrador) *"
-              name="ownerName"
-              value={form.ownerName}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              error={errors.ownerName}
-            />
-            <Field
-              label="Celular"
-              name="phone"
-              value={form.phone}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              error={errors.phone}
-            />
-
-            <div className="col-span-full">
-              <LogoUploader
-                label="Logo del negocio (opcional)"
-                value={logo}
-                onChange={setLogo}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Nombre del negocio *"
+                name="companyName"
+                value={form.companyName}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                error={errors.companyName}
               />
+              <Field
+                label="Tu nombre (administrador) *"
+                name="ownerName"
+                value={form.ownerName}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                error={errors.ownerName}
+              />
+              <Field
+                label="Celular"
+                name="phone"
+                value={form.phone}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                error={errors.phone}
+              />
+              <div>
+                <LogoUploader
+                  label="Logo del negocio (opcional)"
+                  value={logo}
+                  onChange={setLogo}
+                />
+              </div>
+            </div>
+
+            {/* Asistente: Familia → Rubro → Ajustes → Resumen en vivo */}
+            <div className="space-y-5 rounded-2xl border border-neutral-200 bg-neutral-50 p-5">
+              {/* Paso 1 — familia */}
+              <div>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-orange-600">
+                  Paso 1 · ¿A qué se dedica tu negocio?
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {ONBOARDING_FAMILIES.map((f) => {
+                    const active = family === f.key;
+                    return (
+                      <button
+                        type="button"
+                        key={f.key}
+                        onClick={() => selectFamily(f.key)}
+                        className={`rounded-xl border p-3 text-left transition ${
+                          active
+                            ? 'border-orange-500 bg-orange-50 ring-2 ring-orange-500'
+                            : 'border-neutral-200 bg-white hover:border-orange-300'
+                        }`}
+                      >
+                        <span className="block text-sm font-semibold text-neutral-900">
+                          {f.label}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-neutral-500">
+                          {f.help}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Paso 2 — rubro */}
+              <div>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-orange-600">
+                  Paso 2 · Elige tu rubro
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {familyTypes.map((t) => {
+                    const active = form.type === t.id;
+                    return (
+                      <button
+                        type="button"
+                        key={t.id}
+                        onClick={() => selectType(t.id)}
+                        className={`rounded-full border px-3 py-1.5 text-sm transition ${
+                          active
+                            ? 'border-orange-500 bg-orange-500 font-semibold text-white'
+                            : 'border-neutral-300 bg-white text-neutral-700 hover:border-orange-300'
+                        }`}
+                      >
+                        {t.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Paso 3 — ajustes (sí/no) */}
+              {activeRefinements.length > 0 && (
+                <div>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wide text-orange-600">
+                    Paso 3 · Afinemos tu CRM
+                  </p>
+                  <div className="space-y-2">
+                    {activeRefinements.map((r) => {
+                      const on = !!refs[r.key];
+                      return (
+                        <div
+                          key={r.key}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-2.5"
+                        >
+                          <span className="text-sm text-neutral-700">
+                            {r.question}
+                          </span>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={on}
+                            aria-label={r.question}
+                            onClick={() => toggleRef(r.key)}
+                            className={`relative inline-flex h-6 w-11 flex-none items-center rounded-full transition ${
+                              on ? 'bg-orange-500' : 'bg-neutral-300'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                                on ? 'translate-x-5' : 'translate-x-1'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Resumen en vivo */}
+              <div className="rounded-xl border border-orange-200 bg-white p-4">
+                <p className="text-sm font-bold text-neutral-900">
+                  ✅ Tu CRM quedó armado con {setup.modules.length} funciones
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {setup.modules.map((m) => (
+                    <span
+                      key={m}
+                      className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700"
+                    >
+                      {prettyModule(m)}
+                    </span>
+                  ))}
+                </div>
+                {setupFlagNotes.length > 0 && (
+                  <ul className="mt-3 space-y-1">
+                    {setupFlagNotes.map((n) => (
+                      <li
+                        key={n}
+                        className="flex items-center gap-2 text-xs text-neutral-600"
+                      >
+                        <CheckCircleIcon className="h-4 w-4 flex-none text-orange-500" />
+                        {n}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-3 text-xs text-neutral-400">
+                  Algunas funciones se activan solas según tu negocio (aviso de
+                  transferencias, catálogo web) y la tienda online la montamos
+                  contigo. Puedes ajustar todo después.
+                </p>
+              </div>
             </div>
           </section>
 

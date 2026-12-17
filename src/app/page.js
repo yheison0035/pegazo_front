@@ -372,8 +372,8 @@ const BENEFITS = [
 const HOW_STEPS = [
   {
     n: '1',
-    title: 'Crea tu cuenta',
-    desc: 'Regístrate y elige tu tipo de negocio. El sistema se adapta solo a lo que vendes.',
+    title: 'Crea tu cuenta y arma tu CRM',
+    desc: 'Un asistente te hace unas preguntas rápidas y arma tu CRM a tu medida: solo las funciones que tu negocio necesita. Tu cuenta queda lista al instante.',
   },
   {
     n: '2',
@@ -418,6 +418,10 @@ const FAQ = [
   {
     q: '¿Pegazo se adapta a mi negocio o yo me adapto a él?',
     a: 'Pegazo se adapta a TU negocio, no al revés. A diferencia de otros sistemas genéricos a los que te toca amoldarte, aquí eliges tu tipo de negocio y el sistema ajusta el vocabulario (barbero, mesero, paciente…), las funciones y lo que ve cada rol. Trabajas como ya trabajas, pero ordenado.',
+  },
+  {
+    q: '¿Cómo sabe Pegazo qué funciones poner en mi CRM?',
+    a: 'Al registrarte, un asistente guiado te hace unas preguntas sencillas: a qué se dedica tu negocio, tu rubro y unos ajustes de sí/no (si vendes fiado, si agendas citas, si manejas caja por turno, si quieres fidelizar clientes, vender por internet…). Con tus respuestas arma tu CRM a tu medida: solo las funciones que necesitas, ordenadas, y la cuenta queda lista en el momento. Puedes ajustar todo después.',
   },
   {
     q: '¿Puedo manejar varios locales o sedes?',
