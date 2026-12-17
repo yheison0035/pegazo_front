@@ -71,9 +71,6 @@ export default function DashboardShell({ children }) {
       <ImpersonationBanner />
       {/* Muro de pago: si la empresa ORBITA venció, bloquea todo el CRM. */}
       <PaymentWall />
-      {/* Muro de plan: mientras solo ORBITA esté disponible, toda empresa con
-          otro plan ve solo el mensaje de adaptación / días gratis. */}
-      <PlanWall />
       <div
         data-crm-theme={theme}
         data-theme={dark ? 'dark' : undefined}
@@ -110,6 +107,9 @@ export default function DashboardShell({ children }) {
               />
             )}
             <div className="relative z-10">
+              {/* Aviso de activación (negocio auto-registrado sin pagar): NO
+                  bloquea; deja ver todo el CRM e invita a activar por soporte. */}
+              <PlanWall />
               <RenewalBanner />
               <DayBanner />
               <AnnouncementsFeed />

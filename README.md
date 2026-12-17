@@ -64,6 +64,10 @@ El registro (`/register`, repo CRM) **no es un formulario con un `select` de tip
 
 El motor es una **función pura** `recommendSetup(answers) → { type, modules, config }` en `src/config/onboarding.js` (`ONBOARDING_FAMILIES`, `ONBOARDING_REFINEMENTS`, `refinementsFor`). El set resultante **siempre pasa por `pruneOrphanModules`** (nunca queda un módulo huérfano). Al enviar, el registro manda `enabledModules` (el set a medida) + los flags; el backend (`registerBusiness` en `auth.service.ts`) lo **sanea** (`sanitizeEnabledModules`: descarta claves desconocidas, deduplica y vuelve a podar) y lo guarda en la empresa, junto a un objeto `Company.onboarding` (JSON) con el interés en tienda online y la marca de tiempo. Así, **al nacer, el tenant ya sabe exactamente qué necesita el cliente** y el equipo solo ajusta después lo que queda fuera del bot (tienda online, diseño, pasarela de pagos, notificaciones de transferencias). Diseño y motor documentados en `src/config/ONBOARDING.md`; validado por tests (`onboarding.test.js`, `verticals.test.js`, `sanitize-modules.util.spec.ts`).
 
+**Activación por pago.** Al entrar, el negocio auto-registrado **ve su CRM completo** armado a su medida, pero **no puede registrar nada** hasta su primer pago. En lugar de un muro, un **banner no bloqueante** lo invita a activarse por el **chat de soporte interno** (y si intenta crear/editar algo, ese chat se abre solo, prellenado, pidiendo los datos del pago). El bloqueo de escrituras lo refuerza el backend (`SubscriptionInterceptor` → `402 REGISTRATION_PENDING`). Ver Fase 6 en `ONBOARDING.md`.
+
+**Mismo asistente por WhatsApp.** El bot de captación (`platform-leads` en el backend) usa el **mismo motor** para armar el CRM y, al terminar, **crea la cuenta igual que el register web** (`selfRegistered`, plan gratis); soporte la activa con el pago. El motor compartido vive en `platform-leads/onboarding-recommend.ts` (espejo de `recommendSetup` sobre `BUSINESS_TYPE_MODULES`).
+
 ---
 
 ## 3. Módulos del CRM (línea por línea)

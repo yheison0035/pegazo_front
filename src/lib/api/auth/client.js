@@ -1,4 +1,5 @@
 import { openPlanUpgrade } from '@/lib/planUpgrade';
+import { openSupportChat, ACTIVATION_PREFILL } from '@/lib/support';
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002'
@@ -82,12 +83,22 @@ async function apiFetch(path, opts = {}) {
         }
         break;
       case 402:
-        // Suscripción vencida (impago): el backend bloqueó la escritura. NO
-        // recargamos (evita cualquier bucle); el muro de pago ya aparece según
-        // paidUntil de /auth/me y bloquea el CRM.
+        // El backend bloqueó una ESCRITURA por facturación. Dos motivos:
+        //   - REGISTRATION_PENDING: negocio auto-registrado que aún no paga su
+        //     primera activación. Ve TODO el CRM (armado a su medida) pero no
+        //     puede registrar nada. En vez de un error suelto, abrimos el chat
+        //     de SOPORTE INTERNO prellenado pidiendo los datos para pagar.
+        //   - SUBSCRIPTION_OVERDUE: empresa gestionada cuyo pago venció; el
+        //     PaymentWall ya cubre el CRM. NO recargamos (evita bucles).
         message =
           data?.message ||
           'Tu suscripción venció. Realiza el pago para reactivar tu cuenta.';
+        if (
+          data?.error === 'REGISTRATION_PENDING' &&
+          typeof window !== 'undefined'
+        ) {
+          openSupportChat(ACTIVATION_PREFILL);
+        }
         break;
       case 404:
         message = data?.message || 'Recurso no encontrado';
