@@ -10,7 +10,7 @@ export const PLANS = [
     comingSoon: true,
     emoji: '🛫',
     tagline: 'Para el que arranca',
-    priceLabel: 'Gratis',
+    priceLabel: 'Consultar',
     priceMonthly: 0,
     priceSuffix: '',
     yearLabel: '',
@@ -22,7 +22,7 @@ export const PLANS = [
       'Clientes',
       'Reportes básicos',
     ],
-    cta: 'Empezar gratis',
+    cta: 'Consultar',
   },
   {
     id: 'IMPULSO',
@@ -33,7 +33,7 @@ export const PLANS = [
     priceLabel: '$39.900',
     priceMonthly: 39900,
     priceSuffix: '/mes',
-    yearLabel: '$399.000/año · 2 meses gratis',
+    yearLabel: '$399.000/año',
     highlight: true,
     limits: ['3 usuarios', '1 sede', 'Productos ilimitados', 'Clientes ilimitados'],
     features: [
@@ -47,7 +47,7 @@ export const PLANS = [
       '🧾 Facturación electrónica DIAN ilimitada',
       'Soporte prioritario por WhatsApp',
     ],
-    cta: 'Probar 14 días gratis',
+    cta: 'Hablar con ventas',
   },
   {
     id: 'ALTURA',
@@ -58,7 +58,7 @@ export const PLANS = [
     priceLabel: '$89.900',
     priceMonthly: 89900,
     priceSuffix: '/mes',
-    yearLabel: '$899.000/año · 2 meses gratis',
+    yearLabel: '$899.000/año',
     highlight: false,
     limits: ['10 usuarios', 'Hasta 3 sedes', 'Productos ilimitados', 'Clientes ilimitados'],
     features: [
@@ -69,7 +69,7 @@ export const PLANS = [
       '🏦 Avisos de consignación al banco',
       '🩺 Historia clínica (salud)',
     ],
-    cta: 'Probar 14 días gratis',
+    cta: 'Hablar con ventas',
   },
   {
     id: 'ORBITA',
