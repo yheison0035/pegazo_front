@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { prereqsForModule } from '@/config/modulePrereqs';
+import {
+  prereqsForModule,
+  resolveModulePrereqs,
+} from '@/config/modulePrereqs';
 
 // Verifica los prerequisitos de datos de un módulo. Revalida al volver a la
 // pestaña (focus/visibilidad) para ir tachando lo que el usuario acaba de crear
@@ -63,6 +66,7 @@ export default function useModulePrereqs(moduleKey) {
 
   const missing = items.filter((i) => !i.done);
   const doneCount = items.length - missing.length;
+  const { mode } = resolveModulePrereqs(moduleKey);
 
   return {
     loading,
@@ -72,6 +76,7 @@ export default function useModulePrereqs(moduleKey) {
     total: items.length,
     allDone: !loading && items.length > 0 && missing.length === 0,
     hasPrereqs,
+    mode, // 'hard' (bloquea) | 'soft' (recomienda) | null
     refetch: check,
   };
 }

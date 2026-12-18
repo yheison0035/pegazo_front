@@ -90,8 +90,26 @@ export const MODULE_PREREQS = {
   payables: ['locals'], // Cuentas por pagar requiere sede
 };
 
+// Prerequisitos SUAVES (guía, no bloqueo): el backend NO los exige, pero ayudan
+// al orden para un cliente nuevo. Se muestran como recomendación con opción de
+// "continuar de todos modos". Si un módulo está en MODULE_PREREQS (duro), ese
+// manda sobre el suave.
+export const MODULE_SOFT_PREREQS = {
+  categories: ['locals'], // Recomendado: crear una sede antes de categorizar
+};
+
+// Resuelve los prerequisitos de un módulo: modo 'hard' (bloquea) o 'soft'
+// (recomienda). El duro tiene prioridad sobre el suave.
+export function resolveModulePrereqs(moduleKey) {
+  const hard = MODULE_PREREQS[moduleKey];
+  if (hard && hard.length) return { mode: 'hard', ids: hard };
+  const soft = MODULE_SOFT_PREREQS[moduleKey];
+  if (soft && soft.length) return { mode: 'soft', ids: soft };
+  return { mode: null, ids: [] };
+}
+
 // Devuelve los recursos-prerequisito (en orden) de un módulo, o [] si no tiene.
 export function prereqsForModule(moduleKey) {
-  const ids = MODULE_PREREQS[moduleKey] || [];
+  const { ids } = resolveModulePrereqs(moduleKey);
   return ids.map((id) => PREREQ_RESOURCES[id]).filter(Boolean);
 }

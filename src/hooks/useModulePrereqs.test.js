@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 // Mock de los getters que usan los checks de prerequisitos.
@@ -12,7 +12,11 @@ import { getServices } from '@/lib/api/routes/services';
 import { getProducts } from '@/lib/api/routes/inventory';
 import { getSales } from '@/lib/api/routes/sales';
 import useModulePrereqs from './useModulePrereqs';
-import { prereqsForModule, MODULE_PREREQS } from '@/config/modulePrereqs';
+import {
+  prereqsForModule,
+  resolveModulePrereqs,
+  MODULE_PREREQS,
+} from '@/config/modulePrereqs';
 
 const empty = { data: [] };
 const one = { data: [{ id: 1 }] };
@@ -32,6 +36,14 @@ describe('config · prereqsForModule', () => {
     const [local] = prereqsForModule('sales');
     expect(local.route).toBe('/dashboard/locals');
     expect(local.cta).toBeTruthy();
+  });
+
+  it('distingue modo duro (bloquea) de suave (recomienda) y sin prereqs', () => {
+    expect(resolveModulePrereqs('sales').mode).toBe('hard');
+    expect(resolveModulePrereqs('categories').mode).toBe('soft');
+    expect(resolveModulePrereqs('customers').mode).toBe(null);
+    // Categorías (suave) igual expone el recurso para la guía.
+    expect(prereqsForModule('categories').map((r) => r.key)).toEqual(['locals']);
   });
 });
 
@@ -101,5 +113,20 @@ describe('useModulePrereqs', () => {
     const { result } = renderHook(() => useModulePrereqs('returns'));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.missing.map((m) => m.key)).toEqual(['sales']);
+  });
+
+  it('categorías (guía suave): sin sede recomienda, con sede se completa', async () => {
+    getLocals.mockResolvedValue(empty);
+    const { result, rerender } = renderHook(() => useModulePrereqs('categories'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.mode).toBe('soft');
+    expect(result.current.missing.map((m) => m.key)).toEqual(['locals']);
+
+    getLocals.mockResolvedValue(one);
+    await act(async () => {
+      await result.current.refetch();
+    });
+    rerender();
+    await waitFor(() => expect(result.current.allDone).toBe(true));
   });
 });

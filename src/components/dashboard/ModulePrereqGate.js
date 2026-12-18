@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -26,10 +26,34 @@ function moduleKeyFromPath(pathname) {
 export default function ModulePrereqGate({ children }) {
   const pathname = usePathname();
   const moduleKey = useMemo(() => moduleKeyFromPath(pathname), [pathname]);
-  const { loading, items, missing, doneCount, total, hasPrereqs } =
+  const { loading, items, missing, doneCount, total, hasPrereqs, mode } =
     useModulePrereqs(moduleKey);
 
-  const blocked = hasPrereqs && !loading && missing.length > 0;
+  // Guía SUAVE: el usuario puede "continuar de todos modos" y no se le insiste
+  // de nuevo en la misma sesión (se recuerda por módulo).
+  const dismissKey = `pegazo:prereqSoftDismiss:${moduleKey}`;
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    try {
+      setDismissed(sessionStorage.getItem(dismissKey) === '1');
+    } catch {
+      setDismissed(false);
+    }
+  }, [dismissKey]);
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      sessionStorage.setItem(dismissKey, '1');
+    } catch {
+      /* almacenamiento no disponible */
+    }
+  };
+
+  const isSoft = mode === 'soft';
+  const missingNow = hasPrereqs && !loading && missing.length > 0;
+  // Solo el modo duro bloquea (difumina) el módulo; el suave es recomendación.
+  const blocked = missingNow && !isSoft;
+  const open = missingNow && (!isSoft || !dismissed);
 
   return (
     <>
@@ -45,13 +69,14 @@ export default function ModulePrereqGate({ children }) {
       </div>
 
       <AnimatePresence>
-        {blocked && (
+        {open && (
           <motion.div
             className="fixed inset-0 z-[120] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
+            onClick={isSoft ? dismiss : undefined}
           >
             <motion.div
               className="w-full max-w-lg overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
@@ -59,18 +84,21 @@ export default function ModulePrereqGate({ children }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 28, scale: 0.98 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
+              onClick={(e) => e.stopPropagation()}
             >
               {/* Encabezado */}
               <div className="bg-gradient-to-br from-orange-500 to-amber-500 px-6 py-5 text-white">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide">
-                  <SparklesIcon className="h-3.5 w-3.5" /> Primeros pasos
+                  <SparklesIcon className="h-3.5 w-3.5" />{' '}
+                  {isSoft ? 'Recomendación' : 'Primeros pasos'}
                 </span>
                 <h2 className="mt-2 text-xl font-extrabold leading-tight">
-                  Antes de empezar aquí
+                  {isSoft ? 'Te recomendamos esto primero' : 'Antes de empezar aquí'}
                 </h2>
                 <p className="mt-1 text-sm text-white/90">
-                  Para usar este módulo primero necesitas crear esto. Te
-                  llevamos paso a paso.
+                  {isSoft
+                    ? 'No es obligatorio, pero te ayuda a mantener todo ordenado desde el inicio.'
+                    : 'Para usar este módulo primero necesitas crear esto. Te llevamos paso a paso.'}
                 </p>
                 {/* Barra de progreso */}
                 <div className="mt-3 flex items-center gap-2">
@@ -157,6 +185,15 @@ export default function ModulePrereqGate({ children }) {
                   Cuando lo completes, vuelve aquí y continuamos. La lista se
                   actualiza sola.
                 </p>
+                {isSoft && (
+                  <button
+                    type="button"
+                    onClick={dismiss}
+                    className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-100"
+                  >
+                    Continuar de todos modos
+                  </button>
+                )}
               </div>
             </motion.div>
           </motion.div>
