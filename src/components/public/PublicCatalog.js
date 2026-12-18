@@ -5,7 +5,6 @@ import {
   XMarkIcon,
   MagnifyingGlassIcon,
   MagnifyingGlassPlusIcon,
-  ChevronDownIcon,
   ShoppingCartIcon,
   PlusIcon,
   MinusIcon,
@@ -317,48 +316,34 @@ export default function PublicCatalog({ slug, config = {} }) {
     );
   };
 
-  // Barra de categorías: se imprimen las que CABEN y el resto va en un menú
-  // "Más categorías" (como la tienda online). Se mide el ancho real.
+  // Barra de categorías: fila horizontal deslizable. Resaltamos la categoría
+  // sobre la que está parado el scroll (scroll-spy) y la centramos en la barra.
   const catBarRef = useRef(null);
-  const catMeasureRef = useRef(null);
-  const [visibleCats, setVisibleCats] = useState(999);
-  const [catMenuOpen, setCatMenuOpen] = useState(false);
 
+  // Scroll-spy: marca activa la categoría cuya sección está bajo la barra fija.
   useEffect(() => {
-    const compute = () => {
-      const bar = catBarRef.current;
-      const measure = catMeasureRef.current;
-      if (!bar || !measure) return;
-      const avail = bar.clientWidth;
-      const chips = Array.from(measure.children);
-      const GAP = 8;
-      const totalW = chips.reduce((a, c) => a + c.offsetWidth + GAP, 0);
-      if (totalW <= avail) {
-        setVisibleCats(chips.length);
-        return;
+    if (!visibleGroups.length) return;
+    const onScroll = () => {
+      const offset = 140; // alto aproximado de la barra fija
+      let current = visibleGroups[0]?.id;
+      for (const g of visibleGroups) {
+        const el = document.getElementById(`cat-${g.id}`);
+        if (el && el.getBoundingClientRect().top - offset <= 0) current = g.id;
       }
-      const RESERVE = 150; // deja espacio para el botón "Más categorías"
-      let used = 0;
-      let count = 0;
-      for (const c of chips) {
-        used += c.offsetWidth + GAP;
-        if (used > avail - RESERVE) break;
-        count++;
-      }
-      setVisibleCats(Math.max(1, count));
+      if (current != null) setActive((prev) => (prev === current ? prev : current));
     };
-    compute();
-    let ro;
-    if (typeof ResizeObserver !== 'undefined' && catBarRef.current) {
-      ro = new ResizeObserver(compute);
-      ro.observe(catBarRef.current);
-    }
-    window.addEventListener('resize', compute);
-    return () => {
-      if (ro) ro.disconnect();
-      window.removeEventListener('resize', compute);
-    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, [visibleGroups]);
+
+  // Centra en la barra la categoría activa cuando cambia.
+  useEffect(() => {
+    const bar = catBarRef.current;
+    if (!bar || active == null) return;
+    const chip = bar.querySelector(`[data-cat="${active}"]`);
+    if (chip) chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, [active]);
 
   return (
     <div
@@ -431,101 +416,29 @@ export default function PublicCatalog({ slug, config = {} }) {
               </button>
             )}
           </div>
-          {/* Categorías: se imprimen las que CABEN según el ancho real;
-              el resto se agrupa en un menú "Más categorías". */}
+          {/* Categorías: fila horizontal deslizable. La categoría sobre la que
+              está parado el scroll se resalta y se centra automáticamente. */}
           {visibleGroups.length > 1 && (
-            <div className="relative">
-              {/* fila visible (medida): recorta a las que caben */}
-              <div
-                ref={catBarRef}
-                className="flex items-center gap-2 overflow-hidden"
-              >
-                {visibleGroups.slice(0, visibleCats).map((g) => (
-                  <a
-                    key={g.id}
-                    href={`#cat-${g.id}`}
-                    onClick={() => setActive(g.id)}
-                    className={`flex-none whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                      active === g.id
-                        ? 'border-transparent text-white'
-                        : 'border-[var(--c-border)] bg-[var(--c-surface)] text-[var(--c-muted)] hover:opacity-80'
-                    }`}
-                    style={
-                      active === g.id ? { backgroundColor: accent } : undefined
-                    }
-                  >
-                    {g.title}
-                  </a>
-                ))}
-                {visibleCats < visibleGroups.length && (
-                  <button
-                    type="button"
-                    onClick={() => setCatMenuOpen((o) => !o)}
-                    className={`flex-none inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                      catMenuOpen
-                        ? 'border-[var(--c-accent)] text-[var(--c-text)]'
-                        : 'border-[var(--c-border)] bg-[var(--c-surface)] text-[var(--c-muted)] hover:opacity-80'
-                    }`}
-                  >
-                    Más categorías ({visibleGroups.length - visibleCats})
-                    <ChevronDownIcon
-                      className={`h-3.5 w-3.5 transition ${catMenuOpen ? 'rotate-180' : ''}`}
-                    />
-                  </button>
-                )}
-              </div>
-
-              {/* fila oculta solo para medir el ancho de cada chip */}
-              <div
-                ref={catMeasureRef}
-                aria-hidden
-                className="pointer-events-none absolute left-0 top-0 -z-10 flex h-0 w-0 gap-2 overflow-hidden opacity-0"
-              >
-                {visibleGroups.map((g) => (
-                  <span
-                    key={g.id}
-                    className="flex-none whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold"
-                  >
-                    {g.title}
-                  </span>
-                ))}
-              </div>
-
-              {/* menú desplegable con las categorías restantes */}
-              {catMenuOpen && visibleCats < visibleGroups.length && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Cerrar"
-                    className="fixed inset-0 z-30 cursor-default"
-                    onClick={() => setCatMenuOpen(false)}
-                  />
-                  <div className="absolute right-0 top-full z-40 mt-2 max-h-72 w-56 overflow-y-auto rounded-xl border border-[var(--c-border)] bg-[var(--c-surface)] p-1.5 shadow-xl">
-                    {visibleGroups.slice(visibleCats).map((g) => (
-                      <a
-                        key={g.id}
-                        href={`#cat-${g.id}`}
-                        onClick={() => {
-                          setActive(g.id);
-                          setCatMenuOpen(false);
-                        }}
-                        className={`block rounded-lg px-3 py-2 text-sm transition ${
-                          active === g.id
-                            ? 'font-semibold text-white'
-                            : 'text-[var(--c-text)] hover:opacity-70'
-                        }`}
-                        style={
-                          active === g.id
-                            ? { backgroundColor: accent }
-                            : undefined
-                        }
-                      >
-                        {g.title}
-                      </a>
-                    ))}
-                  </div>
-                </>
-              )}
+            <div
+              ref={catBarRef}
+              className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {visibleGroups.map((g) => (
+                <a
+                  key={g.id}
+                  href={`#cat-${g.id}`}
+                  data-cat={g.id}
+                  onClick={() => setActive(g.id)}
+                  className={`flex-none whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    active === g.id
+                      ? 'border-transparent text-white'
+                      : 'border-[var(--c-border)] bg-[var(--c-surface)] text-[var(--c-muted)] hover:opacity-80'
+                  }`}
+                  style={active === g.id ? { backgroundColor: accent } : undefined}
+                >
+                  {g.title}
+                </a>
+              ))}
             </div>
           )}
         </div>
