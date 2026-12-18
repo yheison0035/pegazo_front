@@ -6,10 +6,18 @@ import {
   MagnifyingGlassIcon,
   MagnifyingGlassPlusIcon,
   ChevronDownIcon,
+  ShoppingCartIcon,
+  PlusIcon,
+  MinusIcon,
+  TrashIcon,
 } from '@heroicons/react/24/outline';
 import { getPublicCatalog } from '@/lib/api/routes/inventory';
 import { formatCOP } from '@/lib/api/utils/utils';
 import { onlyImages } from '@/lib/inventory/media';
+import { CRM_FONTS_BY_ID, googleFontHref } from '@/config/crmFonts';
+
+const DEFAULT_FONT_STACK =
+  "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 // Temas visuales del catálogo/menú público (como los "skins" de la página de
 // citas). Cada tema define las variables de color de la página. El color de
@@ -82,14 +90,54 @@ export const CATALOG_THEMES = {
   },
 };
 
-// Página pública SOLO LECTURA del catálogo/menú de un negocio de productos
-// (restaurante, supermercado, zapatería, etc.). Sin carrito ni pedidos: es una
-// carta para mostrar o enviar al cliente. Se monta desde /booking/[slug] cuando
-// el negocio es de productos (mode === 'catalog').
+// Control de cantidad (− N +) reutilizable (tarjeta, detalle y carrito).
+function QtyStepper({ qty, onDec, onInc, accent, size = 'md' }) {
+  const btn =
+    size === 'sm'
+      ? 'h-7 w-7'
+      : 'h-9 w-9';
+  const num = size === 'sm' ? 'w-6 text-sm' : 'w-8 text-base';
+  return (
+    <div className="inline-flex items-center rounded-full border border-[var(--c-border)] bg-[var(--c-surface)]">
+      <button
+        type="button"
+        onClick={onDec}
+        aria-label="Quitar uno"
+        className={`${btn} inline-flex items-center justify-center rounded-full text-[var(--c-text)] transition hover:opacity-70`}
+      >
+        <MinusIcon className="h-4 w-4" />
+      </button>
+      <span className={`${num} text-center font-bold tabular-nums text-[var(--c-text)]`}>
+        {qty}
+      </span>
+      <button
+        type="button"
+        onClick={onInc}
+        aria-label="Agregar uno"
+        className={`${btn} inline-flex items-center justify-center rounded-full text-white transition hover:opacity-90`}
+        style={{ backgroundColor: accent }}
+      >
+        <PlusIcon className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+// Página pública del catálogo/menú de un negocio de productos (restaurante,
+// supermercado, zapatería, etc.). Permite armar un pedido tipo supermercado
+// (carrito) y enviarlo por WhatsApp al número de pedidos del negocio. NO es un
+// checkout con pago (eso es la tienda online, otro módulo): aquí el pedido se
+// coordina por WhatsApp. Se monta desde /booking/[slug] cuando el negocio es de
+// productos (mode === 'catalog').
 export default function PublicCatalog({ slug, config = {} }) {
   const theme = CATALOG_THEMES[config.catalogTheme] || CATALOG_THEMES.clean;
   const accent = config.accent || theme.accent;
   const name = config.name || 'Catálogo';
+  // Tipografía elegida por el dueño (id de crmFonts). 'system'/vacío = por
+  // defecto. Se carga la fuente de Google por <link> (React 19 lo sube al head).
+  const fontStack =
+    CRM_FONTS_BY_ID[config.catalogFont]?.stack || DEFAULT_FONT_STACK;
+  const fontHref = googleFontHref(config.catalogFont);
   // Variables de color del tema (se aplican en el contenedor raíz).
   const vars = {
     '--c-bg': theme.bg,
@@ -98,6 +146,7 @@ export default function PublicCatalog({ slug, config = {} }) {
     '--c-muted': theme.muted,
     '--c-border': theme.border,
     '--c-accent': accent,
+    '--c-font': fontStack,
   };
   // Portada: imagen de fondo del negocio si existe; si no, degradado con acento.
   const heroImg = config.heroImage || '';
@@ -199,6 +248,89 @@ export default function PublicCatalog({ slug, config = {} }) {
     return (p.stock ?? 0) <= 0 ? 'Agotado' : 'Disponible';
   };
 
+  // ---- Carrito (pedido por WhatsApp; NO es checkout con pago) ----
+  // Mapa { [id]: { id, name, price, image, qty, cap } }. `cap` limita la cantidad
+  // al stock disponible en productos con control de inventario.
+  const [cart, setCart] = useState({});
+  const [cartOpen, setCartOpen] = useState(false);
+  const cartItems = useMemo(() => Object.values(cart), [cart]);
+  const cartCount = useMemo(
+    () => cartItems.reduce((n, it) => n + it.qty, 0),
+    [cartItems],
+  );
+  const cartTotal = useMemo(
+    () => cartItems.reduce((n, it) => n + (it.price || 0) * it.qty, 0),
+    [cartItems],
+  );
+  const maxQty = (p) =>
+    p && p.trackStock && typeof p.stock === 'number' && p.stock > 0
+      ? p.stock
+      : 99;
+  const addToCart = (p) => {
+    if (!p || soldOut(p)) return;
+    setCart((c) => {
+      const cap = maxQty(p);
+      const qty = Math.min((c[p.id]?.qty || 0) + 1, cap);
+      return {
+        ...c,
+        [p.id]: {
+          id: p.id,
+          name: p.name,
+          price: p.price || 0,
+          image: p.image || null,
+          qty,
+          cap,
+        },
+      };
+    });
+  };
+  const incItem = (id) =>
+    setCart((c) => {
+      const cur = c[id];
+      if (!cur) return c;
+      return { ...c, [id]: { ...cur, qty: Math.min(cur.qty + 1, cur.cap || 99) } };
+    });
+  const decItem = (id) =>
+    setCart((c) => {
+      const cur = c[id];
+      if (!cur) return c;
+      if (cur.qty <= 1) {
+        const next = { ...c };
+        delete next[id];
+        return next;
+      }
+      return { ...c, [id]: { ...cur, qty: cur.qty - 1 } };
+    });
+  const removeItem = (id) =>
+    setCart((c) => {
+      const next = { ...c };
+      delete next[id];
+      return next;
+    });
+  const clearCart = () => setCart({});
+
+  // Número al que se envía el pedido (dedicado de pedidos → contacto → vacío).
+  const orderPhone = String(config.orderWhatsapp || whatsapp || '').replace(
+    /\D/g,
+    '',
+  );
+  const tomarPedido = () => {
+    if (!cartItems.length || !orderPhone) return;
+    const lines = cartItems.map(
+      (it) => `• ${it.qty} x ${it.name} — ${formatCOP((it.price || 0) * it.qty)}`,
+    );
+    const msg =
+      `Hola 👋, quiero hacer un pedido en *${name}*:\n\n` +
+      `${lines.join('\n')}\n\n` +
+      `*Total: ${formatCOP(cartTotal)}*\n\n` +
+      `Quedo atento/a para coordinar la entrega y el pago. ¡Gracias!`;
+    window.open(
+      `https://wa.me/${orderPhone}?text=${encodeURIComponent(msg)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
+  };
+
   // Bienvenida (portada) al cargar, estilo RAGNOR, adaptada al tipo.
   const [entered, setEntered] = useState(false);
 
@@ -249,8 +381,9 @@ export default function PublicCatalog({ slug, config = {} }) {
     return (
       <div
         className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 text-center"
-        style={heroStyle}
+        style={{ ...heroStyle, fontFamily: fontStack }}
       >
+        {fontHref && <link rel="stylesheet" href={fontHref} />}
         <div className="flex flex-col items-center gap-5 text-white">
           {config.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -288,8 +421,9 @@ export default function PublicCatalog({ slug, config = {} }) {
   return (
     <div
       className="min-h-screen bg-[var(--c-bg)] text-[var(--c-text)]"
-      style={vars}
+      style={{ ...vars, fontFamily: 'var(--c-font)' }}
     >
+      {fontHref && <link rel="stylesheet" href={fontHref} />}
       {/* Encabezado de marca */}
       <header className="border-b border-[var(--c-border)] bg-[var(--c-surface)]">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-2 px-4 py-6 text-center">
@@ -477,12 +611,15 @@ export default function PublicCatalog({ slug, config = {} }) {
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {g.products.map((p) => (
-                    <button
+                    <div
                       key={p.id}
-                      type="button"
-                      onClick={() => openDetail(p)}
-                      className="flex flex-col overflow-hidden rounded-2xl border border-[var(--c-border)] bg-[var(--c-surface)] text-left shadow-sm transition hover:shadow-md"
+                      className="relative flex flex-col overflow-hidden rounded-2xl border border-[var(--c-border)] bg-[var(--c-surface)] shadow-sm transition hover:shadow-md"
                     >
+                      <button
+                        type="button"
+                        onClick={() => openDetail(p)}
+                        className="flex flex-1 flex-col text-left"
+                      >
                       <div className="relative aspect-square w-full bg-[var(--c-bg)]">
                         {p.image ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -546,7 +683,39 @@ export default function PublicCatalog({ slug, config = {} }) {
                           {formatCOP(p.price)}
                         </p>
                       </div>
-                    </button>
+                      </button>
+
+                      {/* Acción: agregar / cantidad (como ir al supermercado) */}
+                      <div className="px-3 pb-3">
+                        {soldOut(p) ? (
+                          <div className="w-full rounded-xl bg-[var(--c-bg)] py-2 text-center text-xs font-semibold text-[var(--c-muted)]">
+                            {isFood ? 'No disponible' : 'Agotado'}
+                          </div>
+                        ) : cart[p.id] ? (
+                          <div className="flex items-center justify-between gap-2">
+                            <QtyStepper
+                              qty={cart[p.id].qty}
+                              onDec={() => decItem(p.id)}
+                              onInc={() => incItem(p.id)}
+                              accent={accent}
+                              size="sm"
+                            />
+                            <span className="text-xs font-bold tabular-nums text-[var(--c-muted)]">
+                              {formatCOP((p.price || 0) * cart[p.id].qty)}
+                            </span>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => addToCart(p)}
+                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-white transition hover:opacity-90"
+                            style={{ backgroundColor: accent }}
+                          >
+                            <PlusIcon className="h-4 w-4" /> Agregar
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </section>
@@ -698,9 +867,47 @@ export default function PublicCatalog({ slug, config = {} }) {
                     </dl>
                   </div>
                 )}
-                <p className="mt-auto pt-2 text-[11px] text-[var(--c-muted)]">
-                  Catálogo informativo · consulta disponibilidad con el negocio.
-                </p>
+                {/* Acción de pedido */}
+                <div className="mt-auto pt-3">
+                  {soldOut(detail) ? (
+                    <div className="w-full rounded-xl bg-[var(--c-bg)] py-3 text-center text-sm font-semibold text-[var(--c-muted)]">
+                      {isFood ? 'No disponible por ahora' : 'Producto agotado'}
+                    </div>
+                  ) : cart[detail.id] ? (
+                    <div className="flex items-center gap-3">
+                      <QtyStepper
+                        qty={cart[detail.id].qty}
+                        onDec={() => decItem(detail.id)}
+                        onInc={() => incItem(detail.id)}
+                        accent={accent}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDetail(null);
+                          setCartOpen(true);
+                        }}
+                        className="flex-1 rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90"
+                        style={{ backgroundColor: accent }}
+                      >
+                        Ver pedido
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => addToCart(detail)}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90"
+                      style={{ backgroundColor: accent }}
+                    >
+                      <PlusIcon className="h-5 w-5" /> Agregar al pedido
+                    </button>
+                  )}
+                  <p className="pt-2 text-[11px] text-[var(--c-muted)]">
+                    El precio y la disponibilidad los confirma el negocio al tomar
+                    tu pedido.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -737,13 +944,16 @@ export default function PublicCatalog({ slug, config = {} }) {
         </div>
       )}
 
-      {/* Contacto por WhatsApp (no es pedido: solo consultar). */}
+      {/* Contacto por WhatsApp (consulta; distinto del pedido). Sube cuando hay
+          barra de pedido para no taparla. */}
       {whatsapp && (
         <a
           href={`https://wa.me/${whatsapp}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white shadow-lg"
+          className={`fixed right-5 z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white shadow-lg transition-all ${
+            cartCount > 0 ? 'bottom-24' : 'bottom-5'
+          }`}
           style={{ backgroundColor: '#25D366' }}
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current">
@@ -751,6 +961,178 @@ export default function PublicCatalog({ slug, config = {} }) {
           </svg>
           Consultar
         </a>
+      )}
+
+      {/* Barra de pedido fija (aparece al agregar algo) */}
+      {cartCount > 0 && !cartOpen && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--c-border)] bg-[var(--c-surface)]/95 backdrop-blur">
+          <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-[11px] text-[var(--c-muted)]">
+                {cartCount} {cartCount === 1 ? 'producto' : 'productos'}
+              </p>
+              <p
+                className="truncate text-lg font-extrabold tabular-nums"
+                style={{ color: accent }}
+              >
+                {formatCOP(cartTotal)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="ml-auto inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow transition hover:opacity-90"
+              style={{ backgroundColor: accent }}
+            >
+              <ShoppingCartIcon className="h-5 w-5" /> Ver pedido
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Carrito (drawer): revisar el pedido y tomarlo por WhatsApp */}
+      {cartOpen && (
+        <div className="fixed inset-0 z-[55]">
+          <div
+            className="absolute inset-0 bg-black/50"
+            onClick={() => setCartOpen(false)}
+          />
+          <div
+            className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-[var(--c-surface)] text-[var(--c-text)] shadow-2xl"
+            style={{ ...vars, fontFamily: 'var(--c-font)' }}
+          >
+            {/* Cabecera */}
+            <div className="flex items-center justify-between border-b border-[var(--c-border)] px-4 py-3">
+              <h2 className="flex items-center gap-2 text-base font-bold">
+                <ShoppingCartIcon className="h-5 w-5" /> Tu pedido
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCartOpen(false)}
+                className="text-[var(--c-muted)] hover:opacity-70"
+                aria-label="Cerrar"
+              >
+                <XMarkIcon className="h-6 w-6" />
+              </button>
+            </div>
+
+            {/* Lista */}
+            {cartItems.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
+                <ShoppingCartIcon className="h-10 w-10 text-[var(--c-muted)] opacity-50" />
+                <p className="text-sm text-[var(--c-muted)]">
+                  Tu pedido está vacío. Agrega productos del catálogo.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setCartOpen(false)}
+                  className="mt-1 rounded-xl px-4 py-2 text-sm font-bold text-white"
+                  style={{ backgroundColor: accent }}
+                >
+                  Ver catálogo
+                </button>
+              </div>
+            ) : (
+              <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                {cartItems.map((it) => (
+                  <div
+                    key={it.id}
+                    className="flex gap-3 rounded-2xl border border-[var(--c-border)] p-2.5"
+                  >
+                    <div className="h-16 w-16 flex-none overflow-hidden rounded-xl bg-[var(--c-bg)]">
+                      {it.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={it.image}
+                          alt={it.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-xl opacity-50">
+                          🛍️
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <p className="line-clamp-2 text-sm font-semibold">
+                        {it.name}
+                      </p>
+                      <p className="text-xs text-[var(--c-muted)]">
+                        {formatCOP(it.price)} c/u
+                      </p>
+                      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                        <QtyStepper
+                          qty={it.qty}
+                          onDec={() => decItem(it.id)}
+                          onInc={() => incItem(it.id)}
+                          accent={accent}
+                          size="sm"
+                        />
+                        <span className="text-sm font-extrabold tabular-nums">
+                          {formatCOP((it.price || 0) * it.qty)}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeItem(it.id)}
+                      className="flex-none self-start text-[var(--c-muted)] hover:text-red-500"
+                      aria-label="Quitar"
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={clearCart}
+                  className="w-full py-1 text-center text-xs font-semibold text-[var(--c-muted)] hover:text-red-500"
+                >
+                  Vaciar pedido
+                </button>
+              </div>
+            )}
+
+            {/* Pie: total + tomar pedido */}
+            {cartItems.length > 0 && (
+              <div className="space-y-3 border-t border-[var(--c-border)] p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-[var(--c-muted)]">Total</span>
+                  <span
+                    className="text-xl font-extrabold tabular-nums"
+                    style={{ color: accent }}
+                  >
+                    {formatCOP(cartTotal)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={tomarPedido}
+                  disabled={!orderPhone}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white shadow transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  style={{ backgroundColor: '#25D366' }}
+                >
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current">
+                    <path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.945C.16 5.335 5.495 0 12.05 0a11.82 11.82 0 018.413 3.488 11.82 11.82 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.82 9.82 0 001.517 5.248l-.999 3.648 3.971-1.615z" />
+                  </svg>
+                  Tomar pedido por WhatsApp
+                </button>
+                {!orderPhone && (
+                  <p className="text-center text-[11px] text-[var(--c-muted)]">
+                    Este negocio aún no configuró un WhatsApp para pedidos.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCartOpen(false)}
+                  className="w-full py-1 text-center text-xs font-semibold text-[var(--c-muted)] hover:opacity-70"
+                >
+                  Seguir comprando
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

@@ -67,7 +67,9 @@ describe('Catálogo web', () => {
       subtitle: 'Desde 2010',
       accent: '#16a34a',
       whatsapp: '3001112233',
+      orderWhatsapp: '',
       catalogTheme: 'dark',
+      catalogFont: 'system',
       heroImage: '',
     });
     await expectToast('success', 'Catálogo web actualizado');

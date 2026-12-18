@@ -20,6 +20,7 @@ import {
 } from '@/lib/api/routes/company';
 import { uploadCompanyLogo } from '@/lib/api/routes/companies';
 import BrandFields from '@/components/public-page/BrandFields';
+import { CRM_FONTS } from '@/config/crmFonts';
 
 // Temas visuales del catálogo/menú público. Deben coincidir con las claves de
 // CATALOG_THEMES de PublicCatalog.js (el backend valida este mismo conjunto).
@@ -85,7 +86,9 @@ export default function CatalogWebPage() {
     subtitle: '',
     accent: '',
     whatsapp: '',
+    orderWhatsapp: '',
     catalogTheme: 'clean',
+    catalogFont: 'system',
     heroImage: '',
   });
 
@@ -100,7 +103,9 @@ export default function CatalogWebPage() {
         subtitle: d.subtitle || '',
         accent: d.accent || d.defaultAccent || '',
         whatsapp: d.whatsapp || d.phone || '',
+        orderWhatsapp: d.orderWhatsapp || '',
         catalogTheme: d.catalogTheme || 'clean',
+        catalogFont: d.catalogFont || 'system',
         heroImage: d.heroImage || '',
       });
     } catch (e) {
@@ -137,7 +142,9 @@ export default function CatalogWebPage() {
         subtitle: form.subtitle,
         accent: form.accent,
         whatsapp: form.whatsapp.replace(/\D/g, ''),
+        orderWhatsapp: form.orderWhatsapp.replace(/\D/g, ''),
         catalogTheme: form.catalogTheme,
+        catalogFont: form.catalogFont,
         heroImage: form.heroImage,
       });
       setData(res?.data || null);
@@ -346,6 +353,51 @@ export default function CatalogWebPage() {
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Tipografía + pedidos */}
+              <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                <p className="mb-1 text-sm font-bold text-gray-800">
+                  Tipografía
+                </p>
+                <p className="mb-3 text-xs text-gray-500">
+                  La fuente de los textos de tu catálogo.
+                </p>
+                <select
+                  value={form.catalogFont}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, catalogFont: e.target.value }))
+                  }
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-500/20"
+                  style={{
+                    fontFamily:
+                      CRM_FONTS.find((x) => x.id === form.catalogFont)?.stack,
+                  }}
+                >
+                  {CRM_FONTS.map((fnt) => (
+                    <option key={fnt.id} value={fnt.id}>
+                      {fnt.name}
+                    </option>
+                  ))}
+                </select>
+
+                <p className="mb-1 mt-5 text-sm font-bold text-gray-800">
+                  WhatsApp para pedidos
+                </p>
+                <p className="mb-2 text-xs text-gray-500">
+                  A este número llegan los pedidos que arman tus clientes en el
+                  catálogo. Si lo dejas vacío, usamos tu WhatsApp de contacto.
+                </p>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  value={form.orderWhatsapp}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, orderWhatsapp: e.target.value }))
+                  }
+                  placeholder="Ej. 3001234567"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-500/20"
+                />
               </div>
 
               {/* Portada + marca */}
