@@ -79,8 +79,8 @@ function PlatformLandingInner() {
         />
         <p className="mt-1.5 text-xs text-gray-500">
           Puedes escribirlo con o sin indicativo. Si pones 10 dígitos, se le
-          antepone <strong>57</strong> automáticamente. Se usa en todos los
-          botones “Cotizar por WhatsApp” de la landing.
+          antepone <strong>57</strong> automáticamente. Se usa en los botones
+          “Registrarme por WhatsApp” de la landing, el login y el blog.
         </p>
 
         {digits && (

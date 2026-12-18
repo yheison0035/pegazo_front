@@ -1,5 +1,10 @@
 import Link from 'next/link';
 import { getAllPosts, BLOG_BASE } from '@/content/blog/posts';
+import {
+  getContactPhoneCached,
+  contactWhatsappUrl,
+  REGISTER_WA_TEXT,
+} from '@/lib/api/routes/public';
 
 export const metadata = {
   title: 'Blog · Consejos para hacer crecer tu negocio',
@@ -36,8 +41,9 @@ function fmt(date) {
   }
 }
 
-export default function BlogIndex() {
+export default async function BlogIndex() {
   const posts = getAllPosts();
+  const waUrl = contactWhatsappUrl(await getContactPhoneCached(), REGISTER_WA_TEXT);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -127,12 +133,22 @@ export default function BlogIndex() {
             Ventas, inventario, clientes, citas, cartera y tu tienda online.
             Empieza hoy.
           </p>
-          <Link
-            href="/register"
-            className="mt-5 inline-block rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-6 py-3 font-bold text-white"
-          >
-            Crear mi cuenta
-          </Link>
+          <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link
+              href="/register"
+              className="inline-block rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-6 py-3 font-bold text-white"
+            >
+              Crear mi cuenta
+            </Link>
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block rounded-xl border border-white/25 bg-white/5 px-6 py-3 font-bold text-white hover:bg-white/10"
+            >
+              Registrarme por WhatsApp
+            </a>
+          </div>
         </div>
       </main>
     </div>

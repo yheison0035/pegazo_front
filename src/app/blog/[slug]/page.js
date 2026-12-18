@@ -6,6 +6,11 @@ import {
   BLOG_BASE,
 } from '@/content/blog/posts';
 import { getSolutionBySlug } from '@/content/landings/solutions';
+import {
+  getContactPhoneCached,
+  contactWhatsappUrl,
+  REGISTER_WA_TEXT,
+} from '@/lib/api/routes/public';
 
 export function generateStaticParams() {
   return getAllPosts().map((p) => ({ slug: p.slug }));
@@ -65,6 +70,7 @@ export default async function BlogArticle({ params }) {
   const relatedSolutions = (post.solutions || [])
     .map((s) => getSolutionBySlug(s))
     .filter(Boolean);
+  const waUrl = contactWhatsappUrl(await getContactPhoneCached(), REGISTER_WA_TEXT);
 
   const graph = [
     {
@@ -219,12 +225,22 @@ export default async function BlogArticle({ params }) {
             Ventas, inventario, clientes, fiado, citas y tu tienda online, en un
             solo lugar.
           </p>
-          <Link
-            href="/register"
-            className="mt-5 inline-block rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-6 py-3 font-bold text-white"
-          >
-            Crear mi cuenta
-          </Link>
+          <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link
+              href="/register"
+              className="inline-block rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-6 py-3 font-bold text-white"
+            >
+              Crear mi cuenta
+            </Link>
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block rounded-xl border border-white/25 bg-white/5 px-6 py-3 font-bold text-white hover:bg-white/10"
+            >
+              Registrarme por WhatsApp
+            </a>
+          </div>
         </div>
 
         {/* Otros artículos (enlaces internos) */}

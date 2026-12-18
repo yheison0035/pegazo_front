@@ -21,6 +21,7 @@ import {
   getContactPhone,
   contactWhatsappUrl,
   CONTACT_PHONE_FALLBACK,
+  REGISTER_WA_TEXT,
 } from '@/lib/api/routes/public';
 import InstallPrompt from '@/components/pwa/InstallPrompt';
 
@@ -368,12 +369,12 @@ export default function Login() {
                   <p className="mt-1 text-xs text-white/40">
                     o{' '}
                     <a
-                      href={contactWhatsappUrl(waPhone)}
+                      href={contactWhatsappUrl(waPhone, REGISTER_WA_TEXT)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-semibold text-orange-300/90 hover:text-orange-200"
                     >
-                      cotiza tu plan por WhatsApp
+                      regístrate por WhatsApp
                     </a>
                   </p>
                 </div>

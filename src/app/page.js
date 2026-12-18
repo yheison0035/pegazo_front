@@ -39,6 +39,7 @@ import ClientsMarquee from '@/components/landing/ClientsMarquee';
 import ScrollReveal from '@/components/landing/ScrollReveal';
 import InstallPrompt from '@/components/pwa/InstallPrompt';
 import { getAllSolutions } from '@/content/landings/solutions';
+import { REGISTER_WA_TEXT } from '@/lib/api/routes/public';
 
 // Cotización directa por WhatsApp (venta punto a punto; los precios se acuerdan
 // con cada cliente). Los planes y sus límites siguen aplicados en el CRM.
@@ -47,10 +48,10 @@ import { getAllSolutions } from '@/content/landings/solutions';
 // CRM (Plataforma → Configuración → Landing). La landing lo lee de un endpoint
 // público y, si no responde, usa este valor por defecto.
 const DEFAULT_LANDING_PHONE = '573133274389';
-const QUOTE_TEXT = 'Hola, quiero cotizar Pegazo para mi negocio.';
 
 function buildWhatsapp(phone) {
-  return `https://wa.me/${phone}?text=${encodeURIComponent(QUOTE_TEXT)}`;
+  // El botón de WhatsApp lleva al ALTA: el bot crea la cuenta en el chat.
+  return `https://wa.me/${phone}?text=${encodeURIComponent(REGISTER_WA_TEXT)}`;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -829,7 +830,7 @@ export default async function Landing() {
                 rel="noopener noreferrer"
                 className="mt-1 block rounded-lg border border-white/15 px-3 py-2 text-center text-sm text-neutral-200"
               >
-                Cotizar por WhatsApp
+                Registrarme por WhatsApp
               </a>
             </div>
           </details>
@@ -890,7 +891,7 @@ export default async function Landing() {
                 rel="noopener noreferrer"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-7 py-3 text-center font-semibold text-white hover:bg-white/5 sm:w-auto"
               >
-                <ChatBubbleLeftRightIcon className="h-5 w-5" /> Cotizar por WhatsApp
+                <ChatBubbleLeftRightIcon className="h-5 w-5" /> Registrarme por WhatsApp
               </a>
             </div>
 
@@ -1387,7 +1388,7 @@ export default async function Landing() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-7 py-3 font-semibold text-neutral-700 hover:bg-neutral-50"
             >
-              <ChatBubbleLeftRightIcon className="h-5 w-5" /> Cotizar por WhatsApp
+              <ChatBubbleLeftRightIcon className="h-5 w-5" /> Registrarme por WhatsApp
             </a>
           </div>
         </div>
@@ -1758,7 +1759,7 @@ export default async function Landing() {
               rel="noopener noreferrer"
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/40 px-8 py-3.5 text-center font-semibold text-white hover:bg-white/10 sm:w-auto"
             >
-              <ChatBubbleLeftRightIcon className="h-5 w-5" /> Cotizar por WhatsApp
+              <ChatBubbleLeftRightIcon className="h-5 w-5" /> Registrarme por WhatsApp
             </a>
             <Link
               href="/login"
