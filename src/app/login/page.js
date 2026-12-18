@@ -26,7 +26,6 @@ import {
 import InstallPrompt from '@/components/pwa/InstallPrompt';
 import { NAVIDAD } from '@/config/seasonal';
 import SnowField from '@/components/seasonal/SnowField';
-import SantaHat from '@/components/seasonal/SantaHat';
 
 const HIGHLIGHTS = [
   {
@@ -163,13 +162,6 @@ export default function Login() {
               alt="Pegazo"
               className="w-44 max-w-full drop-shadow-[0_8px_30px_rgba(249,115,22,0.25)] sm:w-52 md:w-64"
             />
-            {NAVIDAD && (
-              <SantaHat
-                size={46}
-                className="-rotate-[18deg]"
-                style={{ top: '-20px', left: '-16px' }}
-              />
-            )}
           </span>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2 md:justify-start">

@@ -43,7 +43,6 @@ import { REGISTER_WA_TEXT } from '@/lib/api/routes/public';
 import { NAVIDAD } from '@/config/seasonal';
 import SnowField from '@/components/seasonal/SnowField';
 import ChristmasGlow from '@/components/seasonal/ChristmasGlow';
-import SantaHat from '@/components/seasonal/SantaHat';
 
 // Cotización directa por WhatsApp (venta punto a punto; los precios se acuerdan
 // con cada cliente). Los planes y sus límites siguen aplicados en el CRM.
@@ -714,13 +713,6 @@ export default async function Landing() {
               fetchPriority="high"
               className="h-9 w-auto sm:h-11"
             />
-            {NAVIDAD && (
-              <SantaHat
-                size={26}
-                className="-rotate-[18deg]"
-                style={{ top: '-11px', left: '-9px' }}
-              />
-            )}
           </span>
           <nav className="hidden items-center gap-8 text-sm text-neutral-300 md:flex">
             <a href="#diferencia" className="hover:text-white">
