@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import {
   SparklesIcon,
   CheckCircleIcon,
@@ -31,7 +32,8 @@ export default function WelcomeWizard({
   onClose,
 }) {
   const router = useRouter();
-  if (!open) return null;
+  // Sin ventana (SSR) no hay dónde montar el portal.
+  if (!open || typeof document === 'undefined') return null;
 
   const goChangePassword = () => {
     onClose?.();
@@ -50,8 +52,12 @@ export default function WelcomeWizard({
     if (firstPending?.href) router.push(firstPending.href);
   };
 
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
+  // Portal a document.body: el contenido de /dashboard vive en un stacking
+  // context propio (`isolate`), así que un modal ahí dentro quedaría por debajo
+  // del menú lateral (z-50). Montándolo en el body escapa de ese contexto y
+  // queda por encima de todo (incluido el menú móvil).
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 sm:p-6">
       <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
         <div className="bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-5">
           <div className="flex items-center gap-2 text-white">
@@ -192,6 +198,7 @@ export default function WelcomeWizard({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
