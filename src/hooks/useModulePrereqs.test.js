@@ -4,9 +4,13 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 // Mock de los getters que usan los checks de prerequisitos.
 vi.mock('@/lib/api/routes/locals', () => ({ getLocals: vi.fn() }));
 vi.mock('@/lib/api/routes/services', () => ({ getServices: vi.fn() }));
+vi.mock('@/lib/api/routes/inventory', () => ({ getProducts: vi.fn() }));
+vi.mock('@/lib/api/routes/sales', () => ({ getSales: vi.fn() }));
 
 import { getLocals } from '@/lib/api/routes/locals';
 import { getServices } from '@/lib/api/routes/services';
+import { getProducts } from '@/lib/api/routes/inventory';
+import { getSales } from '@/lib/api/routes/sales';
 import useModulePrereqs from './useModulePrereqs';
 import { prereqsForModule, MODULE_PREREQS } from '@/config/modulePrereqs';
 
@@ -72,5 +76,30 @@ describe('useModulePrereqs', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.missing).toEqual([]);
     expect(result.current.allDone).toBe(true);
+  });
+
+  it('compras sin sede ni productos: faltan ambos (sede e inventario)', async () => {
+    getLocals.mockResolvedValue(empty);
+    getProducts.mockResolvedValue(empty);
+    const { result } = renderHook(() => useModulePrereqs('purchases'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.missing.map((m) => m.key)).toEqual([
+      'locals',
+      'inventory',
+    ]);
+  });
+
+  it('compras con sede y productos: todo completo', async () => {
+    getLocals.mockResolvedValue(one);
+    getProducts.mockResolvedValue(one);
+    const { result } = renderHook(() => useModulePrereqs('purchases'));
+    await waitFor(() => expect(result.current.allDone).toBe(true));
+  });
+
+  it('devoluciones sin ventas: falta una venta registrada', async () => {
+    getSales.mockResolvedValue(empty);
+    const { result } = renderHook(() => useModulePrereqs('returns'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.missing.map((m) => m.key)).toEqual(['sales']);
   });
 });
