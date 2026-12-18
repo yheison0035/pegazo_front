@@ -55,7 +55,11 @@ function dayLabel(appt) {
 
 export function buildConfirmMessage(appt, companyName, senderName) {
   const me = sessionUser();
-  const salon = companyName || me?.company?.name || 'nuestro salón';
+  // El mensaje va a nombre del LOCAL de la cita, no del negocio principal: si el
+  // negocio tiene varias sedes, cada cita se confirma con el nombre de su sede.
+  // (Respaldo al nombre de la empresa cuando la cita no tiene local asociado.)
+  const salon =
+    appt?.local?.name || companyName || me?.company?.name || 'nuestro salón';
   const sender = firstName(senderName || me?.name);
   const cliente = firstName(appt?.customer?.name);
   const dayCap = dayLabel(appt);
@@ -67,7 +71,6 @@ export function buildConfirmMessage(appt, companyName, senderName) {
     `Servicio: ${appt?.service?.name || 'Servicio'}`,
     `Fecha: ${[dayCap, appt?.startTime].filter(Boolean).join(', ')}`,
   ];
-  if (appt?.local?.name) lines.push(`Sede: ${appt.local.name}`);
   if (appt?.barber?.name) lines.push(`Barbero: ${firstName(appt.barber.name)}`);
   lines.push('', '¿Nos confirmas tu asistencia? ¡Te esperamos!');
 

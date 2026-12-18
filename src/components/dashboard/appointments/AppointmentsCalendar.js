@@ -16,6 +16,7 @@ import { useToast } from '@/context/toastContext';
 import usePermissions from '@/hooks/usePermissions';
 import useLiveRefresh from '@/hooks/useLiveRefresh';
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import ConfirmClientButton from '@/components/appointments/ConfirmClientButton';
 import {
   getAppointmentsMonth,
   deleteAppointment,
@@ -457,8 +458,12 @@ export default function AppointmentsCalendar({ localId = '' } = {}) {
                       </p>
                       {/* Mismas opciones que en la vista de lista: cobrar,
                           editar y eliminar (según permisos del rol). */}
-                      {(canEdit || canDelete || (!isBarber && !['CANCELADA', 'NO_ASISTIO'].includes(a.status) && !(Array.isArray(a.sales) && a.sales.length))) && (
+                      {(canEdit || canDelete || (!isBarber && (a.customer?.phone || (!['CANCELADA', 'NO_ASISTIO'].includes(a.status) && !(Array.isArray(a.sales) && a.sales.length))))) && (
                         <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {/* Confirmar la cita con el cliente por WhatsApp (mensaje
+                              a nombre del local de la cita). Se auto-oculta si no
+                              hay teléfono del cliente. */}
+                          {!isBarber && <ConfirmClientButton appt={a} />}
                           {!isBarber &&
                             !['CANCELADA', 'NO_ASISTIO'].includes(a.status) &&
                             !(Array.isArray(a.sales) && a.sales.length) && (
