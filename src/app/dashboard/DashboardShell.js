@@ -20,6 +20,7 @@ import SupportWidget from '@/components/support/SupportWidget';
 import QuickSearch from '@/components/search/QuickSearch';
 import { LocalScopeProvider } from '@/context/localScopeContext';
 import GlobalLocalSelect from '@/components/dashboard/GlobalLocalSelect';
+import ModulePrereqGate from '@/components/dashboard/ModulePrereqGate';
 import { isDark, DARK_EVENT } from '@/lib/darkMode';
 import { CRM_FONTS_BY_ID, googleFontHref } from '@/config/crmFonts';
 import ImpersonationBanner from '@/components/platform/ImpersonationBanner';
@@ -124,7 +125,10 @@ export default function DashboardShell({ children }) {
               <DayBanner />
               <AnnouncementsFeed />
               <GlobalLocalSelect />
-              {children}
+              {/* Guía de onboarding: si faltan prerequisitos de datos (p. ej.
+                  una sede antes de vender), bloquea el módulo con un checklist
+                  animado. Se auto-desactiva en módulos sin prerequisitos. */}
+              <ModulePrereqGate>{children}</ModulePrereqGate>
             </div>
           </div>
         </div>
