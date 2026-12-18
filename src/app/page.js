@@ -484,6 +484,15 @@ function buildJsonLd(phone) {
       slogan: 'Todo tu negocio, en un solo lugar',
       description:
         'Software en la nube para gestionar negocios: ventas, inventario, clientes, gastos, citas, reportes y tienda online.',
+      // Perfiles oficiales de la marca: ayuda a Google a entender que "Pegazo"
+      // es esta empresa (entidad de marca), no el caballo "pegaso". URLs
+      // canónicas, sin parámetros de rastreo.
+      sameAs: [
+        'https://www.instagram.com/pegazocrm',
+        'https://www.facebook.com/share/1eCQtNYPgr/',
+        'https://www.youtube.com/@PegazoApp',
+        'https://www.tiktok.com/@pegazocrm',
+      ],
       areaServed: { '@type': 'Country', name: 'Colombia' },
       contactPoint: {
         '@type': 'ContactPoint',
