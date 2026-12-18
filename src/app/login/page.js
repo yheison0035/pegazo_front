@@ -17,6 +17,11 @@ import {
 } from '@heroicons/react/24/outline';
 import { useAuth } from '@/context/authContext';
 import { accountantLogin } from '@/lib/api/routes/accountant';
+import {
+  getContactPhone,
+  contactWhatsappUrl,
+  CONTACT_PHONE_FALLBACK,
+} from '@/lib/api/routes/public';
 import InstallPrompt from '@/components/pwa/InstallPrompt';
 
 const HIGHLIGHTS = [
@@ -49,8 +54,21 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  // Número de WhatsApp del superplatform (el mismo del bot): se lee del endpoint
+  // público para que el botón "Cotizar" apunte al MISMO lugar que la landing.
+  const [waPhone, setWaPhone] = useState(CONTACT_PHONE_FALLBACK);
   const { login } = useAuth();
   const router = useRouter();
+
+  useEffect(() => {
+    let alive = true;
+    getContactPhone().then((p) => {
+      if (alive && p) setWaPhone(p);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Si llegamos aquí por una empresa suspendida (impago) en medio de la sesión,
   // el cliente API dejó el motivo guardado. Lo mostramos y lo limpiamos.
@@ -337,17 +355,28 @@ export default function Login() {
                   </a>
                 </p>
               ) : (
-                <p className="mt-6 text-center text-sm text-white/50">
-                  ¿No tienes cuenta?{' '}
-                  <a
-                    href="https://wa.me/573186356609?text=Hola%2C%20quiero%20cotizar%20Pegazo%20para%20mi%20negocio."
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-orange-300 hover:text-orange-200"
-                  >
-                    Cotiza tu plan por WhatsApp
-                  </a>
-                </p>
+                <div className="mt-6 text-center text-sm text-white/50">
+                  <p>
+                    ¿No tienes cuenta?{' '}
+                    <a
+                      href="/register"
+                      className="font-semibold text-orange-300 hover:text-orange-200"
+                    >
+                      Regístrate aquí
+                    </a>
+                  </p>
+                  <p className="mt-1 text-xs text-white/40">
+                    o{' '}
+                    <a
+                      href={contactWhatsappUrl(waPhone)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-orange-300/90 hover:text-orange-200"
+                    >
+                      cotiza tu plan por WhatsApp
+                    </a>
+                  </p>
+                </div>
               )}
 
               <div className="mt-5 flex items-center justify-center gap-4 border-t border-white/10 pt-4 text-[11px] text-white/40">

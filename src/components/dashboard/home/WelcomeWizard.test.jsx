@@ -50,6 +50,34 @@ describe('WelcomeWizard (bienvenida post-alta)', () => {
     expect(screen.getByText(/Tu tienda online, cuando la necesites/i)).toBeTruthy();
   });
 
+  it('con profileHref muestra el aviso de cambiar la contraseña', () => {
+    render(
+      <WelcomeWizard
+        open
+        steps={steps}
+        companyName="Negocio X"
+        company={{ enabledModules: [] }}
+        profileHref="/dashboard/users/edit/7"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(/Cambia tu contraseña/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Cambiar mi contraseña/i })).toBeTruthy();
+  });
+
+  it('sin profileHref NO muestra el aviso de contraseña', () => {
+    render(
+      <WelcomeWizard
+        open
+        steps={steps}
+        companyName="Negocio X"
+        company={{ enabledModules: [] }}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByText(/Cambia tu contraseña/i)).toBeNull();
+  });
+
   it('no renderiza nada si open=false', () => {
     const { container } = render(
       <WelcomeWizard open={false} steps={steps} company={{}} onClose={() => {}} />,

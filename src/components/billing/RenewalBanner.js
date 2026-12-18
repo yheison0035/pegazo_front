@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/context/authContext';
+import {
+  getContactPhone,
+  contactWhatsappUrl,
+  CONTACT_PHONE_FALLBACK,
+} from '@/lib/api/routes/public';
 import PayModal from './PayModal';
-
-// Número de WhatsApp de Pegazo para renovar/cotizar (mismo del sitio público).
-const WHATSAPP = '573186356609';
 
 // Solo el dueño/administrador de la empresa gestiona el pago. Los demás roles
 // (cajero, barbero, mesero…) no ven el aviso de renovación.
@@ -77,6 +79,19 @@ export default function RenewalBanner() {
   const { usuario } = useAuth();
   const [dismissed, setDismissed] = useState(false);
   const [showPay, setShowPay] = useState(false);
+  // Número del superplatform (el mismo del bot de WhatsApp), del endpoint
+  // público: unifica "Renovar por WhatsApp" con la landing, el login y upgrade.
+  const [waPhone, setWaPhone] = useState(CONTACT_PHONE_FALLBACK);
+
+  useEffect(() => {
+    let alive = true;
+    getContactPhone().then((p) => {
+      if (alive && p) setWaPhone(p);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const company = usuario?.company;
   const paidUntil = company?.paidUntil;
@@ -131,7 +146,7 @@ export default function RenewalBanner() {
   const waText = isExpired
     ? `Hola, soy de "${nombre}" y quiero renovar mi plan de Pegazo (venció el ${formatDate(paidUntil)}).`
     : `Hola, soy de "${nombre}" y quiero renovar mi plan de Pegazo antes de que venza (${formatDate(paidUntil)}).`;
-  const waUrl = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(waText)}`;
+  const waUrl = contactWhatsappUrl(waPhone, waText);
 
   // Paleta según urgencia.
   const styles = isExpired

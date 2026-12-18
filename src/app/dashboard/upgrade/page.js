@@ -17,13 +17,11 @@ import {
   startPlanCheckout,
   getPlanPaymentStatus,
 } from '@/lib/api/routes/subscription';
-
-// WhatsApp de Pegazo para cotizar/cambiar de plan (mismo del sitio público).
-const WHATSAPP = '573186356609';
-
-function waUrl(text) {
-  return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-}
+import {
+  getContactPhone,
+  contactWhatsappUrl,
+  CONTACT_PHONE_FALLBACK,
+} from '@/lib/api/routes/public';
 
 // Ícono de WhatsApp (inline, sin dependencias externas).
 function WhatsAppIcon({ className = 'h-4 w-4' }) {
@@ -78,6 +76,20 @@ function UpgradeInner() {
   const [payment, setPayment] = useState(null); // { plan, status }
   const [payingId, setPayingId] = useState(null);
   const [error, setError] = useState('');
+  // Número del superplatform (el mismo del bot de WhatsApp), leído del endpoint
+  // público: así "cotizar" apunta al MISMO lugar que la landing y el login.
+  const [waPhone, setWaPhone] = useState(CONTACT_PHONE_FALLBACK);
+  const waUrl = (text) => contactWhatsappUrl(waPhone, text);
+
+  useEffect(() => {
+    let alive = true;
+    getContactPhone().then((p) => {
+      if (alive && p) setWaPhone(p);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Al volver de Wompi, consulta el estado del pago (el webhook lo confirma).
   useEffect(() => {

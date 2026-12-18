@@ -5,6 +5,7 @@ import {
   SparklesIcon,
   CheckCircleIcon,
   ArrowRightIcon,
+  KeyIcon,
 } from '@heroicons/react/24/outline';
 import { TOGGLEABLE_MODULES } from '@/config/modules';
 
@@ -26,10 +27,16 @@ export default function WelcomeWizard({
   steps = [],
   companyName,
   company,
+  profileHref,
   onClose,
 }) {
   const router = useRouter();
   if (!open) return null;
+
+  const goChangePassword = () => {
+    onClose?.();
+    if (profileHref) router.push(profileHref);
+  };
 
   const modules = Array.isArray(company?.enabledModules)
     ? company.enabledModules
@@ -60,6 +67,29 @@ export default function WelcomeWizard({
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          {/* Primer ingreso: entraste con una contraseña temporal. Invita a
+              cambiarla por una propia desde el perfil. */}
+          {profileHref && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                <KeyIcon className="h-5 w-5 text-amber-500" />
+                Cambia tu contraseña
+              </p>
+              <p className="mt-1 text-xs text-gray-600">
+                Entraste con una contraseña temporal. Por tu seguridad,
+                cámbiala por una tuya desde tu perfil.
+              </p>
+              <button
+                type="button"
+                onClick={goChangePassword}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-600"
+              >
+                Cambiar mi contraseña
+                <ArrowRightIcon className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Resumen del CRM armado por el asistente de alta */}
           {aMedida && (
             <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-4">

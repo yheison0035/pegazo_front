@@ -350,6 +350,7 @@ export default function DashboardHome() {
         steps={steps}
         companyName={usuario?.company?.name}
         company={usuario?.company}
+        profileHref={usuario?.id ? `/dashboard/users/edit/${usuario.id}` : null}
         onClose={closeWelcome}
       />
 

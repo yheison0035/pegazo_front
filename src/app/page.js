@@ -53,6 +53,59 @@ function buildWhatsapp(phone) {
   return `https://wa.me/${phone}?text=${encodeURIComponent(QUOTE_TEXT)}`;
 }
 
+// ───────────────────────────────────────────────────────────────────────────
+// 🎄 TOQUE NAVIDEÑO (TEMPORAL) — QUITAR TRAS LAS FIESTAS.
+// Para desactivarlo basta con poner NAVIDAD = false (o borrar esta línea y el
+// componente NavidadDecor + sus usos marcados con "NAVIDAD"). Todo lo navideño
+// está aislado en este flag y en el componente NavidadDecor; no toca el resto.
+// ───────────────────────────────────────────────────────────────────────────
+const NAVIDAD = true;
+
+// Decoración navideña autocontenida: una nevada sutil (CSS puro, respeta
+// prefers-reduced-motion) para el hero oscuro. Blanco tenue, on-brand, discreta.
+function NavidadDecor() {
+  const flakes = [
+    { left: '6%', delay: '0s', dur: '11s', size: 7, op: 0.5 },
+    { left: '16%', delay: '2.4s', dur: '14s', size: 5, op: 0.4 },
+    { left: '27%', delay: '1.1s', dur: '12s', size: 9, op: 0.55 },
+    { left: '38%', delay: '3.6s', dur: '15s', size: 6, op: 0.35 },
+    { left: '49%', delay: '0.6s', dur: '10s', size: 8, op: 0.5 },
+    { left: '60%', delay: '2.9s', dur: '13s', size: 5, op: 0.4 },
+    { left: '71%', delay: '1.8s', dur: '12s', size: 7, op: 0.5 },
+    { left: '82%', delay: '4.2s', dur: '16s', size: 6, op: 0.35 },
+    { left: '91%', delay: '0.3s', dur: '11s', size: 9, op: 0.55 },
+  ];
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      {flakes.map((f, i) => (
+        <span
+          key={i}
+          className="pz-snow absolute top-[-16px] rounded-full bg-white"
+          style={{
+            left: f.left,
+            width: `${f.size}px`,
+            height: `${f.size}px`,
+            opacity: f.op,
+            animationDelay: f.delay,
+            animationDuration: f.dur,
+          }}
+        />
+      ))}
+      <style>{`
+        @keyframes pzSnowFall {
+          0% { transform: translateY(-16px) translateX(0); }
+          100% { transform: translateY(640px) translateX(24px); }
+        }
+        .pz-snow { animation-name: pzSnowFall; animation-timing-function: linear; animation-iteration-count: infinite; }
+        @media (prefers-reduced-motion: reduce) { .pz-snow { animation: none; opacity: 0.25; } }
+      `}</style>
+    </div>
+  );
+}
+
 // Lee el teléfono de la plataforma (endpoint público). Se cachea ~5 min para
 // que la landing siga siendo rápida y el cambio se refleje casi al instante.
 async function getLandingPhone() {
@@ -788,9 +841,19 @@ export default async function Landing() {
       <section className="relative overflow-hidden bg-gradient-to-br from-neutral-900 via-neutral-950 to-black text-white">
         <div className="pz-float absolute -top-24 -left-24 h-96 w-96 rounded-full bg-orange-500 opacity-20 blur-3xl" />
         <div className="pz-float-slow absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-amber-400 opacity-20 blur-3xl" />
+        {/* NAVIDAD — nevada decorativa (quitar tras fiestas) */}
+        {NAVIDAD && <NavidadDecor />}
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 sm:py-20 lg:grid-cols-2">
           <div className="text-center lg:text-left">
+            {/* NAVIDAD — saludo de fiestas (quitar tras fiestas) */}
+            {NAVIDAD && (
+              <div className="mb-3">
+                <span className="pz-hero-in inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-200">
+                  🎄 Felices fiestas de parte de Pegazo
+                </span>
+              </div>
+            )}
             <span className="pz-hero-in mb-5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-neutral-300">
               <BoltIcon className="h-3.5 w-3.5 text-orange-400" /> El sistema que
               se adapta a TU negocio
