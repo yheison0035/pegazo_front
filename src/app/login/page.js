@@ -24,6 +24,8 @@ import {
   REGISTER_WA_TEXT,
 } from '@/lib/api/routes/public';
 import InstallPrompt from '@/components/pwa/InstallPrompt';
+import { NAVIDAD } from '@/config/seasonal';
+import SnowField from '@/components/seasonal/SnowField';
 
 const HIGHLIGHTS = [
   {
@@ -149,6 +151,8 @@ export default function Login() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.65)_100%)]" />
       </div>
 
+      {NAVIDAD && <SnowField count={24} className="z-[5]" />}
+
       <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center gap-10 px-5 py-10 md:flex-row md:items-center md:justify-between md:gap-16 md:px-10">
         {/* ===== Lado de marca ===== */}
         <div className="w-full max-w-md text-center md:max-w-lg md:flex-1 md:text-left">
@@ -158,12 +162,19 @@ export default function Login() {
             className="mx-auto w-44 max-w-full drop-shadow-[0_8px_30px_rgba(249,115,22,0.25)] sm:w-52 md:mx-0 md:w-64"
           />
 
-          <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-orange-300 backdrop-blur">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-orange-400" />
-            </span>
-            El sistema que hace despegar tu negocio
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-orange-300 backdrop-blur">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-orange-400" />
+              </span>
+              El sistema que hace despegar tu negocio
+            </div>
+            {NAVIDAD && (
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-200 backdrop-blur">
+                🎄 Felices fiestas
+              </div>
+            )}
           </div>
 
           <h1 className="mt-5 text-3xl font-black leading-[1.1] tracking-tight sm:text-4xl md:text-5xl">

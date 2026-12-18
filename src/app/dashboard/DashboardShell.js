@@ -24,6 +24,8 @@ import { isDark, DARK_EVENT } from '@/lib/darkMode';
 import { CRM_FONTS_BY_ID, googleFontHref } from '@/config/crmFonts';
 import ImpersonationBanner from '@/components/platform/ImpersonationBanner';
 import AnnouncementsFeed from '@/components/dashboard/AnnouncementsFeed';
+import { NAVIDAD } from '@/config/seasonal';
+import SnowField from '@/components/seasonal/SnowField';
 
 export default function DashboardShell({ children }) {
   const { usuario } = useAuth();
@@ -104,6 +106,14 @@ export default function DashboardShell({ children }) {
                   backgroundSize: 'min(460px, 46%)',
                   opacity: 0.04,
                 }}
+              />
+            )}
+            {NAVIDAD && (
+              <SnowField
+                count={14}
+                color={dark ? '#e2e8f0' : '#94a3b8'}
+                glow={false}
+                className="z-0 opacity-70"
               />
             )}
             <div className="relative z-10">

@@ -15,6 +15,7 @@ import { useAuth } from '@/context/authContext';
 import Avatar from '../profile/avatar';
 import NotificationBell from './NotificationBell';
 import { isDark, toggleDark, DARK_EVENT } from '@/lib/darkMode';
+import { NAVIDAD } from '@/config/seasonal';
 
 export default function SideNavigation() {
   const [isOpen, setIsOpen] = useState(false); // drawer en móvil
@@ -119,7 +120,11 @@ export default function SideNavigation() {
                   usuario?.local?.name || usuario?.company?.name || 'Pegazo'}
             </span>
             <span className="text-[11px] text-[color:var(--sb-fg-faint)]">
-              {isPlatform ? 'Plataforma' : 'Workspace'}
+              {NAVIDAD
+                ? '🎄 Felices fiestas'
+                : isPlatform
+                ? 'Plataforma'
+                : 'Workspace'}
             </span>
           </div>
 
