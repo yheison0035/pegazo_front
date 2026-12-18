@@ -4,10 +4,12 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
 } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { TOAST_EVENT, consumeErrorSuppression } from '@/lib/toastBus';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircleIcon,
@@ -96,6 +98,10 @@ export function ToastProvider({ children }) {
   const show = useCallback(
     ({ type = 'info', message, url, title, duration } = {}) => {
       if (!message) return;
+      // Supresion centralizada: si el cliente de API ya atendio el caso con un
+      // aviso informativo (p. ej. 402 de facturacion), ignoramos el toast de
+      // "Error" que el catch de la pantalla dispararia justo despues.
+      if (type === 'error' && consumeErrorSuppression()) return;
       const id = ++idRef.current;
       const safeType = TYPES[type] ? type : 'info';
       // Registro en consola: de qué módulo/pantalla salió la alerta.
@@ -117,6 +123,14 @@ export function ToastProvider({ children }) {
     },
     [dismiss]
   );
+
+  // Permite disparar toasts desde codigo que no es React (el cliente de API),
+  // via un evento del navegador. Ver src/lib/toastBus.js.
+  useEffect(() => {
+    const onToast = (e) => show(e.detail || {});
+    window.addEventListener(TOAST_EVENT, onToast);
+    return () => window.removeEventListener(TOAST_EVENT, onToast);
+  }, [show]);
 
   return (
     <ToastContext.Provider value={{ show, dismiss }}>

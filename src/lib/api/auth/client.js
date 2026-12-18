@@ -1,5 +1,6 @@
 import { openPlanUpgrade } from '@/lib/planUpgrade';
 import { openSupportChat, ACTIVATION_PREFILL } from '@/lib/support';
+import { emitToast, suppressNextErrorToast } from '@/lib/toastBus';
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002'
@@ -86,18 +87,31 @@ async function apiFetch(path, opts = {}) {
         // El backend bloqueó una ESCRITURA por facturación. Dos motivos:
         //   - REGISTRATION_PENDING: negocio auto-registrado que aún no paga su
         //     primera activación. Ve TODO el CRM (armado a su medida) pero no
-        //     puede registrar nada. En vez de un error suelto, abrimos el chat
-        //     de SOPORTE INTERNO prellenado pidiendo los datos para pagar.
+        //     puede registrar nada. NUNCA mostramos un error: enseñamos un aviso
+        //     INFORMATIVO ("activa tu negocio") y abrimos el chat de SOPORTE
+        //     INTERNO prellenado pidiendo los datos para pagar.
         //   - SUBSCRIPTION_OVERDUE: empresa gestionada cuyo pago venció; el
-        //     PaymentWall ya cubre el CRM. NO recargamos (evita bucles).
+        //     PaymentWall ya cubre el CRM. Mostramos un aviso (no un error).
+        // En ambos casos suprimimos el toast rojo de "Error" que el catch de la
+        // pantalla dispararía encima (la escritura igual se corta: seguimos
+        // lanzando el error para que la pantalla no crea que guardó).
         message =
           data?.message ||
           'Tu suscripción venció. Realiza el pago para reactivar tu cuenta.';
-        if (
-          data?.error === 'REGISTRATION_PENDING' &&
-          typeof window !== 'undefined'
-        ) {
-          openSupportChat(ACTIVATION_PREFILL);
+        if (typeof window !== 'undefined') {
+          if (data?.error === 'REGISTRATION_PENDING') {
+            emitToast({
+              type: 'info',
+              title: 'Activa tu negocio',
+              message:
+                'Para hacer cambios primero debes activar tu negocio. ' +
+                'Te abrimos el chat para ayudarte con la activación.',
+            });
+            openSupportChat(ACTIVATION_PREFILL);
+          } else if (data?.error === 'SUBSCRIPTION_OVERDUE') {
+            emitToast({ type: 'warning', title: 'Suscripción vencida', message });
+          }
+          suppressNextErrorToast();
         }
         break;
       case 404:

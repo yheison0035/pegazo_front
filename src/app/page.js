@@ -43,6 +43,7 @@ import { REGISTER_WA_TEXT } from '@/lib/api/routes/public';
 import { NAVIDAD } from '@/config/seasonal';
 import SnowField from '@/components/seasonal/SnowField';
 import ChristmasGlow from '@/components/seasonal/ChristmasGlow';
+import SantaHat from '@/components/seasonal/SantaHat';
 
 // Cotización directa por WhatsApp (venta punto a punto; los precios se acuerdan
 // con cada cliente). Los planes y sus límites siguen aplicados en el CRM.
@@ -682,9 +683,10 @@ export default async function Landing() {
     <div className="min-h-screen bg-white text-neutral-800">
       <InstallPrompt />
       <ScrollReveal />
-      {/* NAVIDAD — nevada en TODA la página (se ve sobre las secciones de color;
-          queda bajo el header sticky y no bloquea clics). Quitar tras fiestas. */}
-      {NAVIDAD && <SnowField fixed count={34} className="z-[45]" />}
+      {/* NAVIDAD — nevada en TODA la página: cae sobre las secciones de color y
+          también por encima del header sticky (z-50). Va por debajo de los toasts
+          (z-100) y no bloquea clics (pointer-events-none). Quitar tras fiestas. */}
+      {NAVIDAD && <SnowField fixed count={34} className="z-[60]" />}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -693,15 +695,24 @@ export default async function Landing() {
       {/* HEADER */}
       <header className="sticky top-0 z-50 border-b border-white/10 bg-neutral-950/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/logo_pegazo_sm.png"
-            alt="Pegazo"
-            width={240}
-            height={160}
-            fetchPriority="high"
-            className="h-9 w-auto sm:h-11"
-          />
+          <span className="relative inline-block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logo_pegazo_sm.png"
+              alt="Pegazo"
+              width={240}
+              height={160}
+              fetchPriority="high"
+              className="h-9 w-auto sm:h-11"
+            />
+            {NAVIDAD && (
+              <SantaHat
+                size={26}
+                className="-rotate-[18deg]"
+                style={{ top: '-11px', left: '-9px' }}
+              />
+            )}
+          </span>
           <nav className="hidden items-center gap-8 text-sm text-neutral-300 md:flex">
             <a href="#diferencia" className="hover:text-white">
               Por qué Pegazo

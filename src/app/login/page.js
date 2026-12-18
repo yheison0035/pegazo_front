@@ -26,6 +26,7 @@ import {
 import InstallPrompt from '@/components/pwa/InstallPrompt';
 import { NAVIDAD } from '@/config/seasonal';
 import SnowField from '@/components/seasonal/SnowField';
+import SantaHat from '@/components/seasonal/SantaHat';
 
 const HIGHLIGHTS = [
   {
@@ -156,11 +157,20 @@ export default function Login() {
       <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center gap-10 px-5 py-10 md:flex-row md:items-center md:justify-between md:gap-16 md:px-10">
         {/* ===== Lado de marca ===== */}
         <div className="w-full max-w-md text-center md:max-w-lg md:flex-1 md:text-left">
-          <img
-            src="/images/logo_pegazo.png"
-            alt="Pegazo"
-            className="mx-auto w-44 max-w-full drop-shadow-[0_8px_30px_rgba(249,115,22,0.25)] sm:w-52 md:mx-0 md:w-64"
-          />
+          <span className="relative inline-block">
+            <img
+              src="/images/logo_pegazo.png"
+              alt="Pegazo"
+              className="w-44 max-w-full drop-shadow-[0_8px_30px_rgba(249,115,22,0.25)] sm:w-52 md:w-64"
+            />
+            {NAVIDAD && (
+              <SantaHat
+                size={46}
+                className="-rotate-[18deg]"
+                style={{ top: '-20px', left: '-16px' }}
+              />
+            )}
+          </span>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2 md:justify-start">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-orange-300 backdrop-blur">
