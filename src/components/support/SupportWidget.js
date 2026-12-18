@@ -178,13 +178,14 @@ export default function SupportWidget() {
       {open && (
         <div
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-[75] bg-black/40 backdrop-blur-[1px] transition-opacity"
+          className="fixed inset-0 z-[205] bg-black/40 backdrop-blur-[1px] transition-opacity"
         />
       )}
 
-      {/* Panel */}
+      {/* Panel — por encima de los muros de pago/activación (z-200) para que el
+          chat de soporte sea SIEMPRE accesible (enviar comprobante, activar). */}
       {open && (
-        <div className="fixed bottom-24 right-4 z-[80] flex h-[70vh] max-h-[560px] w-[92vw] max-w-sm flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+        <div className="fixed bottom-24 right-4 z-[210] flex h-[70vh] max-h-[560px] w-[92vw] max-w-sm flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
           <div className="flex items-center justify-between bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-3">
             <div className="flex items-center gap-2 text-white">
               <ChatBubbleLeftRightIcon className="h-5 w-5" />
@@ -312,7 +313,7 @@ export default function SupportWidget() {
       <button
         onClick={() => setOpen((v) => !v)}
         title="Soporte"
-        className="fixed bottom-5 right-4 z-[80] flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-xl transition hover:scale-105"
+        className="fixed bottom-5 right-4 z-[210] flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-xl transition hover:scale-105"
       >
         {open ? (
           <XMarkIcon className="h-6 w-6" />

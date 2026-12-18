@@ -76,7 +76,7 @@ describe('Mi suscripción (facturación)', () => {
     expect(await screen.findByText(/Vencida hace 4 días/)).toBeInTheDocument();
   });
 
-  it('"Cómo pagar" abre las instrucciones con la cuenta y el WhatsApp de la plataforma', async () => {
+  it('"Cómo pagar" muestra la cuenta y envía el comprobante por el chat INTERNO (sin WhatsApp)', async () => {
     resetBehavior();
     const api = billingApi();
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn() }, configurable: true });
@@ -86,8 +86,19 @@ describe('Mi suscripción (facturación)', () => {
     await waitForCall(api, 'GET', /^\/platform-payment\/settings$/);
     expect(await screen.findByText(/123-456789-00/)).toBeInTheDocument();
     expect(screen.getByText(/PEGAZO SAS/)).toBeInTheDocument();
-    const wa = document.querySelector('a[href*="wa.me/573001112233"]');
-    expect(wa).toBeTruthy();
+    // El comprobante se envía por el chat interno: botón de chat, nunca un
+    // enlace a WhatsApp (no se expone ningún número personal).
+    expect(
+      await screen.findByText(/Enviar comprobante por el chat/),
+    ).toBeInTheDocument();
+    expect(document.querySelector('a[href*="wa.me"]')).toBeNull();
+
+    // Al pulsarlo se abre el chat de soporte interno (evento del navegador).
+    const onSupport = vi.fn();
+    window.addEventListener('pegazo-open-support', onSupport);
+    await click(screen.getByText(/Enviar comprobante por el chat/));
+    expect(onSupport).toHaveBeenCalled();
+    window.removeEventListener('pegazo-open-support', onSupport);
   });
 
   it('solo dueño y administrador ven la facturación', async () => {

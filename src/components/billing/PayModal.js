@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { getPlatformPaymentSettings } from '@/lib/api/routes/platformPayment';
 import { formatCOP, effectiveNextPaymentDate } from '@/lib/api/utils/utils';
+import { openSupportChat } from '@/lib/support';
 
 function fmtDate(d) {
   if (!d) return '—';
@@ -28,8 +29,10 @@ function fmtDate(d) {
 }
 
 // Modal "Pagar": dos columnas. Izquierda, a qué cuenta consignar (con valor y
-// fecha). Derecha, a qué WhatsApp enviar el comprobante. Los datos de la cuenta
-// vienen de la config global de la plataforma (editable en SUPER_PLATFORM).
+// fecha). Derecha, el comprobante se envía por el CHAT DE SOPORTE INTERNO (nunca
+// por un WhatsApp personal): el cliente adjunta la foto/PDF ahí y nosotros lo
+// confirmamos. Los datos de la cuenta vienen de la config global de la
+// plataforma (editable en SUPER_PLATFORM).
 export default function PayModal({ open, onClose, company }) {
   const [settings, setSettings] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -58,13 +61,16 @@ export default function PayModal({ open, onClose, company }) {
     }
   };
 
-  const wa = (settings?.whatsappNumber || '').replace(/[^\d]/g, '');
-  const waFull = wa.startsWith('57') ? wa : `57${wa}`;
-  const waMsg = encodeURIComponent(
-    `Hola, adjunto el comprobante de pago de mi plan Pegazo${
-      company?.name ? ` (${company.name})` : ''
-    }.`,
-  );
+  // El comprobante se envía por el chat de soporte INTERNO (abre el widget con
+  // el mensaje prellenado). Nunca se expone ni se enlaza un WhatsApp personal.
+  const sendReceipt = () => {
+    onClose?.();
+    openSupportChat(
+      `Hola, adjunto el comprobante de pago de mi plan Pegazo${
+        company?.name ? ` (${company.name})` : ''
+      }.`,
+    );
+  };
 
   const Field = ({ label, children }) => (
     <div>
@@ -140,10 +146,12 @@ export default function PayModal({ open, onClose, company }) {
                 </div>
                 <Field label="Próximo pago (vence)">
                   {fmtDate(
-                    effectiveNextPaymentDate(company?.paidUntil, {
-                      startDate: company?.startDate,
-                      paymentDay: company?.paymentDay,
-                    }) || company?.paidUntil,
+                    company?.nextPaymentDate ||
+                      effectiveNextPaymentDate(company?.paidUntil, {
+                        startDate: company?.startDate,
+                        paymentDay: company?.paymentDay,
+                      }) ||
+                      company?.paidUntil,
                   )}
                 </Field>
                 {company?.paymentDay ? (
@@ -155,31 +163,23 @@ export default function PayModal({ open, onClose, company }) {
             )}
           </div>
 
-          {/* Columna 2: enviar comprobante */}
+          {/* Columna 2: enviar comprobante por el chat de soporte INTERNO */}
           <div className="space-y-4 p-6">
             <p className="text-sm font-bold text-gray-800">
               2. Envía tu comprobante:
             </p>
             <p className="text-sm text-gray-600">
               {settings?.instructions ||
-                'Después de pagar, envía la foto o PDF del comprobante por WhatsApp para activar/renovar tu plan.'}
+                'Después de pagar, envía la foto o PDF del comprobante por el chat de soporte para activar/renovar tu plan. Te respondemos por el mismo chat.'}
             </p>
-            {settings?.whatsappNumber && (
-              <>
-                <Field label="WhatsApp">
-                  <span className="font-mono">{settings.whatsappNumber}</span>
-                </Field>
-                <a
-                  href={`https://wa.me/${waFull}?text=${waMsg}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600"
-                >
-                  <ChatBubbleLeftRightIcon className="h-5 w-5" />
-                  Enviar comprobante por WhatsApp
-                </a>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={sendReceipt}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600"
+            >
+              <ChatBubbleLeftRightIcon className="h-5 w-5" />
+              Enviar comprobante por el chat
+            </button>
             <p className="text-[11px] text-gray-400">
               Tu plan se renueva cuando confirmamos el pago. Guarda el
               comprobante.

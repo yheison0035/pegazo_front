@@ -10,11 +10,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/context/authContext';
 import apiFetch from '@/lib/api/auth/client';
 import { getPlatformPaymentSettings } from '@/lib/api/routes/platformPayment';
+import { openSupportChat } from '@/lib/support';
 import {
   LockClosedIcon,
   ClipboardDocumentIcon,
   CheckIcon,
   ArrowPathIcon,
+  ChatBubbleLeftRightIcon,
 } from '@heroicons/react/24/outline';
 
 const OWNER_ROLES = new Set(['SUPER_ADMIN', 'ADMIN']);
@@ -103,11 +105,13 @@ export default function PaymentWall() {
   if (!overdue) return null;
 
   const isOwner = OWNER_ROLES.has(usuario?.role);
-  const wa = (settings?.whatsappNumber || '').replace(/\D/g, '');
-  const waMsg = `Hola, soy de "${company?.name || ''}" y quiero renovar mi plan de Pegazo (venció el ${fmtDate(paidUntil)}). Adjunto el comprobante de pago.`;
-  const waUrl = wa
-    ? `https://wa.me/${wa}?text=${encodeURIComponent(waMsg)}`
-    : null;
+  // El comprobante se envía por el chat de soporte INTERNO (nunca por un
+  // WhatsApp personal). El chat está permitido aunque la cuenta esté bloqueada.
+  const sendReceipt = () => {
+    openSupportChat(
+      `Hola, soy de "${company?.name || ''}" y quiero renovar mi plan de Pegazo (venció el ${fmtDate(paidUntil)}). Adjunto el comprobante de pago.`,
+    );
+  };
 
   const copy = async () => {
     try {
@@ -197,16 +201,13 @@ export default function PaymentWall() {
 
           {/* Acciones */}
           <div className="space-y-2">
-            {waUrl && (
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-green-700"
-              >
-                Enviar comprobante por WhatsApp
-              </a>
-            )}
+            <button
+              onClick={sendReceipt}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-green-700"
+            >
+              <ChatBubbleLeftRightIcon className="h-5 w-5" />
+              Enviar comprobante por el chat
+            </button>
             <button
               onClick={recheck}
               disabled={checking}

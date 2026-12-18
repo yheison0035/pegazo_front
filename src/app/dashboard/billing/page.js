@@ -223,7 +223,7 @@ function BillingInner() {
       <PayModal
         open={payOpen}
         onClose={() => setPayOpen(false)}
-        company={usuario?.company}
+        company={data ? { ...usuario?.company, ...data } : usuario?.company}
       />
     </div>
   );
