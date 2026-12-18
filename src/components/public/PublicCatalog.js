@@ -148,19 +148,6 @@ export default function PublicCatalog({ slug, config = {} }) {
     '--c-accent': accent,
     '--c-font': fontStack,
   };
-  // Portada: imagen de fondo del negocio si existe; si no, degradado con acento.
-  const heroImg = config.heroImage || '';
-  const heroStyle = heroImg
-    ? {
-        backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,.55), rgba(5,5,8,.82)), url(${heroImg})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }
-    : {
-        background: `radial-gradient(1200px 600px at 50% -10%, ${accent}${
-          theme.dark ? '40' : '26'
-        }, ${theme.heroBg} 58%)`,
-      };
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState(null);
@@ -219,7 +206,6 @@ export default function PublicCatalog({ slug, config = {} }) {
   ].includes(
     String(config.type || '').toUpperCase(),
   );
-  const word = isFood ? 'carta' : 'catálogo';
 
   // Buscador del catálogo.
   const [query, setQuery] = useState('');
@@ -331,9 +317,6 @@ export default function PublicCatalog({ slug, config = {} }) {
     );
   };
 
-  // Bienvenida (portada) al cargar, estilo RAGNOR, adaptada al tipo.
-  const [entered, setEntered] = useState(false);
-
   // Barra de categorías: se imprimen las que CABEN y el resto va en un menú
   // "Más categorías" (como la tienda online). Se mide el ancho real.
   const catBarRef = useRef(null);
@@ -375,63 +358,7 @@ export default function PublicCatalog({ slug, config = {} }) {
       if (ro) ro.disconnect();
       window.removeEventListener('resize', compute);
     };
-  }, [visibleGroups, entered]);
-
-  if (!entered) {
-    return (
-      <div
-        className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 text-center"
-        style={{ ...heroStyle, fontFamily: fontStack }}
-      >
-        {fontHref && <link rel="stylesheet" href={fontHref} />}
-        <div className="flex max-w-md flex-col items-center gap-6 text-white">
-          {config.logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={config.logo}
-              alt={name}
-              className="h-24 w-24 rounded-3xl object-contain bg-white/5 p-1 shadow-2xl ring-1 ring-white/15"
-            />
-          ) : null}
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/50">
-              Bienvenido a
-            </p>
-            <h1 className="mt-1.5 text-3xl font-black tracking-tight sm:text-4xl">
-              {name}
-            </h1>
-            {config.tagline && (
-              <p className="mt-2.5 text-sm leading-relaxed text-white/70">
-                {config.tagline}
-              </p>
-            )}
-          </div>
-          <button
-            onClick={() => setEntered(true)}
-            className="inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-bold text-white shadow-xl ring-1 ring-white/10 transition hover:brightness-110 active:scale-[0.98]"
-            style={{ backgroundColor: accent }}
-          >
-            Ver {isFood ? 'la carta' : 'el catálogo'}
-            {total > 0 && (
-              <span className="rounded-full bg-black/20 px-2 py-0.5 text-[11px] font-bold tabular-nums">
-                {total}
-              </span>
-            )}
-          </button>
-          <p className="flex items-center gap-1.5 text-[11px] text-white/45">
-            {orderPhone ? (
-              <>
-                <ShoppingCartIcon className="h-3.5 w-3.5" />
-                Arma tu pedido y lo coordinamos por WhatsApp
-              </>
-            ) : (
-              <>Explora {word === 'carta' ? 'nuestra carta' : 'nuestros productos'}</>
-            )}
-          </p>
-        </div>
-      </div>
-    );
-  }
+  }, [visibleGroups]);
 
   return (
     <div
