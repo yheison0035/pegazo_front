@@ -87,6 +87,20 @@ export async function updateCreditReminders(dto) {
   });
 }
 
+// Notificaciones (recordatorios/confirmaciones) POR LOCAL. Recordatorios: para
+// todos los negocios. Confirmaciones: solo citas.
+export async function getNotifySettings(localId) {
+  const qs = localId != null ? `?localId=${encodeURIComponent(localId)}` : '';
+  return apiFetch(`/company/notifications${qs}`);
+}
+
+export async function updateNotifySettings(localId, config) {
+  return apiFetch('/company/notifications', {
+    method: 'PATCH',
+    body: JSON.stringify({ localId, config }),
+  });
+}
+
 export async function updateCashPolicy(requireCashOpen) {
   return apiFetch('/company/cash-policy', {
     method: 'PATCH',

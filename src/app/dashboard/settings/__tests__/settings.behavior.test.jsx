@@ -153,7 +153,7 @@ describe('Ajustes · Apariencia, ventas, impuestos', () => {
     await openSettings(api, 'Apariencia');
     const themeButtons = screen.getAllByRole('button').filter((b) => /tema|Tema/.test(b.textContent) === false && b.closest('section'));
     // Hay tarjetas de tema y de fuente: cualquier opción distinta a la actual dispara el PATCH.
-    const candidates = screen.getAllByRole('button').filter((b) => !/Guardar|Apariencia|Mi empresa|Ventas|Impuestos|Contabilidad|Fidelización|Citas/.test(b.textContent) && b.textContent.trim());
+    const candidates = screen.getAllByRole('button').filter((b) => !/Guardar|Apariencia|Mi empresa|Notificaciones|Ventas|Impuestos|Contabilidad|Fidelización|Citas/.test(b.textContent) && b.textContent.trim());
     let patched = 0;
     for (const b of candidates) {
       await click(b);
@@ -295,5 +295,73 @@ describe('Ajustes · Fidelización y acceso', () => {
     settingsApi();
     await renderPage(<SettingsPage />);
     expect(router.push).toHaveBeenCalledWith('/dashboard');
+  });
+});
+
+describe('Ajustes · Notificaciones (por local)', () => {
+  function notifyApi(config) {
+    return installApi([
+      on('GET', /^\/company\/settings$/, ok({ ...SETTINGS })),
+      on(
+        'GET',
+        /^\/company\/notifications/,
+        ok({
+          localId: 1,
+          locals: [{ id: 1, name: 'Centro' }],
+          config: {
+            appointments: {
+              waReminder: true,
+              waConfirm: true,
+              emailReminder: true,
+            },
+            credits: { emailReminder: true },
+            ...config,
+          },
+        }),
+      ),
+      on('PATCH', /^\/company\/notifications$/, (call) =>
+        ok({ localId: 1, config: call.body?.config }),
+      ),
+      ...baseRoutes(),
+    ]);
+  }
+
+  beforeEach(() => resetBehavior());
+  afterEach(() => vi.restoreAllMocks());
+
+  it('un negocio de productos puede apagar el recordatorio de fiado por correo', async () => {
+    resetBehavior({ type: 'COMERCIO', role: 'SUPER_ADMIN' });
+    const api = notifyApi();
+    await renderPage(<SettingsPage />);
+    await waitForCall(api, 'GET', /^\/company\/settings$/);
+    await click(button('Notificaciones'));
+    await waitForCall(api, 'GET', /^\/company\/notifications/);
+    await settle();
+    const toggle = await screen.findByRole('switch', { name: /Fiado · Correo/i });
+    await click(toggle);
+    const call = await waitForCall(api, 'PATCH', /^\/company\/notifications$/);
+    expect(call.body).toMatchObject({
+      localId: 1,
+      config: { credits: { emailReminder: false } },
+    });
+  });
+
+  it('un negocio de citas ve y apaga la confirmación por WhatsApp (1 h antes)', async () => {
+    resetBehavior({ type: 'BARBERIA', role: 'SUPER_ADMIN' });
+    const api = notifyApi();
+    await renderPage(<SettingsPage />);
+    await waitForCall(api, 'GET', /^\/company\/settings$/);
+    await click(button('Notificaciones'));
+    await waitForCall(api, 'GET', /^\/company\/notifications/);
+    await settle();
+    const toggle = await screen.findByRole('switch', {
+      name: /Citas · WhatsApp \(1 h antes\)/i,
+    });
+    await click(toggle);
+    const call = await waitForCall(api, 'PATCH', /^\/company\/notifications$/);
+    expect(call.body).toMatchObject({
+      localId: 1,
+      config: { appointments: { waConfirm: false } },
+    });
   });
 });

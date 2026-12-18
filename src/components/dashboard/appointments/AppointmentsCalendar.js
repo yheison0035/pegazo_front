@@ -17,6 +17,7 @@ import usePermissions from '@/hooks/usePermissions';
 import useLiveRefresh from '@/hooks/useLiveRefresh';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import ConfirmClientButton from '@/components/appointments/ConfirmClientButton';
+import PushWhatsappMenu from '@/components/appointments/PushWhatsappMenu';
 import {
   getAppointmentsMonth,
   deleteAppointment,
@@ -464,6 +465,12 @@ export default function AppointmentsCalendar({ localId = '' } = {}) {
                               a nombre del local de la cita). Se auto-oculta si no
                               hay teléfono del cliente. */}
                           {!isBarber && <ConfirmClientButton appt={a} />}
+                          {/* Enviar recordatorio/confirmación por WhatsApp desde
+                              el número central de Pegazo (manual, por cita). */}
+                          {!isBarber &&
+                            !['CANCELADA', 'NO_ASISTIO', 'COMPLETADA'].includes(
+                              a.status,
+                            ) && <PushWhatsappMenu appt={a} />}
                           {!isBarber &&
                             !['CANCELADA', 'NO_ASISTIO'].includes(a.status) &&
                             !(Array.isArray(a.sales) && a.sales.length) && (

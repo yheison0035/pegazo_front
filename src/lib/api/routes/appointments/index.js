@@ -161,6 +161,17 @@ export async function confirmAppointment(id) {
   return apiFetch(`/appointments/${id}/confirm`, { method: 'PATCH' });
 }
 
+// Envío MANUAL por WhatsApp al cliente desde el número central de Pegazo:
+// kind = 'reminder' (recordatorio) | 'confirm' (confirmación, con enlace).
+export async function sendAppointmentWhatsapp(id, kind) {
+  const res = await apiFetch(`/appointments/${id}/send-whatsapp`, {
+    method: 'POST',
+    body: JSON.stringify({ kind }),
+  });
+  notifyAppointmentsChanged();
+  return res;
+}
+
 // Cambio rápido de estado desde el calendario (sin abrir el editor).
 export async function setAppointmentStatus(id, status) {
   return apiFetch(`/appointments/${id}/status`, {

@@ -50,6 +50,8 @@ import {
   updateCompanyMail,
   testCompanyMail,
   updateCreditReminders,
+  getNotifySettings,
+  updateNotifySettings,
 } from '@/lib/api/routes/company';
 import { CRM_FONTS, googleFontHref } from '@/config/crmFonts';
 
@@ -1288,6 +1290,207 @@ function CreditRemindersCard({ initial }) {
   );
 }
 
+// Notificaciones al CLIENTE, POR LOCAL. Recordatorios: para todos los negocios
+// (citas por correo/WhatsApp, fiado por correo). Confirmaciones: solo citas
+// (WhatsApp 1h antes, con enlace). Los mensajes de WhatsApp salen del número
+// central de Pegazo, igual que las confirmaciones de pedido, así que cada sede
+// puede seguir usando su propia app de WhatsApp Business con normalidad.
+function NotifyToggle({ label, hint, checked, disabled, onChange }) {
+  return (
+    <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-gray-700">{label}</p>
+        {hint && <p className="mt-0.5 text-xs text-gray-400">{hint}</p>}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={`relative mt-0.5 inline-flex h-6 w-11 flex-none items-center rounded-full transition ${
+          checked ? 'bg-orange-500' : 'bg-gray-300'
+        } disabled:opacity-50`}
+      >
+        <span
+          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+            checked ? 'translate-x-5' : 'translate-x-0.5'
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
+function NotificationSettingsCard({ isServices, isLender }) {
+  const [localId, setLocalId] = useState(null);
+  const [locals, setLocals] = useState([]);
+  const [config, setConfig] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [alert, setAlert] = useState({});
+
+  const load = async (lid) => {
+    setLoading(true);
+    try {
+      const res = await getNotifySettings(lid);
+      const d = res?.data || {};
+      setLocalId(d.localId ?? null);
+      setLocals(d.locals || []);
+      setConfig(d.config || null);
+    } catch (e) {
+      setAlert({ type: 'error', message: e.message || 'No se pudo cargar.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const changeLocal = (lid) => {
+    setLocalId(lid);
+    load(lid);
+  };
+
+  // Guarda un parche parcial y refleja la config efectiva que devuelve el back.
+  const patch = async (group, key, value) => {
+    // Optimista: refleja de inmediato.
+    setConfig((prev) => ({
+      ...prev,
+      [group]: { ...(prev?.[group] || {}), [key]: value },
+    }));
+    setSaving(true);
+    try {
+      const res = await updateNotifySettings(localId, {
+        [group]: { [key]: value },
+      });
+      const d = res?.data || {};
+      if (d.config) setConfig(d.config);
+      setAlert({ type: 'success', message: 'Preferencia guardada.' });
+    } catch (e) {
+      setAlert({ type: 'error', message: e.message || 'No se pudo guardar.' });
+      load(localId); // revertir al estado real
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const appt = config?.appointments || {};
+  const credits = config?.credits || {};
+
+  return (
+    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm lg:col-span-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+            <BellAlertIcon className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-gray-800">
+              Recordatorios y confirmaciones
+            </h2>
+            <p className="text-sm text-gray-500">
+              Qué se le envía automáticamente al cliente. Cada sede tiene su
+              propia configuración. Los mensajes de WhatsApp salen del número de
+              Pegazo, así que puedes seguir usando tu WhatsApp Business normal.
+            </p>
+          </div>
+        </div>
+        {/* Selector de sede: la config es POR LOCAL. */}
+        {locals.length > 1 && (
+          <select
+            value={localId ?? ''}
+            onChange={(e) => changeLocal(Number(e.target.value))}
+            className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:border-orange-400 focus:outline-none"
+          >
+            {locals.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {loading ? (
+        <p className="mt-6 text-sm text-gray-400">Cargando…</p>
+      ) : !config ? (
+        <p className="mt-6 text-sm text-gray-400">
+          No hay una sede para configurar.
+        </p>
+      ) : (
+        <div className="mt-5 space-y-6">
+          {/* ───── Recordatorios (todos los negocios) ───── */}
+          <div>
+            <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-gray-500">
+              Recordatorios
+            </h3>
+            <div className="space-y-2">
+              {isServices && (
+                <>
+                  <NotifyToggle
+                    label="Citas · WhatsApp (24 h antes)"
+                    hint="Le recordamos la cita al cliente un día antes por WhatsApp."
+                    checked={appt.waReminder !== false}
+                    disabled={saving}
+                    onChange={(v) => patch('appointments', 'waReminder', v)}
+                  />
+                  <NotifyToggle
+                    label="Citas · Correo"
+                    hint="Recordatorio por correo faltando 1, 2 o 3 días para la cita."
+                    checked={appt.emailReminder !== false}
+                    disabled={saving}
+                    onChange={(v) => patch('appointments', 'emailReminder', v)}
+                  />
+                </>
+              )}
+              {!isLender && (
+                <NotifyToggle
+                  label="Fiado · Correo"
+                  hint="Aviso de la cuota por vencer (y de las vencidas) a clientes con correo."
+                  checked={credits.emailReminder !== false}
+                  disabled={saving}
+                  onChange={(v) => patch('credits', 'emailReminder', v)}
+                />
+              )}
+              {!isServices && isLender && (
+                <p className="text-xs text-gray-400">
+                  No hay recordatorios disponibles para este tipo de negocio.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* ───── Confirmaciones (solo citas) ───── */}
+          {isServices && (
+            <div>
+              <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-gray-500">
+                Confirmaciones
+              </h3>
+              <NotifyToggle
+                label="Citas · WhatsApp (1 h antes)"
+                hint="Le enviamos un enlace por WhatsApp para que confirme su asistencia una hora antes."
+                checked={appt.waConfirm !== false}
+                disabled={saving}
+                onChange={(v) => patch('appointments', 'waConfirm', v)}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      <AlertModal
+        type={alert.type}
+        message={alert.message}
+        onClose={() => setAlert({})}
+      />
+    </div>
+  );
+}
+
 function CashPolicyCard({ initial }) {
   const auth = useAuth();
   const usuario = auth?.usuario;
@@ -1983,7 +2186,7 @@ export default function Settings() {
 
   useEffect(() => {
     const h = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
-    if (h && ['empresa', 'apariencia', 'ventas', 'prestamos', 'impuestos', 'contabilidad', 'citas', 'fidelizacion'].includes(h)) setTab(h);
+    if (h && ['empresa', 'apariencia', 'notificaciones', 'ventas', 'prestamos', 'impuestos', 'contabilidad', 'citas', 'fidelizacion'].includes(h)) setTab(h);
   }, []);
 
   useEffect(() => {
@@ -2023,6 +2226,7 @@ export default function Settings() {
               {[
                 ['empresa', 'Mi empresa'],
                 ['apariencia', 'Apariencia'],
+                ['notificaciones', 'Notificaciones'],
                 ['ventas', isLender ? 'Caja' : 'Ventas y caja'],
                 ...(hasPrestamos ? [['prestamos', 'Préstamos y cobranza']] : []),
                 ['impuestos', 'Impuestos'],
@@ -2034,7 +2238,7 @@ export default function Settings() {
                 .filter(
                   ([id]) =>
                     isOwner ||
-                    ['apariencia', 'citas', 'fidelizacion'].includes(id),
+                    ['apariencia', 'notificaciones', 'citas', 'fidelizacion'].includes(id),
                 )
                 .map(([id, label]) => (
                 <button
@@ -2080,6 +2284,21 @@ export default function Settings() {
                   <div className="lg:col-span-2">
                     <FontSettings />
                   </div>
+                </SettingsSection>
+              )}
+
+              {/* ── Notificaciones ── */}
+              {tab === 'notificaciones' && (
+                <SettingsSection
+                  id="notificaciones"
+                  icon={BellAlertIcon}
+                  title="Notificaciones"
+                  subtitle="Recordatorios y confirmaciones al cliente, por sede y por canal."
+                >
+                  <NotificationSettingsCard
+                    isServices={isServices}
+                    isLender={isLender}
+                  />
                 </SettingsSection>
               )}
 
