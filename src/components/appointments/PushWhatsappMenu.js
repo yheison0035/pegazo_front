@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useToast } from '@/context/toastContext';
-import { sendAppointmentWhatsapp } from '@/lib/api/routes/appointments';
+import { useAuth } from '@/context/authContext';
+import {
+  buildReminderUrl,
+  buildConfirmUrl,
+} from '@/lib/appointmentConfirm';
 
 function WaIcon({ className = '' }) {
   return (
@@ -17,14 +20,16 @@ function WaIcon({ className = '' }) {
   );
 }
 
-// Botón manual que EMPUJA por WhatsApp (desde el número central de Pegazo) un
-// recordatorio o la confirmación de ESTA cita. A diferencia de "Confirmar" (que
-// abre el WhatsApp del propio negocio), aquí lo envía Pegazo igual que las
-// confirmaciones de pedido. Solo aparece si el cliente tiene teléfono.
+// Botón manual que ABRE WhatsApp con el mensaje ya escrito al cliente (click-to-
+// chat), para enviar un recordatorio o una confirmación de ESTA cita. No
+// necesita configuración de Meta: usa el WhatsApp del propio negocio y el
+// mensaje va a nombre del LOCAL de la cita. (El envío automático 24h/1h desde el
+// número central de Pegazo es aparte y sí usa la Cloud API de Meta.) Solo
+// aparece si el cliente tiene teléfono.
 export default function PushWhatsappMenu({ appt }) {
-  const toast = useToast();
+  const auth = useAuth();
+  const companyName = auth?.usuario?.company?.name;
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -38,27 +43,9 @@ export default function PushWhatsappMenu({ appt }) {
 
   if (!appt?.customer?.phone) return null;
 
-  const send = async (kind) => {
+  const openWa = (url) => {
     setOpen(false);
-    setBusy(true);
-    try {
-      const res = await sendAppointmentWhatsapp(appt.id, kind);
-      toast.show({
-        type: 'success',
-        message:
-          res?.message ||
-          (kind === 'confirm'
-            ? 'Confirmación enviada por WhatsApp.'
-            : 'Recordatorio enviado por WhatsApp.'),
-      });
-    } catch (e) {
-      toast.show({
-        type: 'error',
-        message: e?.message || 'No se pudo enviar el mensaje.',
-      });
-    } finally {
-      setBusy(false);
-    }
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -66,12 +53,11 @@ export default function PushWhatsappMenu({ appt }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        disabled={busy}
-        title="Enviar por WhatsApp (desde Pegazo)"
-        className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
+        title="Enviar un mensaje por WhatsApp al cliente"
+        className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100"
       >
         <WaIcon className="h-4 w-4" />
-        {busy ? 'Enviando…' : 'Avisar'}
+        Avisar
         <svg viewBox="0 0 20 20" fill="currentColor" className="h-3 w-3">
           <path
             fillRule="evenodd"
@@ -82,25 +68,25 @@ export default function PushWhatsappMenu({ appt }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-20 mt-1 w-52 overflow-hidden rounded-xl border border-gray-100 bg-white py-1 shadow-lg">
+        <div className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border border-gray-100 bg-white py-1 shadow-lg">
           <button
             type="button"
-            onClick={() => send('reminder')}
+            onClick={() => openWa(buildReminderUrl(appt, companyName))}
             className="block w-full px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
           >
             Enviar recordatorio
             <span className="block text-[10px] font-normal text-gray-400">
-              Datos de la cita (24 h antes)
+              Le recordamos los datos de la cita
             </span>
           </button>
           <button
             type="button"
-            onClick={() => send('confirm')}
+            onClick={() => openWa(buildConfirmUrl(appt, companyName))}
             className="block w-full px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
           >
             Enviar confirmación
             <span className="block text-[10px] font-normal text-gray-400">
-              Con enlace para confirmar (1 h antes)
+              Le pedimos que confirme su asistencia
             </span>
           </button>
         </div>

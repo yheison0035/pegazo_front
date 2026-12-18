@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { buildConfirmMessage, buildConfirmUrl, normalizePhone } from './appointmentConfirm';
+import {
+  buildConfirmMessage,
+  buildConfirmUrl,
+  buildReminderMessage,
+  buildReminderUrl,
+  normalizePhone,
+} from './appointmentConfirm';
 
 // El mensaje de confirmacion debe ir a nombre del LOCAL de la cita (no del negocio
 // principal), para negocios con varias sedes. Si la cita no tiene local, cae al
@@ -38,6 +44,19 @@ describe('buildConfirmMessage · nombre del local', () => {
     const msg = buildConfirmMessage(appt, 'Negocio Principal');
     expect(msg).toContain('Servicio: Corte');
     const url = buildConfirmUrl(appt, 'Negocio Principal');
+    expect(url.startsWith('https://wa.me/573001234567?text=')).toBe(true);
+  });
+});
+
+describe('buildReminderMessage · recordatorio sin configurar Meta', () => {
+  it('arma el recordatorio a nombre del local, con servicio y fecha, y el enlace wa.me', () => {
+    const appt = { ...baseAppt, local: { name: 'Sede Norte' } };
+    const msg = buildReminderMessage(appt, 'Negocio Principal', 'Carlos');
+    expect(msg).toContain('Te recordamos tu cita en Sede Norte');
+    expect(msg).toContain('Servicio: Corte');
+    expect(msg).toContain('¡Te esperamos!');
+    expect(msg).not.toContain('Negocio Principal');
+    const url = buildReminderUrl(appt, 'Negocio Principal', 'Carlos');
     expect(url.startsWith('https://wa.me/573001234567?text=')).toBe(true);
   });
 });
