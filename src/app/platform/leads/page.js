@@ -637,15 +637,26 @@ export default function PlatformLeadsPage() {
   const [showSim, setShowSim] = useState(false);
   const pageSize = 20;
 
+  // Solo la PRIMERA carga muestra "Cargando…". Los refrescos posteriores (cambio
+  // de filtro/página y el sondeo en vivo) son SILENCIOSOS: la tabla se actualiza
+  // sola, sin parpadeo, igual que la del inventario.
+  const initialLoad = useRef(true);
+
   const load = useCallback(async () => {
-    setLoading(true);
+    const first = initialLoad.current;
+    if (first) setLoading(true);
     try {
       const res = await listPlatformLeads({ ...filters, page, pageSize });
       setRows(res.data || []);
       setTotal(res.total || 0);
     } catch (e) {
-      toast.show({ type: 'error', message: e.message || 'Error al cargar' });
+      // Un fallo del sondeo en segundo plano no debe molestar: solo avisamos en la
+      // carga inicial. Los refrescos en vivo que fallen se reintentan al siguiente.
+      if (first) {
+        toast.show({ type: 'error', message: e.message || 'Error al cargar' });
+      }
     } finally {
+      initialLoad.current = false;
       setLoading(false);
     }
   }, [filters, page, toast]);
@@ -654,6 +665,37 @@ export default function PlatformLeadsPage() {
     const t = setTimeout(load, 250);
     return () => clearTimeout(t);
   }, [load]);
+
+  // Tiempo real SILENCIOSO: trae los prospectos nuevos solos cada 5s mientras la
+  // pestaña está visible, sin parpadeo (igual que la ficha del prospecto). Se pausa
+  // si la persona está escribiendo en un filtro (para no competir con el debounce)
+  // y cuando la pestaña queda oculta; al volver el foco refresca de inmediato.
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => {
+    const isTyping = () => {
+      const el = typeof document !== 'undefined' ? document.activeElement : null;
+      const tag = el?.tagName;
+      return (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        !!el?.isContentEditable
+      );
+    };
+    const refreshNow = () => {
+      if (document.visibilityState !== 'visible' || isTyping()) return;
+      loadRef.current?.();
+    };
+    const t = setInterval(refreshNow, 5000);
+    window.addEventListener('focus', refreshNow);
+    document.addEventListener('visibilitychange', refreshNow);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('focus', refreshNow);
+      document.removeEventListener('visibilitychange', refreshNow);
+    };
+  }, []);
 
   const setF = (k) => (e) => {
     setPage(1);
