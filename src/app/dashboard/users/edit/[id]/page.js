@@ -58,6 +58,10 @@ export default function EditUser() {
         (f) =>
           f.name !== 'localId' &&
           f.name !== 'status' &&
+          // Datos administrativos (laborales): el cargo de nómina electrónica y
+          // el salario se gestionan en el módulo Usuarios, no en el perfil propio.
+          f.name !== 'position' &&
+          f.name !== 'salary' &&
           !(isManager && isCommissionField(f.name)),
       )
       .map((f) =>
