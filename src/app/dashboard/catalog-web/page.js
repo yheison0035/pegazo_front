@@ -6,6 +6,7 @@ import {
   GlobeAltIcon,
   ClipboardDocumentIcon,
   ArrowTopRightOnSquareIcon,
+  ArrowDownTrayIcon,
   CheckIcon,
   PhotoIcon,
   XMarkIcon,
@@ -132,6 +133,7 @@ export default function CatalogWebPage() {
   const [uploading, setUploading] = useState(false);
   const [alert, setAlert] = useState({});
   const [copied, setCopied] = useState(false);
+  const [downloadingQr, setDownloadingQr] = useState(false);
   const [data, setData] = useState(null);
   const fileRef = useRef(null);
   const [form, setForm] = useState({
@@ -179,6 +181,12 @@ export default function CatalogWebPage() {
     : null;
   const qrUrl = publicUrl
     ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
+        publicUrl,
+      )}`
+    : null;
+  // Versión de alta resolución (para imprimir en afiches, mesas, vitrina...).
+  const qrDownloadUrl = publicUrl
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&margin=16&data=${encodeURIComponent(
         publicUrl,
       )}`
     : null;
@@ -233,6 +241,32 @@ export default function CatalogWebPage() {
       setTimeout(() => setCopied(false), 1800);
     } catch {
       /* noop */
+    }
+  };
+
+  // Descarga el QR en alta resolución. El QR viene de otro dominio, por eso el
+  // atributo `download` no basta: se baja como blob y se fuerza la descarga. Si
+  // el navegador bloquea el fetch (CORS), se abre la imagen en otra pestaña.
+  const downloadQr = async () => {
+    if (!qrDownloadUrl) return;
+    const fileName = `qr-catalogo-${data?.slug || 'pegazo'}.png`;
+    setDownloadingQr(true);
+    try {
+      const res = await fetch(qrDownloadUrl);
+      if (!res.ok) throw new Error('fetch');
+      const blob = await res.blob();
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(href);
+    } catch {
+      window.open(qrDownloadUrl, '_blank', 'noopener,noreferrer');
+    } finally {
+      setDownloadingQr(false);
     }
   };
 
@@ -306,12 +340,19 @@ export default function CatalogWebPage() {
                 {publicUrl && (
                   <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
                     {qrUrl && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={qrUrl}
-                        alt="QR del catálogo"
-                        className="h-28 w-28 flex-none rounded-xl border border-gray-100"
-                      />
+                      <button
+                        type="button"
+                        onClick={downloadQr}
+                        title="Descargar QR"
+                        className="flex-none rounded-xl border border-gray-100 transition hover:border-orange-300 hover:shadow-sm"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={qrUrl}
+                          alt="QR del catálogo"
+                          className="h-28 w-28 rounded-xl"
+                        />
+                      </button>
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate rounded-lg bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700">
@@ -334,6 +375,16 @@ export default function CatalogWebPage() {
                             </>
                           )}
                         </button>
+                        {qrDownloadUrl && (
+                          <button
+                            onClick={downloadQr}
+                            disabled={downloadingQr}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-60"
+                          >
+                            <ArrowDownTrayIcon className="h-4 w-4" />
+                            {downloadingQr ? 'Descargando…' : 'Descargar QR'}
+                          </button>
+                        )}
                         <a
                           href={publicUrl}
                           target="_blank"
