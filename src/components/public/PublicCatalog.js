@@ -384,34 +384,49 @@ export default function PublicCatalog({ slug, config = {} }) {
         style={{ ...heroStyle, fontFamily: fontStack }}
       >
         {fontHref && <link rel="stylesheet" href={fontHref} />}
-        <div className="flex flex-col items-center gap-5 text-white">
+        <div className="flex max-w-md flex-col items-center gap-6 text-white">
           {config.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={config.logo}
               alt={name}
-              className="h-24 w-24 rounded-3xl object-contain bg-white/5 p-1 ring-1 ring-white/15"
+              className="h-24 w-24 rounded-3xl object-contain bg-white/5 p-1 shadow-2xl ring-1 ring-white/15"
             />
           ) : null}
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-white/50">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/50">
               Bienvenido a
             </p>
-            <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">{name}</h1>
+            <h1 className="mt-1.5 text-3xl font-black tracking-tight sm:text-4xl">
+              {name}
+            </h1>
             {config.tagline && (
-              <p className="mt-2 text-sm text-white/70">{config.tagline}</p>
+              <p className="mt-2.5 text-sm leading-relaxed text-white/70">
+                {config.tagline}
+              </p>
             )}
           </div>
           <button
             onClick={() => setEntered(true)}
-            className="rounded-full px-8 py-3 text-sm font-bold text-white shadow-xl transition hover:brightness-110"
+            className="inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-bold text-white shadow-xl ring-1 ring-white/10 transition hover:brightness-110 active:scale-[0.98]"
             style={{ backgroundColor: accent }}
           >
             Ver {isFood ? 'la carta' : 'el catálogo'}
+            {total > 0 && (
+              <span className="rounded-full bg-black/20 px-2 py-0.5 text-[11px] font-bold tabular-nums">
+                {total}
+              </span>
+            )}
           </button>
-          <p className="text-[11px] text-white/40">
-            {word === 'carta' ? 'Nuestra carta' : 'Nuestro catálogo'} · solo
-            visualización
+          <p className="flex items-center gap-1.5 text-[11px] text-white/45">
+            {orderPhone ? (
+              <>
+                <ShoppingCartIcon className="h-3.5 w-3.5" />
+                Arma tu pedido y lo coordinamos por WhatsApp
+              </>
+            ) : (
+              <>Explora {word === 'carta' ? 'nuestra carta' : 'nuestros productos'}</>
+            )}
           </p>
         </div>
       </div>
@@ -424,33 +439,47 @@ export default function PublicCatalog({ slug, config = {} }) {
       style={{ ...vars, fontFamily: 'var(--c-font)' }}
     >
       {fontHref && <link rel="stylesheet" href={fontHref} />}
-      {/* Encabezado de marca */}
+      {/* Encabezado de marca: fila compacta (logo + nombre + carrito) */}
       <header className="border-b border-[var(--c-border)] bg-[var(--c-surface)]">
-        <div className="mx-auto flex max-w-5xl flex-col items-center gap-2 px-4 py-6 text-center">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3.5">
           {config.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={config.logo}
               alt={name}
-              className="h-16 w-16 rounded-2xl object-contain ring-1 ring-black/10"
+              className="h-12 w-12 flex-none rounded-2xl object-contain ring-1 ring-black/10"
             />
           ) : null}
-          <h1 className="text-xl font-extrabold tracking-tight text-[var(--c-text)] sm:text-2xl">
-            {name}
-          </h1>
-          {config.tagline && (
-            <p className="text-sm text-[var(--c-muted)]">{config.tagline}</p>
-          )}
-          <span
-            className="mt-1 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white"
-            style={{ backgroundColor: accent }}
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg font-black tracking-tight text-[var(--c-text)] sm:text-xl">
+              {name}
+            </h1>
+            {config.tagline ? (
+              <p className="truncate text-xs text-[var(--c-muted)]">
+                {config.tagline}
+              </p>
+            ) : (
+              <p className="text-xs font-semibold" style={{ color: accent }}>
+                {isFood ? 'Nuestra carta' : 'Nuestro catálogo'}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            aria-label="Ver pedido"
+            className="relative inline-flex h-11 w-11 flex-none items-center justify-center rounded-full border border-[var(--c-border)] bg-[var(--c-bg)] text-[var(--c-text)] transition hover:opacity-80"
           >
-            {isFood ? 'Carta' : 'Catálogo'}
-          </span>
-          <p className="text-[11px] text-[var(--c-muted)]">
-            {isFood ? 'Carta' : 'Catálogo'} informativo · consulta
-            disponibilidad y precios con el negocio.
-          </p>
+            <ShoppingCartIcon className="h-5 w-5" />
+            {cartCount > 0 && (
+              <span
+                className="absolute -right-1 -top-1 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ring-2 ring-[var(--c-surface)]"
+                style={{ backgroundColor: accent }}
+              >
+                {cartCount}
+              </span>
+            )}
+          </button>
         </div>
       </header>
 
@@ -595,16 +624,19 @@ export default function PublicCatalog({ slug, config = {} }) {
         ) : (
           <div className="space-y-8">
             {visibleGroups.map((g) => (
-              <section key={g.id} id={`cat-${g.id}`} className="scroll-mt-24">
-                <div className="mb-3 flex items-center gap-2">
+              <section key={g.id} id={`cat-${g.id}`} className="scroll-mt-28">
+                <div className="mb-3.5 flex items-center gap-2.5">
                   <span
-                    className="h-5 w-1.5 rounded-full"
+                    className="h-6 w-1.5 rounded-full"
                     style={{ backgroundColor: accent }}
                   />
-                  <h2 className="text-lg font-bold text-[var(--c-text)]">
+                  <h2 className="text-lg font-black tracking-tight text-[var(--c-text)] sm:text-xl">
                     {g.title}
                   </h2>
-                  <span className="text-xs font-semibold text-[var(--c-muted)]">
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
+                    style={{ backgroundColor: `${accent}1a`, color: accent }}
+                  >
                     {g.products.length}
                   </span>
                 </div>
@@ -613,21 +645,21 @@ export default function PublicCatalog({ slug, config = {} }) {
                   {g.products.map((p) => (
                     <div
                       key={p.id}
-                      className="relative flex flex-col overflow-hidden rounded-2xl border border-[var(--c-border)] bg-[var(--c-surface)] shadow-sm transition hover:shadow-md"
+                      className="group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--c-border)] bg-[var(--c-surface)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
                     >
                       <button
                         type="button"
                         onClick={() => openDetail(p)}
                         className="flex flex-1 flex-col text-left"
                       >
-                      <div className="relative aspect-square w-full bg-[var(--c-bg)]">
+                      <div className="relative aspect-square w-full overflow-hidden bg-[var(--c-bg)]">
                         {p.image ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={p.image}
                             alt={p.name}
                             loading="lazy"
-                            className={`h-full w-full object-cover ${
+                            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
                               soldOut(p) ? 'opacity-50 grayscale' : ''
                             }`}
                           />
