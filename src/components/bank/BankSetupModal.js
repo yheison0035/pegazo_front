@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   XMarkIcon,
   ClipboardDocumentIcon,
@@ -8,10 +8,17 @@ import {
   ArrowTopRightOnSquareIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
+  EnvelopeIcon,
+  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 
 const SCRIPT_URL = 'https://script.google.com/home/projects/create';
 const SCRIPT_PROJECTS_URL = 'https://script.google.com/home';
+
+// Validación simple de correo (suficiente para evitar vacíos y errores obvios
+// antes de generar el código; el banco confirmará el real al llegar un aviso).
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const isEmail = (v) => EMAIL_RE.test(String(v || '').trim());
 
 // Genera el código de Apps Script con el enlace (webhook) del negocio ya puesto.
 function buildScript(webhook) {
@@ -90,124 +97,159 @@ function LinkBtn({ href, children }) {
   );
 }
 
-// Modal-asistente: guía paso a paso para conectar el correo del banco a Pegazo.
+// Modal-asistente GUIADO para conectar el correo del banco a Pegazo.
+//
+// Principio: NO deja avanzar a un paso hasta que el anterior quede confirmado,
+// así nunca termina a medias ni mal configurado. Cada paso de acción tiene una
+// casilla "Ya lo hice"; el correo se valida antes de poder ver/copiar el código.
+//
 // mode:
-//   'full'   -> configuración desde cero (crear el ayudante).
-//   'update' -> SOLO actualizar el enlace en un ayudante que ya existe
-//               (cuando se regeneró la llave). Reemplaza una línea y guarda.
+//   'first' -> conectar por PRIMERA VEZ (crear el ayudante desde cero).
+//   'reset' -> CAMBIÉ DE LLAVE O DE CUENTA: el enlace ya se regeneró; se apaga
+//              el ayudante viejo y se reconfigura entero con el enlace nuevo.
+//
+// Props:
+//   webhook      enlace actual (ya con el token vigente).
+//   correo       correo del banco guardado (valor inicial del paso de correo).
+//   onSaveEmail  async (email) => void — persiste el correo validado.
+//   onClose      cierra el asistente.
 export default function BankSetupModal({
   webhook,
   correo,
+  onSaveEmail,
   onClose,
-  mode = 'full',
+  mode = 'first',
 }) {
-  const [step, setStep] = useState(0);
-  const script = buildScript(webhook || '');
-  const webhookLine = `const WEBHOOK = '${webhook || ''}';`;
-  const inbox = correo || 'tu correo del banco';
+  const isReset = mode === 'reset';
+  const script = useMemo(() => buildScript(webhook || ''), [webhook]);
 
-  // Flujo corto para cuando ya tenían el ayudante y solo cambió el enlace.
-  const updateSteps = [
-    {
-      title: 'Abre tu proyecto de Apps Script',
+  const [emailVal, setEmailVal] = useState(correo || '');
+  const [savingEmail, setSavingEmail] = useState(false);
+  const inbox = isEmail(emailVal) ? emailVal.trim() : 'tu correo del banco';
+
+  // Construye los pasos del modo actual. Cada paso declara su "candado":
+  //   gate: 'email'  -> requiere un correo válido.
+  //   gate: 'check'  -> requiere marcar la casilla "Ya lo hice".
+  //   gate: 'none'   -> último paso (cierre).
+  const steps = useMemo(() => {
+    const emailStep = {
+      key: 'email',
+      title: '¿A qué correo te avisa el banco?',
+      gate: 'email',
+      body: (
+        <>
+          <p>
+            Escribe el correo donde tu banco te manda el aviso de cada pago
+            (Bancolombia, Nequi, Daviplata, etc.). Ahí conectaremos el ayudante.
+          </p>
+          <p className="mt-2 text-xs text-gray-500">
+            Es importante que sea el correcto: el ayudante se crea{' '}
+            <b>dentro de ese mismo correo</b>.
+          </p>
+          <div className="mt-3">
+            <div className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+              <EnvelopeIcon className="h-5 w-5 flex-none text-gray-400" />
+              <input
+                type="email"
+                value={emailVal}
+                onChange={(e) => setEmailVal(e.target.value)}
+                placeholder="tucorreo@gmail.com"
+                className="w-full text-sm outline-none"
+              />
+              {isEmail(emailVal) && (
+                <CheckIcon className="h-5 w-5 flex-none text-emerald-500" />
+              )}
+            </div>
+            {!isEmail(emailVal) && emailVal.length > 0 && (
+              <p className="mt-1 text-xs text-red-500">
+                Ese correo no parece válido. Revísalo para poder seguir.
+              </p>
+            )}
+          </div>
+        </>
+      ),
+    };
+
+    const turnOffOld = {
+      key: 'apagar-viejo',
+      title: 'Apaga el ayudante anterior',
+      gate: 'check',
+      checkLabel:
+        'Ya revisé el ayudante anterior (lo dejé listo para reemplazar o lo borré).',
       body: (
         <>
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            Generaste un <b>enlace nuevo</b>. El ayudante que ya tenías sigue
-            enviando al enlace <b>anterior</b>, así que <b>dejarán de llegar</b>{' '}
-            los avisos hasta que lo actualices aquí. Son 2 minutos.
+            Generaste un <b>enlace nuevo</b>. El ayudante anterior está enviando
+            al enlace <b>viejo</b>, así que <b>no está llegando nada</b> hasta que
+            lo reemplaces. Vamos a dejarlo bien de una vez.
           </p>
           <p className="mt-3">
             Abre tus proyectos de Apps Script (inicia sesión con{' '}
-            <b className="text-gray-800">{inbox}</b>) y entra al proyecto que
-            creaste antes (por ejemplo <b>“Pegazo Banco”</b>):
+            <b className="text-gray-800">{inbox}</b>):
           </p>
-          <div className="mt-3">
+          <div className="mt-2">
             <LinkBtn href={SCRIPT_PROJECTS_URL}>Abrir mis proyectos</LinkBtn>
           </div>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-gray-600">
+            <li>
+              Si <b>sigues con el mismo correo</b>: entra al proyecto de antes (por
+              ej. <b>“Pegazo Banco”</b>). Lo vas a reutilizar en los próximos pasos
+              (le pegarás el código nuevo encima).
+            </li>
+            <li>
+              Si <b>cambiaste de correo/cuenta</b>: entra a la cuenta <b>vieja</b> y{' '}
+              <b>borra o desactiva</b> ese proyecto, para que no queden dos
+              corriendo. Luego seguiremos en la cuenta nueva.
+            </li>
+          </ul>
         </>
       ),
-    },
-    {
-      title: 'Reemplaza el enlace (una sola línea)',
-      body: (
-        <>
-          <p>
-            En <b>Código.gs</b>, busca arriba la línea que empieza por{' '}
-            <code>const WEBHOOK =</code> y reemplázala por esta (es tu enlace
-            nuevo):
-          </p>
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <span className="text-xs text-gray-500">Línea nueva</span>
-            <CopyBtn text={webhookLine} label="Copiar línea" />
-          </div>
-          <pre className="mt-1 overflow-auto rounded-lg bg-gray-900 p-3 text-[11px] leading-relaxed text-gray-100">
-            {webhookLine}
-          </pre>
-          <p className="mt-3 text-xs text-gray-500">
-            ¿Prefieres no buscar la línea? Borra todo y pega el código completo
-            de nuevo:
-          </p>
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <span className="text-xs text-gray-500">Código completo</span>
-            <CopyBtn text={script} label="Copiar código" />
-          </div>
-        </>
-      ),
-    },
-    {
-      title: 'Guarda y listo 🎉',
-      body: (
-        <>
-          <p>
-            Guarda con el <b>disquete</b> 💾 (o <b>Ctrl + S</b>). No hace falta
-            tocar el activador: el que ya tenías sigue corriendo cada minuto.
-          </p>
-          <p className="mt-2">
-            Para comprobarlo, haz una <b>transferencia pequeña de prueba</b> a tu
-            llave; en menos de 2 minutos sonará el aviso.
-          </p>
-          <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">
-            Si no suena, vuelve aquí y confirma que la línea{' '}
-            <code>const WEBHOOK</code> quedó con el enlace nuevo y que guardaste.
-          </p>
-        </>
-      ),
-    },
-  ];
+    };
 
-  const fullSteps = [
-    {
-      title: 'Abre Google Apps Script',
+    const openEditor = {
+      key: 'abrir',
+      title: isReset ? 'Abre el editor de Apps Script' : 'Abre Google Apps Script',
+      gate: 'check',
+      checkLabel: 'Ya tengo abierto el editor con el archivo Código.gs.',
       body: (
         <>
-          <p>
-            Vamos a crear un pequeño “ayudante” que vigila tu correo y le avisa a
-            Pegazo cuando entra una consignación. Es gratis y se hace una sola
-            vez.
-          </p>
-          <p className="mt-2">
-            Abre esta página <b>iniciando sesión con el correo</b>{' '}
-            <b className="text-gray-800">{inbox}</b> (el mismo donde te llegan los
-            avisos del banco):
+          {!isReset && (
+            <p>
+              Vamos a crear un pequeño “ayudante” que vigila tu correo y le avisa a
+              Pegazo cuando entra una consignación. Es gratis y se hace una sola
+              vez.
+            </p>
+          )}
+          <p className={isReset ? '' : 'mt-2'}>
+            Abre el editor <b>iniciando sesión con</b>{' '}
+            <b className="text-gray-800">{inbox}</b>
+            {isReset
+              ? ' (el proyecto que vas a reutilizar, o uno nuevo si cambiaste de cuenta):'
+              : ' (el mismo donde te llegan los avisos del banco):'}
           </p>
           <div className="mt-3">
-            <LinkBtn href={SCRIPT_URL}>Abrir Google Apps Script</LinkBtn>
+            <LinkBtn href={isReset ? SCRIPT_PROJECTS_URL : SCRIPT_URL}>
+              {isReset ? 'Abrir mis proyectos' : 'Abrir Google Apps Script'}
+            </LinkBtn>
           </div>
           <p className="mt-3 text-xs text-gray-500">
-            Se abre un editor con un archivo llamado <b>Código.gs</b> y un texto
-            que dice <code>function myFunction() {'{}'}</code>.
+            Debes ver un editor con un archivo llamado <b>Código.gs</b>.
           </p>
         </>
       ),
-    },
-    {
+    };
+
+    const pasteCode = {
+      key: 'pegar',
       title: 'Borra lo que haya y pega este código',
+      gate: 'check',
+      checkLabel: 'Ya borré lo anterior y pegué el código nuevo.',
       body: (
         <>
           <p>
-            Dentro de <b>Código.gs</b>, selecciona todo lo que haya y bórralo.
-            Luego pega este código (ya trae tu enlace, no cambies nada):
+            Dentro de <b>Código.gs</b>, selecciona <b>todo</b> lo que haya y
+            bórralo. Luego pega este código (ya trae tu enlace nuevo, no cambies
+            nada):
           </p>
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className="text-xs text-gray-500">Código para pegar</span>
@@ -218,35 +260,40 @@ export default function BankSetupModal({
           </pre>
         </>
       ),
-    },
-    {
-      title: 'Guarda',
+    };
+
+    const save = {
+      key: 'guardar',
+      title: 'Guarda el proyecto',
+      gate: 'check',
+      checkLabel: 'Ya guardé (ya no dice “cambios sin guardar”).',
       body: (
         <>
           <p>
-            Guarda el proyecto: clic en el ícono del <b>disquete</b> 💾 (o teclea{' '}
-            <b>Ctrl + S</b>). Si te pide nombre, ponle cualquiera, por ejemplo
-            “Pegazo Banco”.
+            Guarda con el ícono del <b>disquete</b> 💾 (o <b>Ctrl + S</b>). Si te
+            pide nombre, ponle cualquiera, por ejemplo “Pegazo Banco”.
           </p>
           <p className="mt-2 text-xs text-gray-500">
             Cuando quede guardado, el aviso de “cambios sin guardar” desaparece.
           </p>
         </>
       ),
-    },
-    {
+    };
+
+    const markSent = {
+      key: 'marcar',
       title: 'Marca los correos actuales (una vez)',
+      gate: 'check',
+      checkLabel: 'Ya ejecuté marcarTodoComoEnviado y di los permisos.',
       body: (
         <>
           <p>
-            Arriba hay un selector de función (junto al botón{' '}
-            <b>▶ Ejecutar</b>). Elige{' '}
-            <b className="text-gray-800">marcarTodoComoEnviado</b> y dale{' '}
-            <b>▶ Ejecutar</b>.
+            Arriba hay un selector de función (junto al botón <b>▶ Ejecutar</b>).
+            Elige <b className="text-gray-800">marcarTodoComoEnviado</b> y dale{' '}
+            <b>▶ Ejecutar</b>. Esto evita que se repitan avisos viejos.
           </p>
           <p className="mt-2">
-            Esto evita que se repitan avisos viejos. La <b>primera vez</b> Google
-            te pedirá permiso:
+            La <b>primera vez</b> Google te pedirá permiso:
           </p>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-gray-600">
             <li>Elige tu cuenta de Gmail.</li>
@@ -260,16 +307,33 @@ export default function BankSetupModal({
           </ol>
         </>
       ),
-    },
-    {
+    };
+
+    const trigger = {
+      key: 'activador',
       title: 'Programa que corra solo cada minuto',
+      gate: 'check',
+      checkLabel: isReset
+        ? 'Ya confirmé el activador de revisarBanco (cada minuto).'
+        : 'Ya creé el activador de revisarBanco (cada minuto).',
       body: (
         <>
           <p>
             En la barra de la izquierda, clic en el ícono del <b>reloj</b> ⏰
-            (Activadores). Abajo a la derecha: <b>Añadir activador</b>.
+            (Activadores).
           </p>
-          <p className="mt-2">Configúralo así y dale Guardar:</p>
+          {isReset ? (
+            <p className="mt-2">
+              Si reutilizaste el proyecto de antes, <b>ya tienes</b> un activador de{' '}
+              <b>revisarBanco</b>: confírmalo y listo. Si no aparece ninguno (cuenta
+              nueva), créalo abajo a la derecha con <b>Añadir activador</b> así:
+            </p>
+          ) : (
+            <p className="mt-2">
+              Abajo a la derecha: <b>Añadir activador</b>. Configúralo así y dale
+              Guardar:
+            </p>
+          )}
           <ul className="mt-2 space-y-1 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
             <li>
               Función: <b>revisarBanco</b>
@@ -283,20 +347,23 @@ export default function BankSetupModal({
           </ul>
         </>
       ),
-    },
-    {
-      title: '¡Listo! 🎉',
+    };
+
+    const done = {
+      key: 'fin',
+      title: 'Ya quedó conectado',
+      gate: 'none',
       body: (
         <>
           <p>
-            Ya quedó conectado. Cada vez que entre una transferencia a tu cuenta,
-            en menos de 2 minutos <b>aparecerá aquí y sonará la voz</b> con el
-            valor y el nombre de quien consignó.
+            El ayudante quedó corriendo. Cada vez que entre una transferencia a tu
+            cuenta, en menos de 2 minutos <b>aparecerá aquí y sonará la voz</b> con
+            el valor y el nombre de quien consignó.
           </p>
           <p className="mt-2">
-            Para comprobarlo, haz una <b>transferencia de prueba pequeña</b> a tu
-            llave. También puedes usar el botón{' '}
-            <b>“Probar voz y aviso”</b> de esta pantalla para oír cómo suena.
+            Para comprobarlo de verdad, haz una{' '}
+            <b>transferencia pequeña de prueba</b> a tu llave y espera a verla
+            llegar aquí.
           </p>
           <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">
             Recuerda dar un clic en la página al menos una vez para que el
@@ -304,12 +371,41 @@ export default function BankSetupModal({
           </p>
         </>
       ),
-    },
-  ];
+    };
 
-  const steps = mode === 'update' ? updateSteps : fullSteps;
-  const last = step === steps.length - 1;
+    return isReset
+      ? [emailStep, turnOffOld, openEditor, pasteCode, save, markSent, trigger, done]
+      : [emailStep, openEditor, pasteCode, save, markSent, trigger, done];
+  }, [isReset, emailVal, inbox, script]);
+
+  const [step, setStep] = useState(0);
+  const [checks, setChecks] = useState({}); // key del paso -> true si se confirmó
+
   const current = steps[step];
+  const last = step === steps.length - 1;
+
+  // ¿Se puede avanzar desde el paso actual? Este es el "candado".
+  const canAdvance = (() => {
+    if (current.gate === 'email') return isEmail(emailVal);
+    if (current.gate === 'check') return !!checks[current.key];
+    return true;
+  })();
+
+  const next = async () => {
+    if (!canAdvance) return;
+    // Al salir del paso del correo, lo persistimos (validado).
+    if (current.gate === 'email' && onSaveEmail) {
+      try {
+        setSavingEmail(true);
+        await onSaveEmail(emailVal.trim());
+      } catch {
+        /* no bloquea el avance: el correo solo guía los textos */
+      } finally {
+        setSavingEmail(false);
+      }
+    }
+    setStep((s) => Math.min(steps.length - 1, s + 1));
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -318,7 +414,7 @@ export default function BankSetupModal({
         <div className="flex items-start justify-between border-b border-gray-100 px-5 py-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-orange-500">
-              Paso {step + 1} de {steps.length}
+              {isReset ? 'Reconfigurar · ' : ''}Paso {step + 1} de {steps.length}
             </p>
             <h3 className="mt-0.5 text-lg font-bold text-gray-800">
               {current.title}
@@ -347,6 +443,23 @@ export default function BankSetupModal({
         {/* Cuerpo */}
         <div className="flex-1 overflow-auto px-5 py-4 text-sm text-gray-700">
           {current.body}
+
+          {/* Candado del paso: casilla "Ya lo hice" (pasos de acción). */}
+          {current.gate === 'check' && (
+            <label className="mt-4 flex cursor-pointer items-start gap-2 rounded-xl border border-gray-200 bg-gray-50/70 p-3">
+              <input
+                type="checkbox"
+                checked={!!checks[current.key]}
+                onChange={(e) =>
+                  setChecks((c) => ({ ...c, [current.key]: e.target.checked }))
+                }
+                className="mt-0.5 h-4 w-4 flex-none rounded border-gray-300 text-orange-500 focus:ring-orange-400"
+              />
+              <span className="text-sm font-medium text-gray-700">
+                {current.checkLabel}
+              </span>
+            </label>
+          )}
         </div>
 
         {/* Pie */}
@@ -367,13 +480,25 @@ export default function BankSetupModal({
             </button>
           ) : (
             <button
-              onClick={() => setStep((s) => Math.min(steps.length - 1, s + 1))}
-              className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+              onClick={next}
+              disabled={!canAdvance || savingEmail}
+              className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Siguiente <ArrowRightIcon className="h-4 w-4" />
+              {savingEmail ? 'Guardando…' : 'Siguiente'}{' '}
+              <ArrowRightIcon className="h-4 w-4" />
             </button>
           )}
         </div>
+
+        {/* Pista de por qué está bloqueado el botón. */}
+        {!last && !canAdvance && (
+          <div className="flex items-center gap-1.5 border-t border-gray-50 bg-amber-50/60 px-5 py-2 text-[11px] text-amber-700">
+            <ExclamationTriangleIcon className="h-4 w-4 flex-none" />
+            {current.gate === 'email'
+              ? 'Escribe un correo válido para continuar.'
+              : 'Marca la casilla cuando completes este paso para continuar.'}
+          </div>
+        )}
       </div>
     </div>
   );

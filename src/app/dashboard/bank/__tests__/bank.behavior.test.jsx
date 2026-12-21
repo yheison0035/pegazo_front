@@ -103,13 +103,50 @@ describe('Banco · consignaciones por SMS', () => {
     await expectToast('success', 'Enlace compartido aplicado');
   });
 
-  it('regenerar el enlace pide confirmación y cambia el token', async () => {
+  it('"cambié de llave o de cuenta" pide confirmación, regenera y abre el asistente', async () => {
     await renderPage(<BankPage />);
     await screen.findByRole('button', { name: 'Desactivar' });
-    await click(screen.getByRole('button', { name: /Generar|Regenerar|nuevo enlace/i }));
+    await click(screen.getByRole('button', { name: /Cambié de llave o de cuenta/i }));
     expect(window.confirm).toHaveBeenCalledTimes(1);
     await waitForCall(api, 'POST', /^\/bank\/regenerate$/);
     expect(await screen.findByDisplayValue(/\/bank\/sms\/tokNEW/)).toBeInTheDocument();
+    // El asistente de reconfiguración queda abierto en el primer paso (correo).
+    expect(
+      await screen.findByText('¿A qué correo te avisa el banco?'),
+    ).toBeInTheDocument();
+  });
+
+  it('el asistente de primera vez bloquea cada paso hasta confirmarlo', async () => {
+    await renderPage(<BankPage />);
+    await screen.findByRole('button', { name: 'Desactivar' });
+    await click(screen.getByRole('button', { name: /Conectar por primera vez/i }));
+
+    const modal = (
+      await screen.findByText('¿A qué correo te avisa el banco?')
+    ).closest('.fixed');
+    const m = within(modal);
+
+    // Paso 1 (correo): "Siguiente" se bloquea si el correo no es válido.
+    await typeInto(m.getByPlaceholderText('tucorreo@gmail.com'), 'no-es-correo');
+    await waitFor(() =>
+      expect(m.getByRole('button', { name: /Siguiente/ })).toBeDisabled(),
+    );
+    await typeInto(m.getByPlaceholderText('tucorreo@gmail.com'), 'correo@tienda.com');
+    await waitFor(() =>
+      expect(m.getByRole('button', { name: /Siguiente/ })).toBeEnabled(),
+    );
+    await click(m.getByRole('button', { name: /Siguiente/ }));
+    // Al avanzar se persiste el correo validado.
+    const call = await waitForCall(api, 'PATCH', /^\/bank\/config$/);
+    expect(call.body.email).toBe('correo@tienda.com');
+
+    // Paso 2 (acción): "Siguiente" bloqueado hasta marcar la casilla "Ya lo hice".
+    await m.findByText('Abre Google Apps Script');
+    expect(m.getByRole('button', { name: /Siguiente/ })).toBeDisabled();
+    await click(m.getByRole('checkbox'));
+    await waitFor(() =>
+      expect(m.getByRole('button', { name: /Siguiente/ })).toBeEnabled(),
+    );
   });
 
   it('copiar el enlace usa el portapapeles y avisa', async () => {

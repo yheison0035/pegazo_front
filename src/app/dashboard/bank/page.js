@@ -60,21 +60,21 @@ function healthView(h) {
         tone: 'warn',
         label: `Activo, pero sin recibir hace ${dias(d ?? 0)}`,
         desc: 'No ha entrado ninguna consignación. Puede que el ayudante esté apagado o apuntando al enlace viejo. Revisa la conexión.',
-        cta: 'full',
+        cta: 'first',
       };
     case 'roto':
       return {
         tone: 'bad',
         label: 'Tu ayudante usa el enlace viejo',
         desc: 'Se están recibiendo avisos con la llave anterior, así que no entran a Pegazo. Actualiza el ayudante con el enlace nuevo.',
-        cta: 'update',
+        cta: 'reset',
       };
     case 'nunca':
       return {
         tone: 'info',
         label: 'Aún no ha entrado ninguna consignación',
         desc: 'Conéctalo con la guía paso a paso para empezar a recibir los avisos.',
-        cta: 'full',
+        cta: 'first',
       };
     case 'off':
       return {
@@ -129,7 +129,7 @@ export default function BankPage() {
   const [email, setEmail] = useState(''); // correo donde llegan las confirmaciones
   const [shareToken, setShareToken] = useState(''); // enlace compartido a usar
   const [showSetup, setShowSetup] = useState(false); // modal guía paso a paso
-  const [setupMode, setSetupMode] = useState('full'); // 'full' | 'update'
+  const [setupMode, setSetupMode] = useState('first'); // 'first' | 'reset'
   const [voices, setVoices] = useState([]); // voces en español de ESTE equipo
   const [voiceURI, setVoiceURI] = useState(''); // voz elegida (por equipo)
 
@@ -222,13 +222,17 @@ export default function BankPage() {
     }
   };
 
-  const regen = async () => {
+  // "Cambié de llave o de cuenta": un solo camino. Regenera el enlace (el viejo
+  // deja de servir) y lanza el asistente de RECONFIGURACIÓN, que apaga el
+  // ayudante anterior y lo deja montado de nuevo con el enlace nuevo, paso a
+  // paso y sin dejar avanzar hasta confirmar cada parte.
+  const reconfigure = async () => {
     if (
       !(await confirm({
-        title: 'Generar enlace nuevo',
+        title: 'Cambié de llave o de cuenta',
         message:
-          'Se creará un enlace nuevo y el anterior dejará de funcionar. IMPORTANTE: después tienes que actualizar el ayudante en Google con el enlace nuevo (te guiamos en un paso), o dejarán de llegar los avisos.',
-        confirmText: 'Generar y actualizar',
+          'Vamos a generar un enlace nuevo (el anterior dejará de funcionar) y te guiaremos paso a paso para dejar el ayudante bien configurado de nuevo. No podrás saltarte ningún paso, para que no quede a medias.',
+        confirmText: 'Empezar',
         tone: 'primary',
       }))
     )
@@ -237,9 +241,7 @@ export default function BankPage() {
     try {
       const res = await regenerateBankToken(activeLocal);
       setStatus((s) => ({ ...(s || {}), ...res.data }));
-      // Abre de una el asistente de ACTUALIZACIÓN (reemplazar el enlace en el
-      // ayudante que ya existe). Es el paso que faltaba y rompía los avisos.
-      setSetupMode('update');
+      setSetupMode('reset');
       setShowSetup(true);
     } catch (e) {
       setAlert({ type: 'error', message: e.message });
@@ -404,12 +406,12 @@ export default function BankPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setSetupMode(hv.cta === 'update' ? 'update' : 'full');
+                        setSetupMode(hv.cta === 'reset' ? 'reset' : 'first');
                         setShowSetup(true);
                       }}
                       className="flex-none rounded-lg bg-white/80 px-3 py-2 text-xs font-bold text-gray-800 ring-1 ring-black/5 transition hover:bg-white"
                     >
-                      {hv.cta === 'update'
+                      {hv.cta === 'reset'
                         ? 'Actualizar el ayudante'
                         : 'Revisar la conexión'}
                     </button>
@@ -557,30 +559,44 @@ export default function BankPage() {
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSetupMode('full');
-                    setShowSetup(true);
-                  }}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-left transition hover:bg-blue-100"
-                >
-                  <span className="flex items-center gap-3">
+                {/* Una sola entrada clara: dos caminos, sin atajos confusos. */}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSetupMode('first');
+                      setShowSetup(true);
+                    }}
+                    className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-left transition hover:bg-blue-100"
+                  >
                     <BookOpenIcon className="h-6 w-6 flex-none text-blue-600" />
                     <span>
                       <span className="block text-sm font-semibold text-blue-900">
-                        ¿Cómo conectarlo? Guía paso a paso
+                        Conectar por primera vez
                       </span>
                       <span className="block text-xs text-blue-800/70">
-                        Te llevamos de la mano, con tu enlace ya listo. Se hace
-                        una sola vez.
+                        Te llevamos de la mano paso a paso, con tu enlace ya listo.
                       </span>
                     </span>
-                  </span>
-                  <span className="flex-none rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white">
-                    Abrir guía
-                  </span>
-                </button>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={reconfigure}
+                    disabled={busy}
+                    className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left transition hover:bg-amber-100 disabled:opacity-50"
+                  >
+                    <ArrowPathIcon className="h-6 w-6 flex-none text-amber-600" />
+                    <span>
+                      <span className="block text-sm font-semibold text-amber-900">
+                        Cambié de llave o de cuenta
+                      </span>
+                      <span className="block text-xs text-amber-800/80">
+                        Genera un enlace nuevo y reconfigura el ayudante desde cero.
+                      </span>
+                    </span>
+                  </button>
+                </div>
 
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -589,24 +605,6 @@ export default function BankPage() {
                     onClick={test}
                   >
                     Probar voz y aviso
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    icon={BookOpenIcon}
-                    onClick={() => {
-                      setSetupMode('update');
-                      setShowSetup(true);
-                    }}
-                  >
-                    Actualizar el ayudante
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    icon={ArrowPathIcon}
-                    onClick={regen}
-                    disabled={busy}
-                  >
-                    Generar enlace nuevo
                   </Button>
                 </div>
               </div>
@@ -679,6 +677,13 @@ export default function BankPage() {
             webhook={webhook}
             correo={email}
             mode={setupMode}
+            onSaveEmail={async (value) => {
+              setEmail(value);
+              await setBankConfig({
+                email: value,
+                ...(activeLocal ? { localId: activeLocal } : {}),
+              });
+            }}
             onClose={() => setShowSetup(false)}
           />
         )}
