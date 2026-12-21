@@ -65,7 +65,7 @@ describe('HoursCard · horario por día', () => {
     expect(payload.weekHours[1].open).toBe(11); // lunes abre a las 11
   });
 
-  it('agrega un día especial (excepción por fecha) y lo envía en dateOverrides', async () => {
+  it('al agregar un día especial persiste de inmediato (no espera a Guardar)', async () => {
     render(
       <HoursCard
         initial={{
@@ -83,15 +83,36 @@ describe('HoursCard · horario por día', () => {
     fireEvent.change(dateInput, { target: { value: '2026-12-24' } });
     fireEvent.change(screen.getByLabelText('Excepción abre'), { target: { value: '8' } });
     fireEvent.change(screen.getByLabelText('Excepción cierra'), { target: { value: '12' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar' }));
 
+    // El solo hecho de pulsar "Agregar" ya guarda en el servidor.
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Agregar' }));
     });
 
     await waitFor(() => expect(companyMock.updateCompanyHours).toHaveBeenCalledTimes(1));
     const payload = companyMock.updateCompanyHours.mock.calls[0][0];
     expect(payload.dateOverrides['2026-12-25'].closed).toBe(true);
     expect(payload.dateOverrides['2026-12-24']).toEqual({ open: 8, close: 12, closed: false });
+  });
+
+  it('al eliminar un día especial persiste de inmediato sin esa fecha', async () => {
+    render(
+      <HoursCard
+        initial={{
+          openHour: 9,
+          closeHour: 20,
+          dateOverrides: { '2026-12-25': { open: 9, close: 20, closed: true } },
+        }}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Quitar/ }));
+    });
+
+    await waitFor(() => expect(companyMock.updateCompanyHours).toHaveBeenCalledTimes(1));
+    const payload = companyMock.updateCompanyHours.mock.calls[0][0];
+    expect(payload.dateOverrides['2026-12-25']).toBeUndefined();
+    expect(screen.getByText('No hay días especiales configurados.')).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import RoleGuard from '@/auth/roleGuard';
 import { Roles, ALL_EXCEPT_BARBER } from '@/config/roles';
 import {
@@ -623,10 +623,16 @@ export function HoursCard({ initial }) {
     applyOverrides(initial.dateOverrides);
   }, [initial]);
 
-  // El dueño cambia de sede: recarga el horario y las excepciones de ESE local.
+  // El dueño cambia de sede: recarga el horario y las excepciones de ESE local
+  // (o las generales al elegir "General"). Se salta el primer render porque ya
+  // se cargó desde `initial`.
+  const firstLoad = useRef(true);
   useEffect(() => {
-    if (!viewLocal) return;
-    getCompanySettings({ localId: viewLocal })
+    if (firstLoad.current) {
+      firstLoad.current = false;
+      return;
+    }
+    getCompanySettings(viewLocal ? { localId: viewLocal } : {})
       .then((r) => {
         const d = r?.data || {};
         applyWeek(d.weekHours, d.openHour ?? 9, d.closeHour ?? 20);
@@ -648,7 +654,33 @@ export function HoursCard({ initial }) {
     });
   };
 
-  const addOverride = () => {
+  // Persiste el horario (semanal + días especiales) de la sede en contexto y
+  // sincroniza el estado local con lo que confirma el servidor.
+  const persist = async (nextDays, nextOverrides, okMsg) => {
+    setSaving(true);
+    try {
+      const res = await updateCompanyHours({
+        weekHours: nextDays,
+        dateOverrides: nextOverrides,
+        ...(viewLocal ? { localId: Number(viewLocal) } : {}),
+      });
+      const d = res?.data;
+      if (d) {
+        applyWeek(d.weekHours, d.openHour ?? 9, d.closeHour ?? 20);
+        applyOverrides(d.dateOverrides);
+      }
+      setAlert({ type: 'success', message: okMsg || 'Horario actualizado.' });
+      return true;
+    } catch (e) {
+      setAlert({ type: 'error', message: e.message || 'No se pudo guardar.' });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Agregar un día especial guarda de inmediato (no se pierde al cambiar de sede).
+  const addOverride = async () => {
     const key = exForm.date;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) {
       setAlert({ type: 'error', message: 'Elige una fecha para el día especial.' });
@@ -657,35 +689,24 @@ export function HoursCard({ initial }) {
     let open = Number(exForm.open) || 0;
     let close = Number(exForm.close) || 0;
     if (!exForm.closed && close <= open) close = Math.min(23, open + 1);
-    setOverrides((prev) => ({
-      ...prev,
+    const next = {
+      ...overrides,
       [key]: { open, close, closed: !!exForm.closed },
-    }));
+    };
+    setOverrides(next);
     setExForm({ date: '', open: 9, close: 20, closed: false });
+    await persist(days, next, 'Día especial guardado.');
   };
 
-  const removeOverride = (key) =>
-    setOverrides((prev) => {
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-
-  const save = async () => {
-    setSaving(true);
-    try {
-      await updateCompanyHours({
-        weekHours: days,
-        dateOverrides: overrides,
-        ...(viewLocal ? { localId: Number(viewLocal) } : {}),
-      });
-      setAlert({ type: 'success', message: 'Horario actualizado.' });
-    } catch (e) {
-      setAlert({ type: 'error', message: e.message || 'No se pudo guardar.' });
-    } finally {
-      setSaving(false);
-    }
+  // Eliminar un día especial también persiste de inmediato.
+  const removeOverride = async (key) => {
+    const next = { ...overrides };
+    delete next[key];
+    setOverrides(next);
+    await persist(days, next, 'Día especial eliminado.');
   };
+
+  const save = () => persist(days, overrides);
 
   // Excepciones ordenadas por fecha ascendente para la lista.
   const overrideKeys = Object.keys(overrides).sort();
@@ -845,7 +866,8 @@ export function HoursCard({ initial }) {
           <button
             type="button"
             onClick={addOverride}
-            className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-orange-600 sm:ml-auto"
+            disabled={saving}
+            className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60 sm:ml-auto"
           >
             Agregar
           </button>
@@ -874,8 +896,9 @@ export function HoursCard({ initial }) {
                   <button
                     type="button"
                     onClick={() => removeOverride(key)}
+                    disabled={saving}
                     aria-label={`Quitar ${dateLabelLocal(key)}`}
-                    className="flex-none rounded-lg p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-500"
+                    className="flex-none rounded-lg p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <TrashIcon className="h-4 w-4" />
                   </button>
