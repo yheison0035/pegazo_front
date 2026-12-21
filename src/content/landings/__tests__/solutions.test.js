@@ -42,4 +42,11 @@ describe('solutions (landings SEO)', () => {
     expect(citas.keywords).toContain('página de citas');
     expect(citas.related.every((r) => getSolutionBySlug(r))).toBe(true);
   });
+
+  it('existe la landing de "llevar las cuentas de mi negocio"', () => {
+    const cuentas = getSolutionBySlug('llevar-las-cuentas-de-mi-negocio');
+    expect(cuentas).not.toBeNull();
+    expect(cuentas.keywords).toContain('llevar las cuentas de mi negocio');
+    expect(cuentas.related.every((r) => getSolutionBySlug(r))).toBe(true);
+  });
 });

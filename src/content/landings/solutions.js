@@ -115,6 +115,39 @@ export const SOLUTIONS = [
     related: ['software-de-facturacion', 'software-punto-de-venta', 'crm-para-negocios'],
   },
   {
+    slug: 'llevar-las-cuentas-de-mi-negocio',
+    eyebrow: 'Cuentas del negocio',
+    metaTitle: 'Cómo llevar las cuentas de mi negocio sin cuadernos ni Excel',
+    h1: 'Lleva las cuentas de tu negocio sin ser contador',
+    metaDescription:
+      'Pegazo lleva las cuentas de tu negocio por ti: registra ventas y gastos, te dice cuánto te queda y cómo va tu caja día a día. Adiós al cuaderno y al Excel.',
+    keywords: [
+      'llevar las cuentas de mi negocio',
+      'cómo llevar las cuentas de un negocio',
+      'controlar ingresos y gastos',
+      'cuánto gana mi negocio',
+      'organizar las cuentas del negocio',
+    ],
+    intro:
+      '¿Terminas el día sin saber cuánto te quedó de verdad? Pegazo lleva las cuentas por ti sin que seas contador ni pelees con fórmulas: anotas lo que vendes y lo que gastas, y el sistema te dice cuánto entró, cuánto salió y cuánto te queda. Se acabaron el cuaderno, los papelitos y el Excel.',
+    features: [
+      ['Lo que entra y lo que sale', 'Cada venta y cada gasto quedan registrados y organizados por categoría, sin cuentas a mano.'],
+      ['Cuánto te queda de verdad', 'No solo cuánto vendiste: Pegazo te muestra la utilidad real después de gastos.'],
+      ['Tu caja al día', 'Cierre de caja con arqueo para saber si el efectivo cuadra y detectar faltantes a tiempo.'],
+      ['Fiado bajo control', 'Lleva quién te debe, cuánto y desde cuándo, con abonos, saldos y recordatorios.'],
+      ['Reportes fáciles de entender', 'Ventas del día, la semana o el mes y qué producto te deja más, en gráficos claros.'],
+      ['Siempre a la mano', 'Tus cuentas viven en la nube: las consultas desde el celular o el computador, cuando quieras.'],
+    ],
+    closing:
+      'Dejar de adivinar cómo va tu negocio empieza por tener las cuentas claras. Pegazo te las lleva para que tú decidas con datos, no con corazonadas.',
+    faq: [
+      ['¿Necesito saber de contabilidad para usarlo?', 'No. Pegazo está pensado para el dueño del negocio: anotas ventas y gastos y el sistema hace las cuentas, te muestra cuánto te queda y cómo va tu caja, en palabras sencillas.'],
+      ['¿Reemplaza el cuaderno o el Excel donde llevo las cuentas?', 'Sí. Todo queda en un solo lugar, ordenado y sin errores de suma: olvídate de pasar cuentas a mano o de perder un papelito.'],
+      ['¿Puedo ver cuánto me está quedando cada día o cada mes?', 'Sí. Pegazo calcula tu utilidad y te da reportes por día, semana o mes para que sepas qué tan bien va el negocio y qué te deja más.'],
+    ],
+    related: ['software-contable', 'software-punto-de-venta', 'crm-para-negocios'],
+  },
+  {
     slug: 'software-de-citas-y-agendamiento',
     eyebrow: 'Citas y reservas',
     metaTitle: 'Software de citas y página de reservas online',
