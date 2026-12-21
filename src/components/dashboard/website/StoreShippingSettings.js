@@ -338,14 +338,14 @@ export default function StoreShippingSettings() {
 
       {/* Transportadoras */}
       <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="flex items-start justify-between gap-3">
-          <div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
             <h2 className="text-base font-bold text-gray-800">Transportadoras (envío / contra entrega)</h2>
             <p className="text-sm text-gray-500">
               Define tarifas y <b>tiempos de entrega</b> por destino. El cliente los verá al elegir su ciudad.
             </p>
           </div>
-          <div className="flex flex-none gap-2">
+          <div className="flex flex-wrap gap-2 sm:flex-none">
             <Button onClick={loadSuggested} variant="secondary">
               Cargar sugeridas
             </Button>
@@ -385,10 +385,10 @@ export default function StoreShippingSettings() {
                 c.enabled ? 'border-gray-200' : 'border-gray-100 bg-gray-50/60'
               }`}
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                   <TruckIcon
-                    className={`h-5 w-5 ${
+                    className={`h-5 w-5 flex-none ${
                       c.enabled ? 'text-orange-500' : 'text-gray-400'
                     }`}
                   />
@@ -397,15 +397,15 @@ export default function StoreShippingSettings() {
                       value={c.name}
                       onChange={(e) => updateCarrier(i, { name: e.target.value })}
                       placeholder="Nombre (ej: Interrapidísimo)"
-                      className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm font-semibold focus:border-orange-400 focus:outline-none"
+                      className="min-w-0 flex-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm font-semibold focus:border-orange-400 focus:outline-none sm:flex-none"
                     />
                   ) : (
-                    <span className="text-sm font-semibold text-gray-500">
+                    <span className="truncate text-sm font-semibold text-gray-500">
                       {c.name || 'Transportadora'}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-none items-center justify-end gap-3">
                   <label className="flex items-center gap-1.5 text-xs text-gray-600">
                     Activa <Toggle checked={c.enabled} onChange={(v) => updateCarrier(i, { enabled: v })} />
                   </label>
