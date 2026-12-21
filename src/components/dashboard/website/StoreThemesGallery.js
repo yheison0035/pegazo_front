@@ -50,9 +50,9 @@ export default function StoreThemesGallery({ activeId = 'default', domain }) {
             {/* Muestra de colores + etiqueta */}
             <div className="mb-3 flex items-center justify-between">
               <div className="flex gap-1.5">
-                {(pkg.preview || []).map((color) => (
+                {(pkg.preview || []).map((color, i) => (
                   <span
-                    key={color}
+                    key={`${color}-${i}`}
                     style={{ backgroundColor: color }}
                     className="h-6 w-6 rounded-full border border-black/10"
                   />

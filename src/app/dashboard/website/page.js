@@ -1084,75 +1084,77 @@ export default function WebsitePage() {
                       <img
                         src={banner.image}
                         alt={banner.title || 'Banner'}
-                        className="h-16 w-28 rounded object-cover"
+                        className="h-16 w-full rounded object-cover sm:w-28"
                       />
 
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-800">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-gray-800">
                           {banner.title || 'Sin título'}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="truncate text-xs text-gray-500">
                           {banner.subtitle || '—'}
                         </p>
                       </div>
 
-                      {/* Cambiar la imagen del banner ya creado */}
-                      <label
-                        className="flex cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
-                        title="Cambiar imagen del banner"
-                      >
-                        <ArrowUpTrayIcon className="h-4 w-4" />
-                        {uploading === `banner-${banner.id}`
-                          ? 'Subiendo…'
-                          : 'Cambiar imagen'}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          disabled={uploading === `banner-${banner.id}`}
-                          onChange={(e) =>
-                            handleReplaceBannerImage(banner, e.target.files?.[0])
+                      <div className="flex flex-wrap items-center gap-2">
+                        {/* Cambiar la imagen del banner ya creado */}
+                        <label
+                          className="flex cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                          title="Cambiar imagen del banner"
+                        >
+                          <ArrowUpTrayIcon className="h-4 w-4" />
+                          {uploading === `banner-${banner.id}`
+                            ? 'Subiendo…'
+                            : 'Cambiar imagen'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={uploading === `banner-${banner.id}`}
+                            onChange={(e) =>
+                              handleReplaceBannerImage(banner, e.target.files?.[0])
+                            }
+                          />
+                        </label>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            editingBanner?.id === banner.id
+                              ? setEditingBanner(null)
+                              : startEditBanner(banner)
                           }
-                        />
-                      </label>
+                          className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
+                            editingBanner?.id === banner.id
+                              ? 'border-orange-300 bg-orange-50 text-orange-600'
+                              : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+                          }`}
+                        >
+                          <PencilSquareIcon className="h-4 w-4" />
+                          Editar
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          editingBanner?.id === banner.id
-                            ? setEditingBanner(null)
-                            : startEditBanner(banner)
-                        }
-                        className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
-                          editingBanner?.id === banner.id
-                            ? 'border-orange-300 bg-orange-50 text-orange-600'
-                            : 'border-gray-300 text-gray-600 hover:bg-gray-50'
-                        }`}
-                      >
-                        <PencilSquareIcon className="h-4 w-4" />
-                        Editar
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleBanner(banner)}
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${
+                            banner.active
+                              ? 'bg-green-50 text-green-600'
+                              : 'bg-gray-100 text-gray-500'
+                          }`}
+                        >
+                          {banner.active ? 'Visible' : 'Oculto'}
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleToggleBanner(banner)}
-                        className={`rounded-full px-3 py-1 text-xs font-medium ${
-                          banner.active
-                            ? 'bg-green-50 text-green-600'
-                            : 'bg-gray-100 text-gray-500'
-                        }`}
-                      >
-                        {banner.active ? 'Visible' : 'Oculto'}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setBannerToDelete(banner)}
-                        className="text-gray-400 hover:text-red-500"
-                        aria-label="Eliminar banner"
-                      >
-                        <TrashIcon className="h-5 w-5" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setBannerToDelete(banner)}
+                          className="ml-auto text-gray-400 hover:text-red-500 sm:ml-0"
+                          aria-label="Eliminar banner"
+                        >
+                          <TrashIcon className="h-5 w-5" />
+                        </button>
+                      </div>
                     </div>
 
                     {/* Editor de textos del banner */}

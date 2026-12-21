@@ -15,7 +15,7 @@ export const WEBSITE_THEMES = [
     id: 'moderno',
     name: 'Moderno',
     description: 'Limpio y minimalista, con acentos en azul.',
-    preview: ['#111827', '#1f2937', '#2563eb', '#2563eb'],
+    preview: ['#111827', '#1f2937', '#3b82f6', '#2563eb'],
   },
   {
     id: 'vibrante',
