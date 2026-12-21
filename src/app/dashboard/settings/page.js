@@ -530,12 +530,61 @@ const WEEK_DAYS = [
   [0, 'Domingo'],
 ];
 
+// Interruptor Abierto/Cerrado reutilizable (horario del día / excepción).
+function OpenToggle({ open, onChange, disabled }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={open}
+      aria-label={open ? 'Abierto' : 'Cerrado'}
+      disabled={disabled}
+      onClick={() => onChange(!open)}
+      className={`relative inline-flex h-6 w-11 flex-none items-center rounded-full transition ${
+        open ? 'bg-emerald-500' : 'bg-gray-300'
+      } disabled:opacity-50`}
+    >
+      <span
+        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+          open ? 'translate-x-5' : 'translate-x-0.5'
+        }`}
+      />
+    </button>
+  );
+}
+
+// Lista de horas (0..23) etiquetadas "HH:00" para los selectores.
+const HOUR_OPTS = Array.from({ length: 24 }, (_, i) => i);
+const hourLabel = (h) => `${String(h).padStart(2, '0')}:00`;
+
+// Etiqueta legible de una fecha 'YYYY-MM-DD' (se construye en local para no
+// correrse un día por zona horaria).
+function dateLabelLocal(key) {
+  const [y, m, d] = String(key).split('-').map(Number);
+  if (!y || !m || !d) return key;
+  const dt = new Date(y, m - 1, d);
+  const s = dt.toLocaleDateString('es-CO', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+const hoursSelCls =
+  'rounded-lg border border-gray-200 px-2 py-1.5 text-sm focus:border-orange-400 focus:outline-none disabled:bg-gray-50 disabled:text-gray-400';
+
 export function HoursCard({ initial }) {
   const [days, setDays] = useState(() => {
     const base = {};
     for (const [idx] of WEEK_DAYS) base[idx] = { open: 9, close: 20, closed: false };
     return base;
   });
+  // Excepciones por fecha concreta (días especiales). { 'YYYY-MM-DD': {open,close,closed} }
+  const [overrides, setOverrides] = useState({});
+  // Formulario para agregar una excepción.
+  const [exForm, setExForm] = useState({ date: '', open: 9, close: 20, closed: false });
   const [saving, setSaving] = useState(false);
   const [alert, setAlert] = useState({});
   // Cada local maneja su propio horario. El administrador queda en su local (el
@@ -553,18 +602,35 @@ export function HoursCard({ initial }) {
     setDays(next);
   };
 
+  const applyOverrides = (ov) => {
+    const clean = {};
+    if (ov && typeof ov === 'object') {
+      for (const [k, v] of Object.entries(ov)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v) continue;
+        clean[k] = {
+          open: v.open ?? 9,
+          close: v.close ?? 20,
+          closed: !!v.closed,
+        };
+      }
+    }
+    setOverrides(clean);
+  };
+
   useEffect(() => {
     if (!initial) return;
     applyWeek(initial.weekHours, initial.openHour ?? 9, initial.closeHour ?? 20);
+    applyOverrides(initial.dateOverrides);
   }, [initial]);
 
-  // El dueño cambia de sede: recarga el horario de ESE local.
+  // El dueño cambia de sede: recarga el horario y las excepciones de ESE local.
   useEffect(() => {
     if (!viewLocal) return;
     getCompanySettings({ localId: viewLocal })
       .then((r) => {
         const d = r?.data || {};
         applyWeek(d.weekHours, d.openHour ?? 9, d.closeHour ?? 20);
+        applyOverrides(d.dateOverrides);
       })
       .catch(() => {});
   }, [viewLocal]);
@@ -582,11 +648,35 @@ export function HoursCard({ initial }) {
     });
   };
 
+  const addOverride = () => {
+    const key = exForm.date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+      setAlert({ type: 'error', message: 'Elige una fecha para el día especial.' });
+      return;
+    }
+    let open = Number(exForm.open) || 0;
+    let close = Number(exForm.close) || 0;
+    if (!exForm.closed && close <= open) close = Math.min(23, open + 1);
+    setOverrides((prev) => ({
+      ...prev,
+      [key]: { open, close, closed: !!exForm.closed },
+    }));
+    setExForm({ date: '', open: 9, close: 20, closed: false });
+  };
+
+  const removeOverride = (key) =>
+    setOverrides((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+
   const save = async () => {
     setSaving(true);
     try {
       await updateCompanyHours({
         weekHours: days,
+        dateOverrides: overrides,
         ...(viewLocal ? { localId: Number(viewLocal) } : {}),
       });
       setAlert({ type: 'success', message: 'Horario actualizado.' });
@@ -597,9 +687,8 @@ export function HoursCard({ initial }) {
     }
   };
 
-  const hours = Array.from({ length: 24 }, (_, i) => i);
-  const selCls =
-    'rounded-lg border border-gray-200 px-2 py-1.5 text-sm focus:border-orange-400 focus:outline-none disabled:bg-gray-50 disabled:text-gray-400';
+  // Excepciones ordenadas por fecha ascendente para la lista.
+  const overrideKeys = Object.keys(overrides).sort();
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -611,8 +700,8 @@ export function HoursCard({ initial }) {
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-bold text-gray-800">Horario de atención</h2>
             <p className="text-sm text-gray-500">
-              Cada sede maneja su propio horario. Define el de cada día (o cierra un
-              día); solo se agendan citas dentro de estas horas.
+              Cada sede maneja su propio horario. Define el de cada día (o ciérralo);
+              solo se agendan citas dentro de estas horas.
             </p>
           </div>
         </div>
@@ -632,55 +721,173 @@ export function HoursCard({ initial }) {
         </div>
       </div>
 
-      <div className="mt-4 divide-y divide-gray-100">
+      {/* ── Horario semanal ── */}
+      <div className="mt-4 space-y-2">
         {WEEK_DAYS.map(([idx, label]) => {
           const d = days[idx] || { open: 9, close: 20, closed: false };
+          const isOpen = !d.closed;
           return (
-            <div key={idx} className="flex flex-wrap items-center gap-3 py-2.5">
-              <span className="w-24 flex-none text-sm font-medium text-gray-700">
-                {label}
-              </span>
+            <div
+              key={idx}
+              className={`flex flex-col gap-2 rounded-xl border p-3 transition sm:flex-row sm:items-center sm:gap-4 ${
+                isOpen ? 'border-gray-100' : 'border-gray-100 bg-gray-50'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-3 sm:w-40 sm:flex-none">
+                <span className="text-sm font-semibold text-gray-700">{label}</span>
+                <OpenToggle
+                  open={isOpen}
+                  onChange={(v) => setDay(idx, { closed: !v })}
+                />
+              </div>
+              {isOpen ? (
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label={`${label} abre`}
+                    value={d.open}
+                    onChange={(e) => setDay(idx, { open: Number(e.target.value) })}
+                    className={hoursSelCls}
+                  >
+                    {HOUR_OPTS.map((h) => (
+                      <option key={h} value={h}>
+                        {hourLabel(h)}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-gray-400">a</span>
+                  <select
+                    aria-label={`${label} cierra`}
+                    value={d.close}
+                    onChange={(e) => setDay(idx, { close: Number(e.target.value) })}
+                    className={hoursSelCls}
+                  >
+                    {HOUR_OPTS.map((h) => (
+                      <option key={h} value={h}>
+                        {hourLabel(h)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <span className="text-sm font-medium text-gray-400">Cerrado</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ── Días especiales (excepciones por fecha) ── */}
+      <div className="mt-6 rounded-xl border border-dashed border-orange-200 bg-orange-50/40 p-4">
+        <h3 className="text-sm font-bold text-gray-800">Días especiales</h3>
+        <p className="mt-0.5 text-xs text-gray-500">
+          Cambia el horario de una fecha puntual (festivos, jornadas especiales)
+          sin afectar el resto de días. Mandan sobre el horario semanal solo ese día.
+        </p>
+
+        {/* Agregar excepción */}
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="flex flex-col">
+            <label className="mb-1 text-[11px] font-medium text-gray-500">Fecha</label>
+            <input
+              type="date"
+              value={exForm.date}
+              onChange={(e) => setExForm((f) => ({ ...f, date: e.target.value }))}
+              className="rounded-lg border border-gray-200 px-2 py-1.5 text-sm focus:border-orange-400 focus:outline-none"
+            />
+          </div>
+          <label className="flex items-center gap-1.5 text-sm text-gray-600 sm:pb-2">
+            <input
+              type="checkbox"
+              checked={exForm.closed}
+              onChange={(e) =>
+                setExForm((f) => ({ ...f, closed: e.target.checked }))
+              }
+              className="h-4 w-4 accent-orange-500"
+            />
+            Cerrado ese día
+          </label>
+          {!exForm.closed && (
+            <div className="flex flex-col">
+              <label className="mb-1 text-[11px] font-medium text-gray-500">Horario</label>
               <div className="flex items-center gap-2">
                 <select
-                  aria-label={`${label} abre`}
-                  value={d.open}
-                  disabled={d.closed}
-                  onChange={(e) => setDay(idx, { open: Number(e.target.value) })}
-                  className={selCls}
+                  aria-label="Excepción abre"
+                  value={exForm.open}
+                  onChange={(e) =>
+                    setExForm((f) => ({ ...f, open: Number(e.target.value) }))
+                  }
+                  className={hoursSelCls}
                 >
-                  {hours.map((h) => (
+                  {HOUR_OPTS.map((h) => (
                     <option key={h} value={h}>
-                      {String(h).padStart(2, '0')}:00
+                      {hourLabel(h)}
                     </option>
                   ))}
                 </select>
                 <span className="text-gray-400">a</span>
                 <select
-                  aria-label={`${label} cierra`}
-                  value={d.close}
-                  disabled={d.closed}
-                  onChange={(e) => setDay(idx, { close: Number(e.target.value) })}
-                  className={selCls}
+                  aria-label="Excepción cierra"
+                  value={exForm.close}
+                  onChange={(e) =>
+                    setExForm((f) => ({ ...f, close: Number(e.target.value) }))
+                  }
+                  className={hoursSelCls}
                 >
-                  {hours.map((h) => (
+                  {HOUR_OPTS.map((h) => (
                     <option key={h} value={h}>
-                      {String(h).padStart(2, '0')}:00
+                      {hourLabel(h)}
                     </option>
                   ))}
                 </select>
               </div>
-              <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-sm text-gray-600">
-                <input
-                  type="checkbox"
-                  checked={d.closed}
-                  onChange={(e) => setDay(idx, { closed: e.target.checked })}
-                  className="h-4 w-4 accent-orange-500"
-                />
-                Cerrado
-              </label>
             </div>
-          );
-        })}
+          )}
+          <button
+            type="button"
+            onClick={addOverride}
+            className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-orange-600 sm:ml-auto"
+          >
+            Agregar
+          </button>
+        </div>
+
+        {/* Lista de excepciones */}
+        {overrideKeys.length > 0 ? (
+          <ul className="mt-3 space-y-2">
+            {overrideKeys.map((key) => {
+              const ov = overrides[key];
+              return (
+                <li
+                  key={key}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 bg-white px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-gray-700">
+                      {dateLabelLocal(key)}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {ov.closed
+                        ? 'Cerrado'
+                        : `${hourLabel(ov.open)} a ${hourLabel(ov.close)}`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeOverride(key)}
+                    aria-label={`Quitar ${dateLabelLocal(key)}`}
+                    className="flex-none rounded-lg p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-500"
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="mt-3 text-xs text-gray-400">
+            No hay días especiales configurados.
+          </p>
+        )}
       </div>
 
       <div className="mt-5">

@@ -39,19 +39,19 @@ describe('HoursCard · horario por día', () => {
     expect(screen.getByLabelText('Lunes cierra')).toHaveValue('14');
   });
 
-  it('al marcar "Cerrado" deshabilita las horas de ese día', () => {
+  it('al apagar el día (Cerrado) se ocultan las horas de ese día', () => {
     render(<HoursCard initial={{ openHour: 9, closeHour: 20 }} />);
     const row = screen.getByText('Domingo').closest('div');
-    const cerrado = row.querySelector('input[type="checkbox"]');
-    fireEvent.click(cerrado);
-    expect(screen.getByLabelText('Domingo abre')).toBeDisabled();
+    const toggle = row.querySelector('button[role="switch"]');
+    fireEvent.click(toggle);
+    expect(screen.queryByLabelText('Domingo abre')).not.toBeInTheDocument();
   });
 
-  it('guarda enviando weekHours con el día cerrado marcado', async () => {
+  it('guarda enviando weekHours con el día cerrado', async () => {
     render(<HoursCard initial={{ openHour: 9, closeHour: 20 }} />);
-    // Cerrar el domingo (clave 0).
+    // Cerrar el domingo (clave 0) con su interruptor.
     const row = screen.getByText('Domingo').closest('div');
-    fireEvent.click(row.querySelector('input[type="checkbox"]'));
+    fireEvent.click(row.querySelector('button[role="switch"]'));
     // Cambiar la apertura del lunes (clave 1) a las 11:00.
     fireEvent.change(screen.getByLabelText('Lunes abre'), { target: { value: '11' } });
 
@@ -63,5 +63,35 @@ describe('HoursCard · horario por día', () => {
     const payload = companyMock.updateCompanyHours.mock.calls[0][0];
     expect(payload.weekHours[0].closed).toBe(true); // domingo cerrado
     expect(payload.weekHours[1].open).toBe(11); // lunes abre a las 11
+  });
+
+  it('agrega un día especial (excepción por fecha) y lo envía en dateOverrides', async () => {
+    render(
+      <HoursCard
+        initial={{
+          openHour: 9,
+          closeHour: 20,
+          dateOverrides: { '2026-12-25': { open: 9, close: 20, closed: true } },
+        }}
+      />,
+    );
+    // La excepción inicial se muestra como "Cerrado".
+    expect(screen.getByText('Cerrado')).toBeInTheDocument();
+
+    // Agregar una nueva excepción abierta 8:00-12:00 para el 24/12.
+    const dateInput = document.querySelector('input[type="date"]');
+    fireEvent.change(dateInput, { target: { value: '2026-12-24' } });
+    fireEvent.change(screen.getByLabelText('Excepción abre'), { target: { value: '8' } });
+    fireEvent.change(screen.getByLabelText('Excepción cierra'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar' }));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    });
+
+    await waitFor(() => expect(companyMock.updateCompanyHours).toHaveBeenCalledTimes(1));
+    const payload = companyMock.updateCompanyHours.mock.calls[0][0];
+    expect(payload.dateOverrides['2026-12-25'].closed).toBe(true);
+    expect(payload.dateOverrides['2026-12-24']).toEqual({ open: 8, close: 12, closed: false });
   });
 });
