@@ -93,6 +93,9 @@ describe('HoursCard · horario por día', () => {
     const payload = companyMock.updateCompanyHours.mock.calls[0][0];
     expect(payload.dateOverrides['2026-12-25'].closed).toBe(true);
     expect(payload.dateOverrides['2026-12-24']).toEqual({ open: 8, close: 12, closed: false });
+    // CLAVE: agregar un día especial NO debe enviar el horario semanal, para no
+    // "congelar" una sede que hereda el horario general.
+    expect(payload.weekHours).toBeUndefined();
   });
 
   it('al eliminar un día especial persiste de inmediato sin esa fecha', async () => {
@@ -113,6 +116,25 @@ describe('HoursCard · horario por día', () => {
     await waitFor(() => expect(companyMock.updateCompanyHours).toHaveBeenCalledTimes(1));
     const payload = companyMock.updateCompanyHours.mock.calls[0][0];
     expect(payload.dateOverrides['2026-12-25']).toBeUndefined();
+    expect(payload.weekHours).toBeUndefined();
     expect(screen.getByText('No hay días especiales configurados.')).toBeInTheDocument();
+  });
+
+  it('en General avisa que el horario aplica a todas las sedes', () => {
+    render(<HoursCard initial={{ openHour: 9, closeHour: 20 }} />);
+    expect(
+      screen.getByText(/aplica a todas las sedes/i),
+    ).toBeInTheDocument();
+  });
+
+  it('al Guardar el horario semanal envía weekHours (crea/actualiza el de la sede)', async () => {
+    render(<HoursCard initial={{ openHour: 9, closeHour: 20 }} />);
+    fireEvent.change(screen.getByLabelText('Lunes abre'), { target: { value: '7' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    });
+    await waitFor(() => expect(companyMock.updateCompanyHours).toHaveBeenCalledTimes(1));
+    const payload = companyMock.updateCompanyHours.mock.calls[0][0];
+    expect(payload.weekHours[1].open).toBe(7);
   });
 });

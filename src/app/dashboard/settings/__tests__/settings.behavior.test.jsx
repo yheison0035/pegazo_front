@@ -124,7 +124,7 @@ describe('Ajustes · Mi empresa', () => {
     expect(call.body.weekHours).toBeTruthy();
     expect(call.body.weekHours[1].open).toBe(8); // lunes abre a las 8
     expect(call.body.weekHours[0]).toBeTruthy(); // domingo incluido
-    await expectToast('success', 'Horario actualizado');
+    await expectToast('success', 'Horario general actualizado');
   });
 
   // Nota: la tarjeta "Correo del negocio" (MailCard) existe en el código pero no

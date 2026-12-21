@@ -590,6 +590,11 @@ export function HoursCard({ initial }) {
   // Cada local maneja su propio horario. El administrador queda en su local (el
   // backend lo resuelve). El dueño elige la sede con el desplegable.
   const [viewLocal, setViewLocal] = useState('');
+  // ¿La sede en pantalla tiene horario semanal PROPIO? (si no, hereda el general).
+  const [hoursOwn, setHoursOwn] = useState(false);
+  // Sede efectiva que resuelve el backend (el admin queda fijo en la suya aunque
+  // no vea el selector). null = se está editando el horario GENERAL de la empresa.
+  const [scopeLocal, setScopeLocal] = useState(null);
 
   const applyWeek = (wh, o = 9, c = 20) => {
     const next = {};
@@ -621,6 +626,8 @@ export function HoursCard({ initial }) {
     if (!initial) return;
     applyWeek(initial.weekHours, initial.openHour ?? 9, initial.closeHour ?? 20);
     applyOverrides(initial.dateOverrides);
+    setHoursOwn(!!initial.hoursOwn);
+    setScopeLocal(initial.hoursLocalId ?? null);
   }, [initial]);
 
   // El dueño cambia de sede: recarga el horario y las excepciones de ESE local
@@ -637,6 +644,8 @@ export function HoursCard({ initial }) {
         const d = r?.data || {};
         applyWeek(d.weekHours, d.openHour ?? 9, d.closeHour ?? 20);
         applyOverrides(d.dateOverrides);
+        setHoursOwn(!!d.hoursOwn);
+        setScopeLocal(d.hoursLocalId ?? null);
       })
       .catch(() => {});
   }, [viewLocal]);
@@ -654,26 +663,20 @@ export function HoursCard({ initial }) {
     });
   };
 
-  // Persiste el horario (semanal + días especiales) de la sede en contexto y
-  // sincroniza el estado local con lo que confirma el servidor.
-  const persist = async (nextDays, nextOverrides, okMsg) => {
+  // Guarda SOLO las excepciones por fecha (días especiales) de la sede. NO envía
+  // el horario semanal, para no "congelar" una sede que hereda el general.
+  const persistOverrides = async (nextOverrides, okMsg) => {
     setSaving(true);
     try {
       const res = await updateCompanyHours({
-        weekHours: nextDays,
         dateOverrides: nextOverrides,
         ...(viewLocal ? { localId: Number(viewLocal) } : {}),
       });
       const d = res?.data;
-      if (d) {
-        applyWeek(d.weekHours, d.openHour ?? 9, d.closeHour ?? 20);
-        applyOverrides(d.dateOverrides);
-      }
-      setAlert({ type: 'success', message: okMsg || 'Horario actualizado.' });
-      return true;
+      if (d) applyOverrides(d.dateOverrides);
+      setAlert({ type: 'success', message: okMsg || 'Guardado.' });
     } catch (e) {
       setAlert({ type: 'error', message: e.message || 'No se pudo guardar.' });
-      return false;
     } finally {
       setSaving(false);
     }
@@ -695,7 +698,7 @@ export function HoursCard({ initial }) {
     };
     setOverrides(next);
     setExForm({ date: '', open: 9, close: 20, closed: false });
-    await persist(days, next, 'Día especial guardado.');
+    await persistOverrides(next, 'Día especial guardado.');
   };
 
   // Eliminar un día especial también persiste de inmediato.
@@ -703,10 +706,64 @@ export function HoursCard({ initial }) {
     const next = { ...overrides };
     delete next[key];
     setOverrides(next);
-    await persist(days, next, 'Día especial eliminado.');
+    await persistOverrides(next, 'Día especial eliminado.');
   };
 
-  const save = () => persist(days, overrides);
+  // Guardar el horario SEMANAL. En una sede concreta crea/actualiza SU horario
+  // propio (deja de heredar el general); en "General" define el de la empresa.
+  const save = async () => {
+    setSaving(true);
+    try {
+      const res = await updateCompanyHours({
+        weekHours: days,
+        ...(viewLocal ? { localId: Number(viewLocal) } : {}),
+      });
+      const d = res?.data;
+      if (d) {
+        applyWeek(d.weekHours, d.openHour ?? 9, d.closeHour ?? 20);
+        setHoursOwn(!!d.hoursOwn);
+        setScopeLocal(d.hoursLocalId ?? null);
+      }
+      setAlert({
+        type: 'success',
+        message:
+          (d ? d.hoursLocalId != null : !!viewLocal)
+            ? 'Horario de esta sede actualizado.'
+            : 'Horario general actualizado.',
+      });
+    } catch (e) {
+      setAlert({ type: 'error', message: e.message || 'No se pudo guardar.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Hace que esta sede vuelva a usar el horario general (borra el suyo propio).
+  // El admin no ve el selector: el backend resuelve su sede sin enviar localId.
+  const resetToGeneral = async () => {
+    if (scopeLocal == null) return;
+    setSaving(true);
+    try {
+      const res = await updateCompanyHours({
+        resetWeekHours: true,
+        ...(viewLocal ? { localId: Number(viewLocal) } : {}),
+      });
+      const d = res?.data;
+      if (d) {
+        applyWeek(d.weekHours, d.openHour ?? 9, d.closeHour ?? 20);
+        setHoursOwn(!!d.hoursOwn);
+        setScopeLocal(d.hoursLocalId ?? null);
+      }
+      setAlert({
+        type: 'success',
+        message: 'Esta sede ahora usa el horario general.',
+      });
+    } catch (e) {
+      setAlert({ type: 'error', message: e.message || 'No se pudo guardar.' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // Excepciones ordenadas por fecha ascendente para la lista.
   const overrideKeys = Object.keys(overrides).sort();
@@ -741,6 +798,31 @@ export function HoursCard({ initial }) {
           </button>
         </div>
       </div>
+
+      {/* ── Aviso de herencia General ↔ sede ── */}
+      {scopeLocal == null ? (
+        <p className="mt-4 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
+          Este es el horario <strong>general</strong>: aplica a todas las sedes
+          que no tengan el suyo propio.
+        </p>
+      ) : hoursOwn ? (
+        <div className="mt-4 flex flex-col gap-2 rounded-lg border border-orange-200 bg-orange-50/60 px-3 py-2 text-xs text-orange-700 sm:flex-row sm:items-center sm:justify-between">
+          <span>Esta sede tiene su <strong>propio horario</strong> (no sigue al general).</span>
+          <button
+            type="button"
+            onClick={resetToGeneral}
+            disabled={saving}
+            className="flex-none rounded-lg border border-orange-300 bg-white px-2.5 py-1.5 font-semibold text-orange-600 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Usar horario general
+          </button>
+        </div>
+      ) : (
+        <p className="mt-4 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
+          Esta sede usa el <strong>horario general</strong>. Si guardas cambios
+          aquí, pasará a tener su propio horario.
+        </p>
+      )}
 
       {/* ── Horario semanal ── */}
       <div className="mt-4 space-y-2">
