@@ -70,13 +70,15 @@ export default function InventoryValuation({ localId }) {
     <div className="relative space-y-6">
       {loading && <LoadingOverlay />}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-gray-500">
           Cuánto vale tu inventario hoy, a costo y a precio de venta.
         </p>
-        <Button variant="secondary" icon={ArrowDownTrayIcon} onClick={handleExport}>
-          Excel
-        </Button>
+        <div className="shrink-0">
+          <Button variant="secondary" icon={ArrowDownTrayIcon} onClick={handleExport}>
+            Excel
+          </Button>
+        </div>
       </div>
 
       {t && (

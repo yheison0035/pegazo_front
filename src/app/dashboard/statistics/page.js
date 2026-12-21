@@ -343,28 +343,31 @@ export default function Statistics() {
 
         {/* Pestañas + exportar */}
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-          <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5 shadow-sm print:hidden">
-            {TABS.map((tb) =>
-              tb.id === 'inventario'
-                ? { ...tb, label: t.catalogLabel || (t.productPlural !== 'Productos' ? t.productPlural : null) || tb.label }
-                : tb,
-            ).map((tb) => (
-              <button
-                key={tb.id}
-                type="button"
-                onClick={() => setTab(tb.id)}
-                className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition sm:px-4 ${
-                  tab === tb.id
-                    ? 'bg-orange-500 text-white shadow-sm'
-                    : 'text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                {tb.label}
-              </button>
-            ))}
+          {/* En móvil las pestañas hacen scroll horizontal para no desbordar. */}
+          <div className="-mx-1 max-w-full overflow-x-auto px-1 print:hidden">
+            <div className="inline-flex w-max rounded-xl border border-gray-200 bg-white p-0.5 shadow-sm">
+              {TABS.map((tb) =>
+                tb.id === 'inventario'
+                  ? { ...tb, label: t.catalogLabel || (t.productPlural !== 'Productos' ? t.productPlural : null) || tb.label }
+                  : tb,
+              ).map((tb) => (
+                <button
+                  key={tb.id}
+                  type="button"
+                  onClick={() => setTab(tb.id)}
+                  className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition sm:px-4 ${
+                    tab === tb.id
+                      ? 'bg-orange-500 text-white shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {tb.label}
+                </button>
+              ))}
+            </div>
           </div>
           {(tab === 'resumen' || tab === 'gastos') && (
-            <div className="flex items-center gap-2 print:hidden">
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
               <Button
                 variant="secondary"
                 icon={ArrowDownTrayIcon}
@@ -416,7 +419,7 @@ export default function Statistics() {
               : 'hidden'
           }`}
         >
-          <div className="flex flex-col">
+          <div className="flex min-w-[140px] flex-1 flex-col sm:flex-none">
             <label className="mb-1 text-xs font-semibold uppercase text-gray-500">
               Desde
             </label>
@@ -424,10 +427,10 @@ export default function Statistics() {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm sm:w-auto"
             />
           </div>
-          <div className="flex flex-col">
+          <div className="flex min-w-[140px] flex-1 flex-col sm:flex-none">
             <label className="mb-1 text-xs font-semibold uppercase text-gray-500">
               Hasta
             </label>
@@ -435,7 +438,7 @@ export default function Statistics() {
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="rounded-xl border border-gray-200 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm sm:w-auto"
             />
           </div>
           <div className="flex flex-col">
