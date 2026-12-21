@@ -51,16 +51,18 @@ export default function ImpersonationBanner() {
   return (
     <div
       ref={ref}
-      className="fixed inset-x-0 top-0 z-[60] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-400 px-4 py-2 text-sm font-medium text-amber-950 shadow"
+      className="fixed inset-x-0 top-0 z-[60] flex flex-col items-center justify-center gap-1.5 bg-amber-400 px-4 py-2 text-center text-sm font-medium text-amber-950 shadow sm:flex-row sm:gap-x-3"
     >
-      <span className="flex items-center gap-1.5">
-        <EyeIcon className="h-4 w-4" />
-        Estás viendo como <b>{usuario?.company?.name || 'una empresa'}</b> (modo
-        soporte).
+      <span className="inline-flex items-start justify-center gap-1.5">
+        <EyeIcon className="mt-0.5 h-4 w-4 flex-none" />
+        <span>
+          Estás viendo como <b>{usuario?.company?.name || 'una empresa'}</b>{' '}
+          (modo soporte).
+        </span>
       </span>
       <button
         onClick={back}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-950 px-3 py-1 text-xs font-semibold text-white hover:bg-black"
+        className="inline-flex flex-none items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-950 px-3 py-1 text-xs font-semibold text-white hover:bg-black"
       >
         <ArrowUturnLeftIcon className="h-3.5 w-3.5" />
         Volver a plataforma
