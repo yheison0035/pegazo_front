@@ -4,6 +4,11 @@ export async function getBankStatus(localId) {
   const qs = localId ? `?localId=${Number(localId)}` : '';
   return apiFetch(`/bank/status${qs}`);
 }
+// Estado de salud del canal (recibiendo / sin recibir hace X / roto / nunca).
+export async function getBankHealth(localId) {
+  const qs = localId ? `?localId=${Number(localId)}` : '';
+  return apiFetch(`/bank/health${qs}`);
+}
 export async function enableBank(dto = {}) {
   return apiFetch('/bank/enable', {
     method: 'POST',

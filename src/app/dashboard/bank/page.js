@@ -9,6 +9,7 @@ import {
   SpeakerWaveIcon,
   TrashIcon,
   BookOpenIcon,
+  ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
 import { Roles, ALL_EXCEPT_BARBER } from '@/config/roles';
@@ -31,6 +32,7 @@ import {
 } from '@/lib/bankSound';
 import {
   getBankStatus,
+  getBankHealth,
   enableBank,
   disableBank,
   regenerateBankToken,
@@ -41,6 +43,57 @@ import {
 } from '@/lib/api/routes/bank';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
+
+// Traduce el estado de salud del canal a un semáforo legible para el cliente.
+function healthView(h) {
+  const d = h?.daysSinceLast;
+  const dias = (n) => `${n} día${n === 1 ? '' : 's'}`;
+  switch (h?.status) {
+    case 'ok':
+      return {
+        tone: 'ok',
+        label: 'Recibiendo bien',
+        desc: 'Las consignaciones están entrando con normalidad.',
+      };
+    case 'en_riesgo':
+      return {
+        tone: 'warn',
+        label: `Activo, pero sin recibir hace ${dias(d ?? 0)}`,
+        desc: 'No ha entrado ninguna consignación. Puede que el ayudante esté apagado o apuntando al enlace viejo. Revisa la conexión.',
+        cta: 'full',
+      };
+    case 'roto':
+      return {
+        tone: 'bad',
+        label: 'Tu ayudante usa el enlace viejo',
+        desc: 'Se están recibiendo avisos con la llave anterior, así que no entran a Pegazo. Actualiza el ayudante con el enlace nuevo.',
+        cta: 'update',
+      };
+    case 'nunca':
+      return {
+        tone: 'info',
+        label: 'Aún no ha entrado ninguna consignación',
+        desc: 'Conéctalo con la guía paso a paso para empezar a recibir los avisos.',
+        cta: 'full',
+      };
+    case 'off':
+      return {
+        tone: 'off',
+        label: 'Desactivado',
+        desc: 'Actívalo para recibir los avisos.',
+      };
+    default:
+      return null;
+  }
+}
+
+const HEALTH_TONE = {
+  ok: { dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+  warn: { dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-800 ring-amber-200' },
+  bad: { dot: 'bg-red-500', pill: 'bg-red-50 text-red-700 ring-red-200' },
+  info: { dot: 'bg-blue-500', pill: 'bg-blue-50 text-blue-700 ring-blue-200' },
+  off: { dot: 'bg-gray-400', pill: 'bg-gray-100 text-gray-600 ring-gray-200' },
+};
 
 export default function BankPage() {
   const { usuario, setUsuario } = useAuth();
@@ -65,6 +118,7 @@ export default function BankPage() {
   };
 
   const [status, setStatus] = useState(null); // {enabled, token}
+  const [health, setHealth] = useState(null); // {status, lastDepositAt, daysSinceLast, ...}
   const [deposits, setDeposits] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -110,6 +164,19 @@ export default function BankPage() {
     }
   }, [activeLocal]);
 
+  // Estado de SALUD real del canal (recibiendo / sin recibir / roto / nunca).
+  // Se refresca en el mismo intervalo que el historial para reflejar al instante
+  // cuando entra una consignación (o cuando lleva días sin entrar).
+  const loadHealth = useCallback(async () => {
+    if (!isOwner) return;
+    try {
+      const h = await getBankHealth(activeLocal);
+      if (h?.data) setHealth(h.data);
+    } catch {
+      /* ignora: no debe romper la pantalla */
+    }
+  }, [isOwner, activeLocal]);
+
   // Carga la configuración UNA sola vez (al entrar). No se re-consulta en
   // intervalo para no pisar lo que el dueño esté escribiendo.
   const loadStatus = useCallback(async () => {
@@ -129,12 +196,15 @@ export default function BankPage() {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      await Promise.all([loadDeposits(), loadStatus()]);
+      await Promise.all([loadDeposits(), loadStatus(), loadHealth()]);
       setLoading(false);
     })();
-    const t = setInterval(loadDeposits, 15000); // solo el historial
+    const t = setInterval(() => {
+      loadDeposits();
+      loadHealth();
+    }, 15000); // historial + semáforo de salud
     return () => clearInterval(t);
-  }, [loadDeposits, loadStatus]);
+  }, [loadDeposits, loadStatus, loadHealth]);
 
   const toggle = async () => {
     setBusy(true);
@@ -144,6 +214,7 @@ export default function BankPage() {
         : await enableBank(activeLocal ? { localId: activeLocal } : {});
       setStatus((s) => ({ ...(s || {}), ...res.data }));
       syncSession(!!res.data?.enabled);
+      loadHealth();
     } catch (e) {
       setAlert({ type: 'error', message: e.message || 'No se pudo cambiar' });
     } finally {
@@ -271,15 +342,38 @@ export default function BankPage() {
         {isOwner && (
           <div className="mb-6 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-semibold text-gray-800">
                   Aviso de consignaciones
                 </h2>
-                <p className="text-sm text-gray-500">
-                  {status?.enabled
-                    ? 'Activo: las consignaciones se anuncian solas.'
-                    : 'Desactivado. Actívalo para recibir los avisos.'}
-                </p>
+                {(() => {
+                  const hv = healthView(health);
+                  if (!hv) {
+                    return (
+                      <p className="text-sm text-gray-500">
+                        {status?.enabled
+                          ? 'Activo: las consignaciones se anuncian solas.'
+                          : 'Desactivado. Actívalo para recibir los avisos.'}
+                      </p>
+                    );
+                  }
+                  const tone = HEALTH_TONE[hv.tone] || HEALTH_TONE.off;
+                  return (
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${tone.pill}`}
+                      >
+                        <span className={`h-2 w-2 rounded-full ${tone.dot}`} />
+                        {hv.label}
+                      </span>
+                      {hv.tone === 'ok' && health?.lastDepositAt && (
+                        <span className="text-xs text-gray-400">
+                          última: {formatDateTime(health.lastDepositAt)}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
               <Button
                 variant={status?.enabled ? 'danger-soft' : 'primary'}
@@ -289,6 +383,40 @@ export default function BankPage() {
                 {status?.enabled ? 'Desactivar' : 'Activar'}
               </Button>
             </div>
+
+            {/* Alerta contextual cuando algo no va bien (en riesgo / roto / nunca). */}
+            {(() => {
+              const hv = healthView(health);
+              if (!hv || !['warn', 'bad', 'info'].includes(hv.tone)) return null;
+              const tone = HEALTH_TONE[hv.tone];
+              return (
+                <div
+                  className={`mt-4 flex flex-col gap-3 rounded-xl p-3 ring-1 sm:flex-row sm:items-center sm:justify-between ${tone.pill}`}
+                >
+                  <div className="flex items-start gap-2">
+                    <ExclamationTriangleIcon className="h-5 w-5 flex-none" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">{hv.label}</p>
+                      <p className="text-xs opacity-90">{hv.desc}</p>
+                    </div>
+                  </div>
+                  {status?.enabled && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSetupMode(hv.cta === 'update' ? 'update' : 'full');
+                        setShowSetup(true);
+                      }}
+                      className="flex-none rounded-lg bg-white/80 px-3 py-2 text-xs font-bold text-gray-800 ring-1 ring-black/5 transition hover:bg-white"
+                    >
+                      {hv.cta === 'update'
+                        ? 'Actualizar el ayudante'
+                        : 'Revisar la conexión'}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
 
             {status?.enabled && webhook && (
               <div className="mt-4 space-y-3">
