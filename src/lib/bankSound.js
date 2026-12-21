@@ -252,14 +252,26 @@ export function speak(text, opts = {}) {
   }
 }
 
+// El banco manda el nombre en MAYÚSCULAS (ej. "JUAN PEREZ") y muchas voces lo
+// DELETREAN (lo leen letra por letra, como una sigla). Lo pasamos a "Tipo
+// Título" (primera letra de cada palabra en mayúscula, el resto en minúscula)
+// para que la voz lo pronuncie como una palabra normal.
+export function toSpokenName(name) {
+  return String(name || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\p{L}+/gu, (w) => w.charAt(0).toUpperCase() + w.slice(1));
+}
+
 // Campana + voz con el valor y (si viene) el nombre.
 // opts.voiceURI permite forzar una voz (para pruebas); por defecto usa la
 // voz guardada en este equipo.
 export function announceDeposit(amount, senderName, opts = {}) {
   chime();
+  const name = toSpokenName(senderName);
   speak(
     `Recibiste una consignación de ${Math.round(Number(amount) || 0)} pesos${
-      senderName ? `, de ${senderName}` : ''
+      name ? `, de ${name}` : ''
     }`,
     opts,
   );
