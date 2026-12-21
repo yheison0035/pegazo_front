@@ -603,18 +603,20 @@ export function HoursCard({ initial }) {
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-orange-50 text-orange-600">
-          <ClockIcon className="h-5 w-5" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+            <ClockIcon className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-bold text-gray-800">Horario de atención</h2>
+            <p className="text-sm text-gray-500">
+              Cada sede maneja su propio horario. Define el de cada día (o cierra un
+              día); solo se agendan citas dentro de estas horas.
+            </p>
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold text-gray-800">Horario de atención</h2>
-          <p className="text-sm text-gray-500">
-            Cada sede maneja su propio horario. Define el de cada día (o cierra un
-            día); solo se agendan citas dentro de estas horas.
-          </p>
-        </div>
-        <div className="flex flex-none items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-none">
           <LocalFilter
             value={viewLocal}
             onChange={setViewLocal}
@@ -855,21 +857,24 @@ function FontSettings() {
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-orange-50 text-orange-600 text-lg font-bold">
-          Aa
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold text-gray-800">Tipografía</h2>
-          <p className="text-sm text-gray-500">
-            Elige la fuente del panel. Cada sede tiene la suya; el cambio se
-            aplica al instante.
-          </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-orange-50 text-orange-600 text-lg font-bold">
+            Aa
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-bold text-gray-800">Tipografía</h2>
+            <p className="text-sm text-gray-500">
+              Elige la fuente del panel. Cada sede tiene la suya; el cambio se
+              aplica al instante.
+            </p>
+          </div>
         </div>
         <LocalFilter
           value={viewLocal}
           onChange={setViewLocal}
           allLabel="General"
+          className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 sm:w-auto"
         />
       </div>
 
@@ -967,21 +972,24 @@ function ThemeSettings() {
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-orange-50 text-orange-600">
-          <SwatchIcon className="h-5 w-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold text-gray-800">Tema de diseño</h2>
-          <p className="text-sm text-gray-500">
-            Elige los colores de tu panel. Cada sede tiene el suyo; el cambio se
-            aplica al instante.
-          </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+            <SwatchIcon className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-bold text-gray-800">Tema de diseño</h2>
+            <p className="text-sm text-gray-500">
+              Elige los colores de tu panel. Cada sede tiene el suyo; el cambio se
+              aplica al instante.
+            </p>
+          </div>
         </div>
         <LocalFilter
           value={viewLocal}
           onChange={setViewLocal}
           allLabel="General"
+          className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500 sm:w-auto"
         />
       </div>
 
@@ -1383,12 +1391,12 @@ function NotificationSettingsCard({ isServices, isLender }) {
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm lg:col-span-2">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-orange-50 text-orange-600">
             <BellAlertIcon className="h-5 w-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base font-bold text-gray-800">
               Recordatorios y confirmaciones
             </h2>
@@ -1404,7 +1412,7 @@ function NotificationSettingsCard({ isServices, isLender }) {
           <select
             value={localId ?? ''}
             onChange={(e) => changeLocal(Number(e.target.value))}
-            className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:border-orange-400 focus:outline-none"
+            className="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:border-orange-400 focus:outline-none sm:w-auto"
           >
             {locals.map((l) => (
               <option key={l.id} value={l.id}>
