@@ -318,7 +318,7 @@ export default function PayablesPage() {
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
                 Antigüedad de saldos
               </p>
-              <div className="grid grid-cols-5 gap-2 text-center">
+              <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
                 {[
                   ['Por vencer', summary.aging?.corriente, 'text-emerald-600'],
                   ['1–30 d', summary.aging?.d1_30, 'text-amber-600'],

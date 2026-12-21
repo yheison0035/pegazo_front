@@ -176,6 +176,7 @@ export default function PlanCuentasPage() {
                     {list.length} cuenta{list.length !== 1 ? 's' : ''}
                   </span>
                 </div>
+                <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
                   <tbody className="divide-y divide-gray-50">
                     {list.map((a) => (
@@ -223,6 +224,7 @@ export default function PlanCuentasPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             );
           })}

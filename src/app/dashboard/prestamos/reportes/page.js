@@ -152,6 +152,7 @@ export default function ReportesCarteraPage() {
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <ChartCard title="Recaudo por cobrador" subtitle="Mes actual · comisión según el % de cada cobrador">
             {byCollector.length ? (
+              <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
                 <thead className="text-left text-xs uppercase tracking-wide text-gray-500">
                   <tr><th className="py-1">Cobrador</th><th className="py-1 text-right">Cartera</th><th className="py-1 text-right">En mora</th><th className="py-1 text-right">Recaudo mes</th><th className="py-1 text-right">Comisión</th></tr>
@@ -168,6 +169,7 @@ export default function ReportesCarteraPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             ) : (
               <EmptyState title="Sin cobradores con cartera" />
             )}
