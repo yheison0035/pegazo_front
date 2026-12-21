@@ -43,7 +43,9 @@ import {
   clearBankDeposits,
 } from '@/lib/api/routes/bank';
 
-const API = process.env.NEXT_PUBLIC_API_URL || '';
+// Sin barra final: si NEXT_PUBLIC_API_URL la trae, el enlace quedaría con "//"
+// (p. ej. ...app//bank/sms/...) y NestJS/Railway responde 404 → no llega nada.
+const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/+$/, '');
 
 // Traduce el estado de salud del canal a un semáforo legible para el cliente.
 function healthView(h) {
