@@ -36,6 +36,16 @@ export async function regenerateBankToken(localId) {
 export async function testBankDeposit() {
   return apiFetch('/bank/test', { method: 'POST' });
 }
+// Verificación real del enlace: ¿llegó una consignación (no la de prueba) con
+// el token actual después de `since` (milisegundos)? El asistente lo consulta
+// en bucle tras pedir una transferencia de prueba.
+export async function verifyBank(since, localId) {
+  const qs = new URLSearchParams({
+    since: String(since),
+    ...(localId ? { localId: String(Number(localId)) } : {}),
+  }).toString();
+  return apiFetch(`/bank/verify?${qs}`);
+}
 export async function getBankDeposits(params = {}) {
   const qs = new URLSearchParams(params).toString();
   return apiFetch(`/bank/deposits${qs ? `?${qs}` : ''}`);

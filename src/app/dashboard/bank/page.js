@@ -33,6 +33,7 @@ import {
 import {
   getBankStatus,
   getBankHealth,
+  verifyBank,
   enableBank,
   disableBank,
   regenerateBankToken,
@@ -684,7 +685,14 @@ export default function BankPage() {
                 ...(activeLocal ? { localId: activeLocal } : {}),
               });
             }}
-            onClose={() => setShowSetup(false)}
+            verify={async (since) => {
+              const r = await verifyBank(since, activeLocal);
+              return r?.data; // { verified, deposit }
+            }}
+            onClose={() => {
+              setShowSetup(false);
+              loadHealth(); // refresca el semáforo al cerrar el asistente
+            }}
           />
         )}
 

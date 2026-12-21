@@ -42,6 +42,7 @@ function bankApi({ enabled = true } = {}) {
     on('POST', /^\/bank\/enable$/, (c) => ok({ enabled: true, token: c.body?.token || 'tok999' })),
     on('POST', /^\/bank\/disable$/, ok({ enabled: false, token: 'tok123' })),
     on('POST', /^\/bank\/regenerate$/, ok({ enabled: true, token: 'tokNEW' })),
+    on('GET', /^\/bank\/verify$/, ok({ verified: false, deposit: null })),
     on('PATCH', /^\/bank\/config$/, ok({})),
     on('DELETE', /^\/bank\/deposits\/all$/, ok()),
     on('DELETE', /^\/bank\/deposits\/\d+$/, ok()),
@@ -147,6 +148,36 @@ describe('Banco · consignaciones por SMS', () => {
     await waitFor(() =>
       expect(m.getByRole('button', { name: /Siguiente/ })).toBeEnabled(),
     );
+  });
+
+  it('el último paso verifica de verdad: detecta la consignación y confirma', async () => {
+    api.set(
+      'GET',
+      /^\/bank\/verify$/,
+      ok({ verified: true, deposit: { id: 5, amount: 25000, senderName: 'PEDRO' } }),
+    );
+    await renderPage(<BankPage />);
+    await screen.findByRole('button', { name: 'Desactivar' });
+    await click(screen.getByRole('button', { name: /Conectar por primera vez/i }));
+
+    const modal = (
+      await screen.findByText('¿A qué correo te avisa el banco?')
+    ).closest('.fixed');
+    const m = within(modal);
+
+    // Recorre todo el asistente hasta el final (marcando cada "Ya lo hice").
+    for (let guard = 0; guard < 20; guard++) {
+      const next = m.queryByRole('button', { name: /Siguiente/ });
+      if (!next) break;
+      const cb = m.queryByRole('checkbox');
+      if (cb && !cb.checked) await click(cb);
+      await click(next);
+    }
+
+    // Verificación real confirmada (la consulta devolvió verified:true).
+    expect(await m.findByText(/Conexión verificada/)).toBeInTheDocument();
+    expect(m.getByText(/PEDRO/)).toBeInTheDocument();
+    expect(m.getByRole('button', { name: /^Finalizar$/ })).toBeInTheDocument();
   });
 
   it('copiar el enlace usa el portapapeles y avisa', async () => {

@@ -1,16 +1,119 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   XMarkIcon,
   ClipboardDocumentIcon,
   CheckIcon,
+  CheckCircleIcon,
   ArrowTopRightOnSquareIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
+  ArrowPathIcon,
   EnvelopeIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
+
+// Formatea un monto en pesos para el mensaje de verificación.
+const COP = (n) =>
+  new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0,
+  }).format(Number(n) || 0);
+
+// Último paso: VERIFICACIÓN REAL. Al montarse, fija el instante de arranque y
+// consulta en bucle si llegó una consignación real (no la de prueba) con el
+// token actual. Mientras no llegue, queda "pendiente de verificar".
+function VerifyStep({ verify, onVerified }) {
+  const sinceRef = useRef(Date.now());
+  const [deposit, setDeposit] = useState(null);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    if (!verify) {
+      setChecking(false);
+      return;
+    }
+    let alive = true;
+    let timer;
+    const tick = async () => {
+      try {
+        const r = await verify(sinceRef.current);
+        if (!alive) return;
+        if (r?.verified) {
+          setDeposit(r.deposit || {});
+          setChecking(false);
+          onVerified?.();
+          return; // deja de consultar: ya quedó confirmado
+        }
+      } catch {
+        /* reintenta en el próximo tick */
+      }
+      if (alive) timer = setTimeout(tick, 4000);
+    };
+    tick();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [verify, onVerified]);
+
+  if (deposit) {
+    return (
+      <div className="rounded-xl bg-emerald-50 p-4 text-emerald-800">
+        <div className="flex items-center gap-2">
+          <CheckCircleIcon className="h-6 w-6 flex-none text-emerald-600" />
+          <p className="text-base font-bold">¡Conexión verificada!</p>
+        </div>
+        <p className="mt-2 text-sm">
+          Acaba de entrar una consignación
+          {deposit.amount ? (
+            <>
+              {' '}
+              de <b>{COP(deposit.amount)}</b>
+              {deposit.senderName ? ` de ${deposit.senderName}` : ''}
+            </>
+          ) : (
+            ''
+          )}
+          . El ayudante quedó bien conectado: a partir de ahora cada transferencia
+          aparecerá aquí y sonará la voz.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <p>
+        Último paso: comprobemos que de verdad está llegando. Haz una{' '}
+        <b>transferencia pequeña de prueba</b> a tu llave (puedes devolvértela
+        luego).
+      </p>
+      <div className="mt-3 flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50/70 p-3 text-sm text-gray-600">
+        {checking ? (
+          <>
+            <ArrowPathIcon className="h-5 w-5 flex-none animate-spin text-orange-500" />
+            <span>
+              Esperando tu transferencia de prueba… la detectaremos en cuanto
+              llegue (puede tardar 1–2 minutos).
+            </span>
+          </>
+        ) : (
+          <span>
+            No pudimos verificar automáticamente. Puedes cerrar y volver cuando
+            hagas la transferencia; el panel mostrará el estado real del canal.
+          </span>
+        )}
+      </div>
+      <p className="mt-3 text-[11px] text-gray-400">
+        Si prefieres, puedes cerrar ahora: quedará <b>pendiente de verificar</b>{' '}
+        hasta que entre la primera consignación.
+      </p>
+    </>
+  );
+}
 
 const SCRIPT_URL = 'https://script.google.com/home/projects/create';
 const SCRIPT_PROJECTS_URL = 'https://script.google.com/home';
@@ -117,6 +220,7 @@ export default function BankSetupModal({
   webhook,
   correo,
   onSaveEmail,
+  verify,
   onClose,
   mode = 'first',
 }) {
@@ -125,6 +229,8 @@ export default function BankSetupModal({
 
   const [emailVal, setEmailVal] = useState(correo || '');
   const [savingEmail, setSavingEmail] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const markVerified = useCallback(() => setVerified(true), []);
   const inbox = isEmail(emailVal) ? emailVal.trim() : 'tu correo del banco';
 
   // Construye los pasos del modo actual. Cada paso declara su "candado":
@@ -351,26 +457,9 @@ export default function BankSetupModal({
 
     const done = {
       key: 'fin',
-      title: 'Ya quedó conectado',
+      title: 'Comprobemos que de verdad llega',
       gate: 'none',
-      body: (
-        <>
-          <p>
-            El ayudante quedó corriendo. Cada vez que entre una transferencia a tu
-            cuenta, en menos de 2 minutos <b>aparecerá aquí y sonará la voz</b> con
-            el valor y el nombre de quien consignó.
-          </p>
-          <p className="mt-2">
-            Para comprobarlo de verdad, haz una{' '}
-            <b>transferencia pequeña de prueba</b> a tu llave y espera a verla
-            llegar aquí.
-          </p>
-          <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">
-            Recuerda dar un clic en la página al menos una vez para que el
-            navegador permita la voz.
-          </p>
-        </>
-      ),
+      verify: true, // el cuerpo lo pinta <VerifyStep/> (verificación real)
     };
 
     return isReset
@@ -442,7 +531,11 @@ export default function BankSetupModal({
 
         {/* Cuerpo */}
         <div className="flex-1 overflow-auto px-5 py-4 text-sm text-gray-700">
-          {current.body}
+          {current.verify ? (
+            <VerifyStep verify={verify} onVerified={markVerified} />
+          ) : (
+            current.body
+          )}
 
           {/* Candado del paso: casilla "Ya lo hice" (pasos de acción). */}
           {current.gate === 'check' && (
@@ -474,9 +567,14 @@ export default function BankSetupModal({
           {last ? (
             <button
               onClick={onClose}
-              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+              className={`inline-flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white ${
+                verified
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : 'bg-gray-500 hover:bg-gray-600'
+              }`}
             >
-              <CheckIcon className="h-4 w-4" /> Finalizar
+              <CheckIcon className="h-4 w-4" />
+              {verified ? 'Finalizar' : 'Cerrar (pendiente de verificar)'}
             </button>
           ) : (
             <button
