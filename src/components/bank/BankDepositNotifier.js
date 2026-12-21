@@ -9,6 +9,7 @@ import {
   markBankDepositSeen,
 } from '@/lib/api/routes/bank';
 import { announceDeposit, primeAudio } from '@/lib/bankSound';
+import { subscribeRealtime } from '@/lib/realtime';
 
 // Vigila las consignaciones nuevas a la cuenta del banco y las anuncia en
 // tiempo real (voz + notificación). Sondea cada pocos segundos. Lo puede oír/ver
@@ -41,6 +42,7 @@ export default function BankDepositNotifier() {
     if (!enabled || !canSee) return;
 
     let alive = true;
+    let running = false; // evita chequeos solapados (SSE + sondeo a la vez)
     // Ventana de "reciente": se anuncian las consignaciones de los últimos 10
     // minutos (evaluado en cada chequeo, no fijo al montar). Así, si entras a la
     // sesión de otra empresa y hay una consignación de hace un rato, IGUAL suena.
@@ -48,6 +50,8 @@ export default function BankDepositNotifier() {
     const RECIENTE_MS = 10 * 60 * 1000;
 
     const check = async () => {
+      if (running) return;
+      running = true;
       try {
         const res = await getPendingBankDeposits();
         const list = res?.data || [];
@@ -81,10 +85,21 @@ export default function BankDepositNotifier() {
         announceDeposit(d.amount, d.senderName);
       } catch {
         /* silencioso: reintenta en el siguiente ciclo */
+      } finally {
+        running = false;
       }
     };
 
     check(); // primera pasada inmediata (anuncia lo reciente)
+
+    // TIEMPO REAL: el backend avisa por SSE en cuanto entra una consignación, así
+    // suena al instante sin esperar al sondeo. Un pequeño respiro para que el
+    // registro ya esté disponible al consultar "pending".
+    const offRealtime = subscribeRealtime((evt) => {
+      if (alive && evt?.resource === 'bank') setTimeout(() => alive && check(), 300);
+    });
+
+    // Respaldo: sondeo cada 5 s por si el SSE se cae o el aviso se pierde.
     const t = setInterval(() => {
       if (alive) check();
     }, 5000);
@@ -92,6 +107,7 @@ export default function BankDepositNotifier() {
     return () => {
       alive = false;
       clearInterval(t);
+      offRealtime?.();
     };
   }, [enabled, canSee, toast]);
 
