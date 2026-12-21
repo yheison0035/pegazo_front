@@ -448,6 +448,14 @@ const FAQ = [
     a: 'Sí. Registras ventas a crédito (fiado) por cuotas, ves cuánto te debe cada cliente y desde cuándo, los abonos y el saldo, con recordatorios automáticos al cliente. Y haces el cierre de caja con arqueo cada día.',
   },
   {
+    q: '¿Pegazo me sirve para llevar las cuentas de mi negocio?',
+    a: 'Sí. Pegazo lleva las cuentas por ti sin que seas contador: registra ventas, gastos e ingresos, te muestra cuánto entró y cuánto salió, las utilidades y el estado de tu caja día a día. Además incluye contabilidad con plan de cuentas, libros, estados financieros y calendario tributario. Olvídate del cuaderno y del Excel.',
+  },
+  {
+    q: '¿Tengo una página de citas para que mis clientes reserven?',
+    a: 'Sí. Cada negocio tiene su propia página de citas y reservas online, con tu enlace y tu marca, para que tus clientes agenden solos desde el celular a cualquier hora. Tú ves la agenda por sede y por profesional, con recordatorios automáticos por WhatsApp o correo para reducir inasistencias. Perfecto para barberías, salones, spa, consultorios y servicios.',
+  },
+  {
     q: '¿Maneja comisiones y permisos por empleado?',
     a: 'Sí. Calcula comisiones por empleado (por ejemplo, cortes y productos de un barbero) automáticamente, y defines roles y permisos para que cada persona vea y haga solo lo que le corresponde, con auditoría de acciones.',
   },
@@ -513,8 +521,10 @@ function buildJsonLd(phone) {
       '@type': 'SoftwareApplication',
       name: 'Pegazo',
       applicationCategory: 'BusinessApplication',
-      applicationSubCategory: 'POS, CRM, Inventario, Ecommerce',
+      applicationSubCategory: 'POS, CRM, Inventario, Contabilidad, Citas, Ecommerce',
       operatingSystem: 'Web, iOS, Android',
+      keywords:
+        'CRM, punto de venta, POS, software de facturación, control de inventario, contabilidad, software contable, llevar las cuentas de mi negocio, página de citas, agendar citas online, reservas online, software para barberías, software para restaurantes, software para consultorios, tienda online, software para pymes Colombia',
       url: 'https://pegazo.co',
       inLanguage: 'es-CO',
       image: 'https://pegazo.co/images/logo_pegazo.png',

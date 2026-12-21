@@ -115,6 +115,39 @@ export const SOLUTIONS = [
     related: ['software-de-facturacion', 'software-punto-de-venta', 'crm-para-negocios'],
   },
   {
+    slug: 'software-de-citas-y-agendamiento',
+    eyebrow: 'Citas y reservas',
+    metaTitle: 'Software de citas y página de reservas online',
+    h1: 'Tu página de citas para que tus clientes reserven solos',
+    metaDescription:
+      'Pegazo te da una página de citas y reservas online con tu marca. Tus clientes agendan desde el celular a cualquier hora y reciben recordatorios por WhatsApp. Ideal para barberías, salones, spa y consultorios.',
+    keywords: [
+      'página de citas',
+      'agendar citas online',
+      'reservas online',
+      'software de agendamiento',
+      'agenda para barberías y consultorios',
+    ],
+    intro:
+      'Deja de perder tiempo (y clientes) coordinando citas por chat. Con Pegazo tienes tu propia página de citas con tu marca: tus clientes reservan solos desde el celular a cualquier hora, y tú ves tu agenda ordenada por sede y por profesional, con recordatorios automáticos para que no falten.',
+    features: [
+      ['Página de reservas con tu marca', 'Tu propio enlace para que los clientes agenden sin llamarte ni escribirte.'],
+      ['Reservas 24/7', 'Reciben citas aunque estés cerrado o atendiendo a otra persona.'],
+      ['Recordatorios automáticos', 'Avisos por WhatsApp o correo que reducen las inasistencias.'],
+      ['Agenda por profesional y sede', 'Cada barbero, estilista o doctor ve su propia agenda y horario.'],
+      ['Horarios y días especiales', 'Define el horario de cada sede y cierra o cambia fechas puntuales (festivos, vacaciones).'],
+      ['Conectado a tu negocio', 'La cita se vuelve venta, suma al historial del cliente y a tus reportes.'],
+    ],
+    closing:
+      'Una agenda llena y ordenada, sin estar pegado al teléfono: tus clientes reservan y tú solo atiendes.',
+    faq: [
+      ['¿Mis clientes pueden reservar solos por internet?', 'Sí. Tienes una página de citas con tu enlace y tu marca donde los clientes agendan desde el celular a cualquier hora, sin que tengas que contestar.'],
+      ['¿Envía recordatorios para que no falten?', 'Sí. Pegazo manda recordatorios y confirmaciones por WhatsApp o correo, configurables por sede, para reducir las inasistencias.'],
+      ['¿Sirve si tengo varios profesionales o sedes?', 'Sí. Cada profesional y cada sede maneja su propia agenda y horario, con días especiales para festivos o vacaciones.'],
+    ],
+    related: ['software-para-barberias-y-peluquerias', 'software-para-odontologia-y-consultorios', 'crm-para-negocios'],
+  },
+  {
     slug: 'software-de-inventario',
     eyebrow: 'Inventario',
     metaTitle: 'Software de control de inventario en Colombia',
