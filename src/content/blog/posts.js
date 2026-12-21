@@ -342,6 +342,104 @@ export const POSTS = [
   },
 
   {
+    slug: 'como-llevar-las-cuentas-de-un-negocio-pequeno',
+    solutions: [
+      'llevar-las-cuentas-de-mi-negocio',
+      'software-contable',
+      'software-punto-de-venta',
+    ],
+    title: 'Cómo llevar las cuentas de un negocio pequeño (guía paso a paso)',
+    description:
+      'Aprende a llevar las cuentas de tu negocio sin ser contador: separa tu plata, registra ventas y gastos, controla el fiado, cuadra la caja y revisa cuánto te queda cada semana.',
+    keywords: [
+      'cómo llevar las cuentas de un negocio',
+      'llevar las cuentas de mi negocio',
+      'organizar las cuentas del negocio',
+      'controlar ingresos y gastos',
+      'cuánto gana mi negocio',
+    ],
+    date: '2026-12-21',
+    updated: '2026-12-21',
+    readingMinutes: 6,
+    cover: DEFAULT_COVER,
+    excerpt:
+      'Seis pasos sencillos para tener las cuentas de tu negocio claras —sin ser contador y sin cuadernos— y por fin saber cuánto te queda de verdad.',
+    intro:
+      'Muchos dueños de negocio trabajan todo el día, venden bien… y aun así no saben cuánto les quedó al final del mes. Llevar las cuentas no es cosa solo de contadores: es un hábito sencillo que, bien hecho, te dice si de verdad estás ganando. Esta es una guía práctica, paso a paso, para llevar las cuentas de un negocio pequeño sin complicarte.',
+    sections: [
+      {
+        h2: '1. Separa la plata del negocio de la tuya',
+        body: [
+          'El error más común es mezclar el dinero personal con el del negocio. Cuando sacas del cajón para el mercado o para un gasto de la casa, el negocio “parece” que vende menos y nunca sabes cuánto deja.',
+          'Define un sueldo para ti y trátalo como un gasto más. Lo demás se queda en el negocio. Así puedes medir de verdad si el negocio se sostiene solo.',
+        ],
+      },
+      {
+        h2: '2. Anota TODO lo que entra y lo que sale',
+        body: [
+          'La regla de oro: si no se anota, no existe. Cada venta y cada gasto, por pequeño que sea, debe quedar registrado el mismo día. El día que empiezas a confiar en la memoria, pierdes el control.',
+          'Lo ideal es que las ventas se registren solas al momento de cobrar, para que no tengas que volver a digitarlas y solo te preocupes por anotar los gastos.',
+        ],
+      },
+      {
+        h2: '3. Organiza los gastos por categoría',
+        body: [
+          'No es lo mismo gastar en mercancía que en arriendo o en servicios. Agrupar los gastos te muestra en qué se te va la plata y dónde puedes recortar.',
+        ],
+        list: [
+          'Mercancía o insumos (lo que revendes o transformas).',
+          'Arriendo y servicios (luz, agua, internet).',
+          'Nómina y tu propio sueldo.',
+          'Transporte y domicilios.',
+          'Otros gastos (mantenimiento, publicidad, imprevistos).',
+        ],
+      },
+      {
+        h2: '4. Lleva el fiado aparte: quién te debe y desde cuándo',
+        body: [
+          'El fiado mal controlado es plata que crees tener y no tienes. Anota a quién le fiaste, cuánto, desde cuándo y qué ha abonado. Sin eso, el negocio vende pero no tiene efectivo.',
+          'Ponerle recordatorios al cliente y revisar la cartera cada semana evita que esas deudas se vuelvan pérdidas.',
+        ],
+      },
+      {
+        h2: '5. Cuadra la caja cada día',
+        body: [
+          'Al cerrar, cuenta el efectivo y compáralo con lo que debería haber según las ventas y los gastos del día. Si no cuadra, lo detectas de una vez y no una semana después cuando ya no te acuerdas.',
+          'Este pequeño hábito de 5 minutos es el que más orden le da a un negocio pequeño.',
+        ],
+      },
+      {
+        h2: '6. Revisa cuánto te queda, no solo cuánto vendiste',
+        body: [
+          'Vender mucho no es ganar mucho. La cuenta que importa es: ingresos menos gastos = utilidad. Revisa esa cifra cada semana y cada mes para saber si el negocio va bien o si algo se está comiendo tus ganancias.',
+          'Cuando ves tu utilidad real, dejas de tomar decisiones por corazonada y empiezas a hacerlo con datos.',
+        ],
+      },
+      {
+        h2: 'Cómo te lo hace fácil Pegazo',
+        body: [
+          'Hacer todo esto a mano, en un cuaderno o en Excel, funciona hasta que un día de descuido lo desordena todo. Pegazo lo hace por ti: cada venta queda contabilizada al cobrar, registras los gastos por categoría, controlas el fiado con recordatorios, cuadras la caja y ves tu utilidad en reportes claros, desde el celular o el computador.',
+          'Si quieres ver cómo quedarían las cuentas de tu negocio, entra a nuestra página sobre llevar las cuentas de tu negocio o crea tu cuenta y empieza hoy.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: '¿Cada cuánto debo revisar las cuentas de mi negocio?',
+        a: 'Registra ventas y gastos a diario y cuadra la caja cada noche. Revisa la utilidad (lo que te queda) una vez por semana y haz un repaso más completo cada mes.',
+      },
+      {
+        q: '¿Sirve Excel para llevar las cuentas de un negocio pequeño?',
+        a: 'Para empezar puede servir, pero depende de que alguien anote todo a tiempo y sin errores, y no conecta las ventas con los gastos ni el fiado. Una herramienta que registre las ventas solas te ahorra ese trabajo y evita descuadres.',
+      },
+      {
+        q: '¿Necesito un contador si uso Pegazo?',
+        a: 'Pegazo te da el control diario de tu plata (ingresos, gastos, utilidad, caja y fiado). El trabajo contable formal y las declaraciones las sigue haciendo tu contador, pero con datos ordenados en vez de cuadernos.',
+      },
+    ],
+  },
+
+  {
     slug: 'crm-para-pequenos-negocios',
     solutions: [
       'crm-para-negocios',
