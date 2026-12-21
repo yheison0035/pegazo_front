@@ -41,4 +41,11 @@ describe('blog posts (SEO)', () => {
     expect(post.solutions).toContain('llevar-las-cuentas-de-mi-negocio');
     expect(post.keywords).toContain('cómo llevar las cuentas de un negocio');
   });
+
+  it('existe el artículo "cómo organizar las citas de tu negocio"', () => {
+    const post = getPostBySlug('como-organizar-las-citas-de-tu-negocio');
+    expect(post).not.toBeNull();
+    expect(post.solutions).toContain('software-de-citas-y-agendamiento');
+    expect(post.keywords).toContain('cómo organizar las citas de mi negocio');
+  });
 });

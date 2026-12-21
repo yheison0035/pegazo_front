@@ -440,6 +440,99 @@ export const POSTS = [
   },
 
   {
+    slug: 'como-organizar-las-citas-de-tu-negocio',
+    solutions: [
+      'software-de-citas-y-agendamiento',
+      'software-para-barberias-y-peluquerias',
+      'crm-para-negocios',
+    ],
+    title: 'Cómo organizar las citas de tu negocio y reducir las inasistencias',
+    description:
+      'Guía práctica para organizar las citas de tu barbería, salón, spa o consultorio: centraliza la agenda, deja que tus clientes reserven solos y reduce las inasistencias con recordatorios.',
+    keywords: [
+      'cómo organizar las citas de mi negocio',
+      'agenda de citas para barbería',
+      'reservas online',
+      'reducir inasistencias',
+      'software de citas y agendamiento',
+    ],
+    date: '2026-12-21',
+    updated: '2026-12-21',
+    readingMinutes: 6,
+    cover: DEFAULT_COVER,
+    excerpt:
+      'Centraliza la agenda, deja que tus clientes reserven solos y reduce las inasistencias: una guía sencilla para ordenar las citas de tu negocio de servicios.',
+    intro:
+      'Agendar citas por WhatsApp, por llamadas y en un cuaderno al mismo tiempo es la receta perfecta para cruces de horario, cupos perdidos y clientes que no llegan. Si tienes una barbería, salón, spa o consultorio, organizar bien las citas es tan importante como atender bien. Esta guía te muestra cómo hacerlo paso a paso.',
+    sections: [
+      {
+        h2: '1. Centraliza todas las citas en un solo lugar',
+        body: [
+          'El primer paso es dejar de tener la agenda repartida entre chats, llamadas y papeles. Cuando todo vive en un solo calendario, ves de un vistazo qué horas están libres, cuáles ocupadas y quién atiende a quién, sin riesgo de agendar dos clientes a la misma hora.',
+        ],
+      },
+      {
+        h2: '2. Deja que tus clientes reserven solos',
+        body: [
+          'Responder cada mensaje para cuadrar una hora te quita tiempo y clientes (muchos no insisten si no contestas rápido). Una página de reservas con tu enlace y tu marca permite que el cliente elija servicio, profesional y hora disponible, él solo, a cualquier hora del día.',
+          'Así recibes citas incluso cuando estás atendiendo o con el local cerrado.',
+        ],
+      },
+      {
+        h2: '3. Define horarios y la agenda de cada profesional',
+        body: [
+          'Cada barbero, estilista o profesional debe tener su propio horario y su agenda, para que las reservas se repartan bien y nadie quede sobrecargado. Y si tienes varias sedes, cada una con su horario.',
+        ],
+        list: [
+          'Horario de atención por sede (y días especiales como festivos o vacaciones).',
+          'Agenda independiente por profesional.',
+          'Duración por servicio (no es lo mismo un corte que un tinte).',
+          'Bloqueos para descansos o imprevistos.',
+        ],
+      },
+      {
+        h2: '4. Manda recordatorios para que no te fallen',
+        body: [
+          'La inasistencia es dinero perdido: ese cupo ya no se lo diste a nadie más. Un recordatorio automático por WhatsApp o correo, unas horas antes, baja muchísimo las ausencias y le da al cliente la opción de avisar si no puede.',
+        ],
+      },
+      {
+        h2: '5. Maneja cancelaciones y reprogramaciones sin perder el cupo',
+        body: [
+          'Cuando un cliente avisa que no puede, esa hora debería volver a quedar libre para otro. Tener las citas con estados (confirmada, cancelada, reprogramada) te deja reaccionar a tiempo y llenar el espacio en vez de dejarlo vacío.',
+        ],
+      },
+      {
+        h2: '6. Convierte la cita en venta y en cliente que vuelve',
+        body: [
+          'La cita no termina cuando atiendes: cuando queda registrada, se vuelve parte del historial del cliente y de tus reportes. Así sabes quién viene seguido, qué servicios se piden más y a quién invitar a volver.',
+        ],
+      },
+      {
+        h2: 'Cómo te lo hace fácil Pegazo',
+        body: [
+          'Pegazo te da la agenda centralizada, tu propia página de reservas online con tu marca, horarios por sede y por profesional, recordatorios automáticos y la cita conectada a tus ventas y a tus clientes. Todo en un solo lugar, sin cuadernos ni cruces.',
+          'Mira cómo funciona en nuestra página de software de citas y agendamiento, o si tienes barbería o salón revisa la página de software para barberías y peluquerías. También puedes crear tu cuenta y empezar hoy.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: '¿Cómo logro que mis clientes no falten a las citas?',
+        a: 'Lo que más ayuda es enviar recordatorios automáticos por WhatsApp o correo unas horas antes, y permitir que el cliente confirme o reprograme fácil. Así reduces las inasistencias y recuperas los cupos que quedan libres.',
+      },
+      {
+        q: '¿Puedo tener una agenda por cada profesional de mi negocio?',
+        a: 'Sí. Cada barbero, estilista o profesional maneja su propia agenda y horario, y si tienes varias sedes cada una con el suyo, para que las reservas se repartan sin cruces.',
+      },
+      {
+        q: '¿Mis clientes pueden agendar sin que yo les conteste?',
+        a: 'Sí. Con una página de reservas online el cliente elige servicio, profesional y hora disponible por su cuenta, a cualquier hora, sin que tengas que estar respondiendo mensajes.',
+      },
+    ],
+  },
+
+  {
     slug: 'crm-para-pequenos-negocios',
     solutions: [
       'crm-para-negocios',
