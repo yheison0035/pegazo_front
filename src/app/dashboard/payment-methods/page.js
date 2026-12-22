@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
 import { Roles } from '@/config/roles';
+import { useAuth } from '@/context/authContext';
 import Button from '@/components/ui/Button';
 import TableActionButton from '@/components/ui/TableActionButton';
 import AlertModal from '@/components/dashboard/modals/alertModal';
@@ -38,6 +39,11 @@ const BEHAVIOR_LABEL = Object.fromEntries(
 );
 
 export default function PaymentMethodsPage() {
+  const { usuario } = useAuth();
+  // Solo tiene sentido hablar de los pagos de la tienda online si la empresa la tiene.
+  const hasOnlineStore = !!(
+    usuario?.company?.websiteEnabled && usuario?.company?.domain
+  );
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -117,8 +123,10 @@ export default function PaymentMethodsPage() {
             </h1>
             <p className="text-sm text-gray-500">
               Los medios que aparecen al cobrar una venta (efectivo, tarjeta,
-              Nequi, Daviplata…). No son los de la tienda online, que se
-              configuran en Tienda online → Pagos.
+              Nequi, Daviplata…).
+              {hasOnlineStore
+                ? ' No son los de la tienda online, que se configuran en Tienda online → Pagos.'
+                : ''}
             </p>
           </div>
           <Button

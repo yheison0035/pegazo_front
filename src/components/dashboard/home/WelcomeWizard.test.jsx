@@ -36,7 +36,7 @@ describe('WelcomeWizard (bienvenida post-alta)', () => {
     expect(screen.getByText(/Tu tienda online \(la que pediste/i)).toBeTruthy();
   });
 
-  it('sin enabledModules no muestra el resumen a medida y la tienda online es genérica', () => {
+  it('sin enabledModules no muestra el resumen a medida ni ofrece tienda online a quien no la tiene', () => {
     render(
       <WelcomeWizard
         open
@@ -47,7 +47,26 @@ describe('WelcomeWizard (bienvenida post-alta)', () => {
       />,
     );
     expect(screen.queryByText(/Tu CRM quedó armado con/i)).toBeNull();
-    expect(screen.getByText(/Tu tienda online, cuando la necesites/i)).toBeTruthy();
+    // No pidió web ni la tiene montada: no se menciona la tienda online (punto 8).
+    expect(screen.queryByText(/tienda online/i)).toBeNull();
+  });
+
+  it('a quien ya tiene la tienda montada (websiteEnabled + domain) sí se la menciona', () => {
+    render(
+      <WelcomeWizard
+        open
+        steps={steps}
+        companyName="Negocio X"
+        company={{
+          enabledModules: [],
+          onboarding: null,
+          websiteEnabled: true,
+          domain: 'mitienda.com',
+        }}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(/Tu tienda online/i)).toBeTruthy();
   });
 
   it('con profileHref muestra el aviso de cambiar la contraseña', () => {

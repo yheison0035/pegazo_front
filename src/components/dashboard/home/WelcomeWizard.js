@@ -45,6 +45,11 @@ export default function WelcomeWizard({
     : [];
   const aMedida = modules.length > 0; // armado por el asistente de alta
   const wantsWebsite = !!company?.onboarding?.wantsWebsite;
+  // Ya tiene la tienda online montada (dominio vinculado y habilitada).
+  const hasOnlineStore = !!(company?.websiteEnabled && company?.domain);
+  // Solo mencionamos la tienda online a quien la pidió o ya la tiene; a los
+  // demás no se les ofrece aquí (el punto 8 del CRM: nada de tienda si no aplica).
+  const showStoreLine = wantsWebsite || hasOnlineStore;
 
   const firstPending = steps.find((s) => !s.done) || steps[0];
   const start = () => {
@@ -160,13 +165,15 @@ export default function WelcomeWizard({
             </p>
             <ul className="mt-2 space-y-1.5">
               {[
-                wantsWebsite
+                showStoreLine
                   ? 'Tu tienda online (la que pediste en el registro)'
-                  : 'Tu tienda online, cuando la necesites',
+                  : null,
                 'El diseño y la marca de tu negocio',
                 'La pasarela de pagos',
                 'Las notificaciones de transferencias bancarias en tiempo real',
-              ].map((it) => (
+              ]
+                .filter(Boolean)
+                .map((it) => (
                 <li
                   key={it}
                   className="flex items-start gap-2 text-xs text-gray-600"
