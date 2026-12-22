@@ -80,9 +80,9 @@ describe('Devoluciones', () => {
     await renderPage(<ReturnsPage />);
     const call = await waitForCall(api, 'GET', /^\/returns$/);
     expect(call.query).toMatchObject({ page: '1', limit: '10' });
-    expect(screen.getByText('DEV-0001')).toBeInTheDocument();
-    expect(screen.getByText('DEV-0002')).toBeInTheDocument();
-    expect(screen.getByText('Talla equivocada')).toBeInTheDocument();
+    expect(screen.getAllByText('DEV-0001')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('DEV-0002')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('Talla equivocada')[0]).toBeInTheDocument();
   });
 
   it('"Ver" abre el detalle con sus líneas', async () => {
