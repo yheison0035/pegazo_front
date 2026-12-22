@@ -100,7 +100,7 @@ export default function ChargeCategoriesPage() {
           </Button>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm md:block">
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50/60 text-left text-xs uppercase tracking-wide text-gray-500">
@@ -170,6 +170,59 @@ export default function ChargeCategoriesPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Tarjetas (móvil) */}
+        <div className="divide-y divide-gray-50 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm md:hidden">
+          {rows.map((r) => (
+            <div key={r.id} className="px-4 py-4">
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-medium text-gray-800">{r.name}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    r.isBase
+                      ? 'bg-gray-100 text-gray-500'
+                      : 'bg-orange-50 text-orange-600'
+                  }`}
+                >
+                  {r.isBase ? 'Base' : 'Personalizado'}
+                </span>
+              </div>
+              <div className="mt-1 text-xs text-gray-500">
+                {r.usageCount} cargo(s)
+              </div>
+              <div className="mt-3 flex items-center gap-1.5">
+                <TableActionButton
+                  icon={PencilSquareIcon}
+                  label="Editar"
+                  variant="edit"
+                  disabled={busy}
+                  onClick={() => setEditing({ id: r.id, name: r.name })}
+                />
+                <TableActionButton
+                  icon={TrashIcon}
+                  label="Eliminar"
+                  variant="delete"
+                  disabled={busy}
+                  onClick={() => setConfirmDel(r)}
+                />
+              </div>
+            </div>
+          ))}
+          {!rows.length && !loading && (
+            <div className="px-4 py-8 text-center">
+              <div className="flex flex-col items-center gap-3">
+                <span className="text-gray-400">Aún no hay tipos de cargo.</span>
+                <button
+                  type="button"
+                  onClick={() => setEditing({ name: '' })}
+                  className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+                >
+                  Crear el primero
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {editing && (

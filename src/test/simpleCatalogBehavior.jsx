@@ -69,13 +69,15 @@ export function describeSimpleCatalog(o) {
       await renderPage(<o.Page />);
       await waitForCall(api, 'GET', LIST_RE);
       expect(screen.getByText(o.heading)).toBeInTheDocument();
-      expect(await screen.findByText(o.rows[0].name)).toBeInTheDocument();
-      expect(screen.getByText(o.rows[1].name)).toBeInTheDocument();
+      expect(
+        (await screen.findAllByText(o.rows[0].name))[0],
+      ).toBeInTheDocument();
+      expect(screen.getAllByText(o.rows[1].name)[0]).toBeInTheDocument();
     });
 
     it('crea un registro desde el modal (nombre en mayúsculas)', async () => {
       await renderPage(<o.Page />);
-      await screen.findByText(o.rows[0].name);
+      await screen.findAllByText(o.rows[0].name);
       await click(button(o.addText));
       const { input, modal } = await modalWithPlaceholder();
       await typeInto(input, 'nuevo registro');
@@ -90,7 +92,7 @@ export function describeSimpleCatalog(o) {
 
     it('con el nombre vacío no envía nada', async () => {
       await renderPage(<o.Page />);
-      await screen.findByText(o.rows[0].name);
+      await screen.findAllByText(o.rows[0].name);
       await click(button(o.addText));
       const { modal } = await modalWithPlaceholder();
       await click(within(modal).getByRole('button', { name: 'Guardar' }));
@@ -100,7 +102,7 @@ export function describeSimpleCatalog(o) {
 
     it('edita un registro con PUT', async () => {
       await renderPage(<o.Page />);
-      await screen.findByText(o.rows[0].name);
+      await screen.findAllByText(o.rows[0].name);
       await click(screen.getAllByLabelText('Editar')[0]);
       const { input, modal } = await modalWithPlaceholder();
       expect(input.value).toBe(o.rows[0].name);
@@ -112,7 +114,7 @@ export function describeSimpleCatalog(o) {
 
     it('eliminar pide confirmación, llama DELETE y recarga; cancelar no hace nada', async () => {
       await renderPage(<o.Page />);
-      await screen.findByText(o.rows[0].name);
+      await screen.findAllByText(o.rows[0].name);
       const deleteButtons = screen.getAllByLabelText('Eliminar');
       await click(deleteButtons[deleteButtons.length - 1]);
       let confirm = (await screen.findByText(o.deleteTitle)).closest('.fixed');
@@ -129,7 +131,7 @@ export function describeSimpleCatalog(o) {
     it('si el backend rechaza el borrado, se avisa', async () => {
       api.set('DELETE', ITEM_RE, fail(400, 'Está en uso'));
       await renderPage(<o.Page />);
-      await screen.findByText(o.rows[0].name);
+      await screen.findAllByText(o.rows[0].name);
       await click(screen.getAllByLabelText('Eliminar').pop());
       const confirm = (await screen.findByText(o.deleteTitle)).closest('.fixed');
       await click(within(confirm).getByRole('button', { name: 'Eliminar' }));

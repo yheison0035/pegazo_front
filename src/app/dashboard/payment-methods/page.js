@@ -130,7 +130,7 @@ export default function PaymentMethodsPage() {
           </Button>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm md:block">
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50/60 text-left text-xs uppercase tracking-wide text-gray-500">
@@ -206,6 +206,67 @@ export default function PaymentMethodsPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Tarjetas (móvil) */}
+        <div className="divide-y divide-gray-50 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm md:hidden">
+          {rows.map((r) => (
+            <div key={r.id} className="px-4 py-4">
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-gray-800">{r.name}</span>
+                {!r.isBase && (
+                  <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-600">
+                    Personalizado
+                  </span>
+                )}
+              </div>
+              <div className="mt-1 text-xs text-gray-500">
+                Se comporta como: {BEHAVIOR_LABEL[r.code] || r.code}
+              </div>
+              <div className="mt-0.5 text-xs text-gray-400">
+                {r.usageCount} venta(s)
+              </div>
+              <div className="mt-3 flex items-center gap-1.5">
+                <TableActionButton
+                  icon={PencilSquareIcon}
+                  label="Editar"
+                  variant="edit"
+                  disabled={busy}
+                  onClick={() =>
+                    setEditing({
+                      id: r.id,
+                      name: r.name,
+                      code: r.code,
+                      financingDays: r.financingDays ?? '',
+                    })
+                  }
+                />
+                <TableActionButton
+                  icon={TrashIcon}
+                  label="Eliminar"
+                  variant="delete"
+                  disabled={busy}
+                  onClick={() => setConfirmDel(r)}
+                />
+              </div>
+            </div>
+          ))}
+          {!rows.length && !loading && (
+            <div className="px-4 py-8 text-center">
+              <div className="flex flex-col items-center gap-3">
+                <span className="text-gray-400">
+                  Aún no hay métodos de pago.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setEditing({ name: '', code: 'TRANSFERENCIA' })}
+                  className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+                >
+                  Crear el primero
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {editing && (
