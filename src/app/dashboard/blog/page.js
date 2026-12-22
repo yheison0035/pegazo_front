@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import {
   PlusIcon,
   PencilSquareIcon,
@@ -397,6 +398,8 @@ function BlogPageInner() {
   useEffect(() => {
     load();
   }, [load]);
+  // Tiempo real por SSE: el backend avisa al crear/editar/borrar una entrada.
+  useLiveRefresh(load);
 
   const handleDelete = async (post) => {
     const ok = await confirm({

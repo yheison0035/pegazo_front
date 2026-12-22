@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import {
   PlusIcon,
   BanknotesIcon,
@@ -111,6 +112,8 @@ export default function EmployeeChargesPage() {
   useEffect(() => {
     load();
   }, [load]);
+  // Tiempo real por SSE: el backend avisa al registrar/pagar/reabrir un cobro.
+  useLiveRefresh(load);
 
   const add = async () => {
     if (!selectedUser) {

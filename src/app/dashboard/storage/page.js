@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import {
   PlusIcon,
   XMarkIcon,
@@ -298,6 +299,8 @@ export default function StoragePage() {
       })
       .catch(() => setUsers(meOption));
   }, [load, usuario?.id, usuario?.name, activeLocal]);
+  // Tiempo real por SSE: el backend avisa cuando cambia una custodia.
+  useLiveRefresh(load);
 
   // Reloj en vivo (cada 30s) para el cobro que corre con el tiempo.
   useEffect(() => {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import { RectangleStackIcon, PlusIcon, PencilSquareIcon, TrashIcon, Cog6ToothIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import LoanGuard, { LOAN_OWNER_ROLES, hasLoansModule } from '@/components/prestamos/LoanGuard';
 import { useAuth } from '@/context/authContext';
@@ -116,6 +117,8 @@ export default function ProductosCreditoPage() {
   useEffect(() => {
     load();
   }, [load]);
+  // Tiempo real por SSE: el backend avisa al crear/editar/borrar un producto de crédito.
+  useLiveRefresh(load);
 
   const confirmDelete = async () => {
     if (!del) return;

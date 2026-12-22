@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import {
   PlusIcon,
   XMarkIcon,
@@ -179,6 +180,8 @@ export default function Mesas() {
       })
       .catch(() => setLocals([]));
   }, [load, usuario]);
+  // Tiempo real por SSE: el backend avisa cuando cambia una mesa/comanda.
+  useLiveRefresh(load);
 
   const loadComandas = async (mesaId) => {
     try {

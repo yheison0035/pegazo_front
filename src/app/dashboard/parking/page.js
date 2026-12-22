@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import {
   TruckIcon,
   PlusIcon,
@@ -109,15 +110,13 @@ function ParkingInner() {
     load();
   }, [load]);
 
-  // Reloj para los tiempos en vivo + refresco periódico de cobros.
+  // Reloj para los tiempos en vivo (los minutos de parqueo avanzan cada segundo).
   useEffect(() => {
     const clock = setInterval(() => setNow(Date.now()), 1000);
-    const refresh = setInterval(load, 25000);
-    return () => {
-      clearInterval(clock);
-      clearInterval(refresh);
-    };
-  }, [load]);
+    return () => clearInterval(clock);
+  }, []);
+  // Tiempo real por SSE: el backend avisa cuando entra/sale un vehículo (reemplaza el sondeo).
+  useLiveRefresh(load);
 
   const typeById = useMemo(() => {
     const m = {};

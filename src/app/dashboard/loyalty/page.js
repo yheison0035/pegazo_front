@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import Link from 'next/link';
 import {
   GiftIcon,
@@ -77,6 +78,8 @@ export default function LoyaltyPage() {
       window.removeEventListener('focus', onChange);
     };
   }, [fetch]);
+  // Tiempo real por SSE: cualquier cambio en el backend refresca la fidelización.
+  useLiveRefresh(fetch);
 
   const sync = async () => {
     setSyncing(true);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import RoleGuard from '@/auth/roleGuard';
 import { useToast } from '@/context/toastContext';
 import {
@@ -58,6 +59,8 @@ function StockRequestsInner() {
   useEffect(() => {
     load();
   }, [load]);
+  // Tiempo real por SSE: el backend avisa cuando entra/cambia una solicitud de stock.
+  useLiveRefresh(load);
 
   const approve = async (item) => {
     setBusyId(item.id);

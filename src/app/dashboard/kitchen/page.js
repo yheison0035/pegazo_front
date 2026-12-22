@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import {
   FireIcon,
   ArrowRightIcon,
@@ -101,15 +102,12 @@ export default function Kitchen() {
   useEffect(() => {
     load();
     loadMenu();
-    // Casi en tiempo real: refresca datos cada 12s.
-    const t = setInterval(load, 12000);
     // El reloj de espera avanza cada 20s aunque no haya recarga.
     const clock = setInterval(() => setNow(Date.now()), 20000);
-    return () => {
-      clearInterval(t);
-      clearInterval(clock);
-    };
+    return () => clearInterval(clock);
   }, [load, loadMenu]);
+  // Tiempo real por SSE: el backend avisa cuando cambia una comanda (reemplaza el sondeo).
+  useLiveRefresh(load);
 
   const advance = async (c) => {
     const next = NEXT[c.status]?.to;

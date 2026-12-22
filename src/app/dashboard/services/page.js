@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import RoleGuard from '@/auth/roleGuard';
 import { Roles, ALL_EXCEPT_BARBER } from '@/config/roles';
 import { useAuth } from '@/context/authContext';
@@ -69,6 +70,8 @@ export default function Services() {
   useEffect(() => {
     fetchServices();
   }, [fetchServices]);
+  // Tiempo real por SSE: el backend avisa al crear/editar/borrar un servicio.
+  useLiveRefresh(fetchServices);
 
   const handleDeleteClick = (id, name) => {
     setDeleteTarget({ id, name, type: 'este servicio' });

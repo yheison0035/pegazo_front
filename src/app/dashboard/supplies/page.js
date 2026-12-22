@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import {
   PlusIcon,
   XMarkIcon,
@@ -80,6 +81,8 @@ export default function Supplies() {
       .then((r) => setProviders(r?.data || []))
       .catch(() => setProviders([]));
   }, [load]);
+  // Tiempo real por SSE: el backend avisa al ajustar/editar/borrar un insumo.
+  useLiveRefresh(load);
 
   const emptyForm = () => ({
     id: null,

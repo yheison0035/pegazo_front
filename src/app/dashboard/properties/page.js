@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import {
   PlusIcon,
   BuildingOffice2Icon,
@@ -199,6 +200,8 @@ export default function PropertiesPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+  // Tiempo real por SSE: el backend avisa al crear/editar/borrar una propiedad.
+  useLiveRefresh(fetchData);
 
   useEffect(() => {
     // Listas para los selectores del formulario.

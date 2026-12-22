@@ -15,6 +15,7 @@ import {
   Cog6ToothIcon,
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import { Roles } from '@/config/roles';
 import { useAuth } from '@/context/authContext';
 import { useConfirm } from '@/context/confirmContext';
@@ -185,6 +186,11 @@ function FacturacionElectronica() {
     pollRef.current = setInterval(() => loadData(true), POLL_MS);
     return () => clearInterval(pollRef.current);
   }, [linked, loadData]);
+  // Tiempo real por SSE: emitir/anular un documento refresca al instante (el sondeo
+  // de arriba sigue vigilando el estado que la DIAN cambia de forma asíncrona).
+  useLiveRefresh(() => {
+    if (linked) loadData(true);
+  });
 
   const hasResolution = (status?.resolutions?.length || 0) > 0;
   const hasCert = !!status?.hasCertificate;

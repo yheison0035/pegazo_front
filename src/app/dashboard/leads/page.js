@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import {
   InboxArrowDownIcon,
   PlusIcon,
@@ -121,6 +122,8 @@ export default function LeadsPage() {
     const t = setTimeout(load, q ? 300 : 0);
     return () => clearTimeout(t);
   }, [load, q]);
+  // Tiempo real por SSE: el backend avisa cuando entra/cambia un lead.
+  useLiveRefresh(load);
 
   // Catálogos para los selectores del formulario.
   useEffect(() => {

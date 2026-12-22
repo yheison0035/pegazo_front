@@ -12,6 +12,7 @@ import {
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import { Roles, ALL_EXCEPT_BARBER } from '@/config/roles';
 import Button from '@/components/ui/Button';
 import AlertModal from '@/components/dashboard/modals/alertModal';
@@ -202,12 +203,13 @@ export default function BankPage() {
       await Promise.all([loadDeposits(), loadStatus(), loadHealth()]);
       setLoading(false);
     })();
-    const t = setInterval(() => {
-      loadDeposits();
-      loadHealth();
-    }, 15000); // historial + semáforo de salud
-    return () => clearInterval(t);
   }, [loadDeposits, loadStatus, loadHealth]);
+  // Tiempo real por SSE: al entrar una consignación el backend avisa y refrescamos
+  // historial + semáforo de salud (sin tocar la config que el dueño esté escribiendo).
+  useLiveRefresh(() => {
+    loadDeposits();
+    loadHealth();
+  });
 
   const toggle = async () => {
     setBusy(true);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import { useRouter } from 'next/navigation';
 import {
   BellIcon,
@@ -61,6 +62,8 @@ export default function NotificationsPage() {
   useEffect(() => {
     load();
   }, [load]);
+  // Tiempo real por SSE: el backend avisa cuando entra/cambia una notificación.
+  useLiveRefresh(load);
 
   const unread = items.filter((n) => !n.read).length;
   const visible = tab === 'unread' ? items.filter((n) => !n.read) : items;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import {
   BriefcaseIcon,
   PlusIcon,
@@ -99,6 +100,8 @@ function NominaElectronica() {
   useEffect(() => {
     load();
   }, [load]);
+  // Tiempo real por SSE: el backend avisa al emitir/corregir/eliminar una nómina.
+  useLiveRefresh(load);
 
   if (loading) {
     return (

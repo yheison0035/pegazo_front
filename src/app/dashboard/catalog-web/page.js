@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import useLiveRefresh from '@/hooks/useLiveRefresh';
 import Link from 'next/link';
 import {
   GlobeAltIcon,
@@ -174,6 +175,8 @@ export default function CatalogWebPage() {
   useEffect(() => {
     load();
   }, [load]);
+  // Tiempo real por SSE: el backend avisa al cambiar la visibilidad/orden del catálogo.
+  useLiveRefresh(load);
 
   const basePath = data?.publicPath || 'catalog';
   const publicUrl = data?.slug
