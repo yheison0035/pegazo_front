@@ -55,6 +55,8 @@ export default function QuotesPage() {
 
   const [showForm, setShowForm] = useState(false);
   const [detail, setDetail] = useState(null);
+  // Acción en curso (evita doble envío): 'create' | 'convert' | 'action'.
+  const [busy, setBusy] = useState(null);
 
   // formulario
   const [localId, setLocalId] = useState(
@@ -192,6 +194,8 @@ export default function QuotesPage() {
       setAlert({ type: 'error', message: 'Agrega al menos un ítem.' });
       return;
     }
+    if (busy) return;
+    setBusy('create');
     try {
       await createQuote({
         localId: Number(localId),
@@ -211,6 +215,8 @@ export default function QuotesPage() {
       fetchQuotes();
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'No se pudo crear' });
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -224,6 +230,8 @@ export default function QuotesPage() {
   };
 
   const doAction = async (fn, id, okMsg) => {
+    if (busy) return;
+    setBusy('action');
     try {
       await fn(id);
       setAlert({ type: 'success', message: okMsg });
@@ -231,10 +239,14 @@ export default function QuotesPage() {
       fetchQuotes();
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'Error' });
+    } finally {
+      setBusy(null);
     }
   };
 
   const handleConvert = async (id) => {
+    if (busy) return;
+    setBusy('convert');
     try {
       await convertQuote(id, { paymentMethod: 'EFECTIVO' });
       setAlert({
@@ -245,6 +257,8 @@ export default function QuotesPage() {
       fetchQuotes();
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'No se pudo convertir' });
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -442,7 +456,8 @@ export default function QuotesPage() {
               <Button
                 variant="primary"
                 onClick={handleCreate}
-                disabled={loading || items.length === 0}
+                loading={busy === 'create'}
+                disabled={loading || !!busy || items.length === 0}
               >
                 Crear cotización
               </Button>
@@ -616,16 +631,16 @@ export default function QuotesPage() {
                   <>
                   <button
                     onClick={() => doAction(deleteQuote, detail.id, 'Cotización eliminada.')}
-                    disabled={loading}
-                    className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                    disabled={loading || !!busy}
+                    className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
                   >
                     Eliminar
                   </button>
                   {detail.status !== 'RECHAZADA' && (
                     <button
                       onClick={() => doAction(rejectQuote, detail.id, 'Cotización rechazada.')}
-                      disabled={loading}
-                      className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+                      disabled={loading || !!busy}
+                      className="rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                     >
                       Rechazar
                     </button>
@@ -633,18 +648,19 @@ export default function QuotesPage() {
                   {detail.status === 'PENDIENTE' && (
                     <button
                       onClick={() => doAction(acceptQuote, detail.id, 'Cotización aceptada.')}
-                      disabled={loading}
-                      className="rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
+                      disabled={loading || !!busy}
+                      className="rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50"
                     >
                       Aceptar
                     </button>
                   )}
                   <button
                     onClick={() => handleConvert(detail.id)}
-                    disabled={loading}
-                    className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 flex items-center gap-1"
+                    disabled={loading || !!busy}
+                    className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 flex items-center gap-1 disabled:opacity-50"
                   >
-                    <ArrowRightCircleIcon className="w-5 h-5" /> Convertir en venta
+                    <ArrowRightCircleIcon className="w-5 h-5" />{' '}
+                    {busy === 'convert' ? 'Convirtiendo…' : 'Convertir en venta'}
                   </button>
                   </>
                 )}

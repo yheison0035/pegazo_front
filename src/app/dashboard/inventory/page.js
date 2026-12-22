@@ -56,6 +56,7 @@ export default function Inventory() {
   const [selectedVariants, setSelectedVariants] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [alert, setAlert] = useState({});
   const [exporting, setExporting] = useState(false);
   // Filtro "ver solo los que faltan fotos" (flujo de contenido / Drive).
@@ -214,6 +215,8 @@ export default function Inventory() {
   // se cierra la confirmación y se avisa el motivo; antes la promesa quedaba
   // sin capturar y el usuario no veía nada.
   const confirmDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
     try {
       await deleteProduct(deleteTarget.id);
       setShowDeleteModal(false);
@@ -223,6 +226,8 @@ export default function Inventory() {
       setShowDeleteModal(false);
       setDeleteTarget(null);
       setAlert({ type: 'error', message: err?.message || 'No se pudo eliminar.' });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -343,7 +348,7 @@ export default function Inventory() {
           type={deleteTarget?.type}
           name={deleteTarget?.name}
           onConfirm={confirmDelete}
-          loading={loading}
+          loading={deleting}
         />
       )}
 

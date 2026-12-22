@@ -43,6 +43,7 @@ export default function ReturnsPage() {
   const [saleSearch, setSaleSearch] = useState('');
   const [saleResults, setSaleResults] = useState([]);
   const [sale, setSale] = useState(null); // venta cargada para devolver
+  const [creating, setCreating] = useState(false); // evita doble envío
   const [qty, setQty] = useState({}); // { saleItemId: cantidad }
   const [reason, setReason] = useState('');
 
@@ -128,6 +129,8 @@ export default function ReturnsPage() {
       setAlert({ type: 'error', message: 'Indica al menos una cantidad a devolver.' });
       return;
     }
+    if (creating) return;
+    setCreating(true);
     try {
       await createReturn({ saleId: sale.id, reason, items });
       setAlert({
@@ -138,6 +141,8 @@ export default function ReturnsPage() {
       fetchReturns();
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'No se pudo registrar' });
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -317,7 +322,8 @@ export default function ReturnsPage() {
                   <Button
                     variant="primary"
                     onClick={handleCreate}
-                    disabled={loading || refundTotal <= 0}
+                    loading={creating}
+                    disabled={loading || creating || refundTotal <= 0}
                   >
                     Registrar devolución
                   </Button>

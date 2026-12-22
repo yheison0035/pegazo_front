@@ -60,6 +60,8 @@ export default function PurchasesPage() {
 
   const [showForm, setShowForm] = useState(false);
   const [detail, setDetail] = useState(null);
+  // Acción en curso (evita doble envío): 'create' | 'receive' | 'cancel'.
+  const [busy, setBusy] = useState(null);
 
   const [providers, setProviders] = useState([]);
   const [fiscal, setFiscal] = useState(null);
@@ -195,6 +197,8 @@ export default function PurchasesPage() {
       setAlert({ type: 'error', message: 'Agrega al menos un producto.' });
       return;
     }
+    if (busy) return;
+    setBusy('create');
     try {
       await createPurchase({
         localId: Number(localId),
@@ -213,6 +217,8 @@ export default function PurchasesPage() {
       fetchPurchases();
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'No se pudo registrar' });
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -226,6 +232,8 @@ export default function PurchasesPage() {
   };
 
   const handleReceive = async (id) => {
+    if (busy) return;
+    setBusy('receive');
     try {
       await receivePurchase(id);
       setAlert({
@@ -236,10 +244,14 @@ export default function PurchasesPage() {
       fetchPurchases();
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'No se pudo recibir' });
+    } finally {
+      setBusy(null);
     }
   };
 
   const handleCancel = async (id) => {
+    if (busy) return;
+    setBusy('cancel');
     try {
       await cancelPurchase(id);
       setAlert({ type: 'success', message: 'Compra cancelada.' });
@@ -247,6 +259,8 @@ export default function PurchasesPage() {
       fetchPurchases();
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'No se pudo cancelar' });
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -446,7 +460,8 @@ export default function PurchasesPage() {
               <Button
                 variant="primary"
                 onClick={handleCreate}
-                disabled={loading || items.length === 0}
+                loading={busy === 'create'}
+                disabled={loading || !!busy || items.length === 0}
               >
                 Registrar compra
               </Button>
@@ -610,17 +625,18 @@ export default function PurchasesPage() {
                 <div className="border-t border-gray-100 p-4 flex justify-end gap-2">
                   <button
                     onClick={() => handleCancel(detail.id)}
-                    disabled={loading}
-                    className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                    disabled={loading || !!busy}
+                    className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
                   >
-                    Cancelar compra
+                    {busy === 'cancel' ? 'Cancelando…' : 'Cancelar compra'}
                   </button>
                   <button
                     onClick={() => handleReceive(detail.id)}
-                    disabled={loading}
-                    className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 flex items-center gap-1"
+                    disabled={loading || !!busy}
+                    className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 flex items-center gap-1 disabled:opacity-50"
                   >
-                    <CheckCircleIcon className="w-5 h-5" /> Recibir (sumar stock)
+                    <CheckCircleIcon className="w-5 h-5" />{' '}
+                    {busy === 'receive' ? 'Recibiendo…' : 'Recibir (sumar stock)'}
                   </button>
                 </div>
               )}
