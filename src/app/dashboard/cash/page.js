@@ -69,6 +69,9 @@ export default function CashPage() {
   const [openingAmount, setOpeningAmount] = useState('');
   const [counted, setCounted] = useState('');
   const [showHelp, setShowHelp] = useState(false);
+  // Acción de dinero en curso (evita doble clic / doble envío). Guarda una clave:
+  // 'open' | 'close' | 'base' | 'delete' | `reopen:<id>`.
+  const [busy, setBusy] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -107,6 +110,8 @@ export default function CashPage() {
 
   // Corrige la base inicial de la caja abierta (dueño/admin).
   const handleUpdateOpening = async () => {
+    if (busy) return;
+    setBusy('base');
     try {
       await updateCashOpening(current.id, Number(editBase) || 0);
       setEditBase(null);
@@ -117,12 +122,16 @@ export default function CashPage() {
         type: 'error',
         message: err.message || 'No se pudo actualizar la base',
       });
+    } finally {
+      setBusy(null);
     }
   };
 
   // Elimina/reinicia la caja (dueño/admin): la borra para poder abrir una nueva.
   const confirmDelete = async () => {
+    if (busy) return;
     const id = deleteTarget;
+    setBusy('delete');
     try {
       await deleteCash(id);
       setDeleteTarget(null);
@@ -131,10 +140,14 @@ export default function CashPage() {
     } catch (err) {
       setDeleteTarget(null);
       setAlert({ type: 'error', message: err.message || 'No se pudo eliminar la caja' });
+    } finally {
+      setBusy(null);
     }
   };
 
   const handleOpen = async () => {
+    if (busy) return;
+    setBusy('open');
     try {
       await openCash({
         localId: Number(localId),
@@ -145,20 +158,28 @@ export default function CashPage() {
       refresh();
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'No se pudo abrir la caja' });
+    } finally {
+      setBusy(null);
     }
   };
 
   const handleReopen = async (id) => {
+    if (busy) return;
+    setBusy(`reopen:${id}`);
     try {
       await reopenCash(id);
       setAlert({ type: 'success', message: 'Caja reabierta.' });
       refresh();
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'No se pudo reabrir' });
+    } finally {
+      setBusy(null);
     }
   };
 
   const handleClose = async () => {
+    if (busy) return;
+    setBusy('close');
     try {
       const res = await closeCash(current.id, { countedAmount: Number(counted) || 0 });
       const diff = res.data?.difference ?? 0;
@@ -175,6 +196,8 @@ export default function CashPage() {
       refresh();
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'No se pudo cerrar la caja' });
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -268,7 +291,8 @@ export default function CashPage() {
                 <Button
                   variant="primary"
                   onClick={handleOpen}
-                  disabled={loading}
+                  loading={busy === 'open'}
+                  disabled={loading || !!busy}
                 >
                   Abrir caja
                 </Button>
@@ -332,7 +356,8 @@ export default function CashPage() {
                     <Button
                       variant="primary"
                       onClick={handleUpdateOpening}
-                      disabled={loading}
+                      loading={busy === 'base'}
+                      disabled={loading || !!busy}
                     >
                       Guardar
                     </Button>
@@ -387,7 +412,8 @@ export default function CashPage() {
                   <Button
                     variant="primary"
                     onClick={handleClose}
-                    disabled={loading || counted === ''}
+                    loading={busy === 'close'}
+                    disabled={loading || !!busy || counted === ''}
                     fullWidth
                   >
                     Cerrar caja
@@ -441,7 +467,7 @@ export default function CashPage() {
                           <td className="px-5 py-2 text-center">
                             <button
                               onClick={() => handleReopen(c.id)}
-                              disabled={loading || !!current}
+                              disabled={loading || !!current || !!busy}
                               title={
                                 current
                                   ? 'Cierra la caja abierta antes de reabrir otra'
@@ -449,7 +475,7 @@ export default function CashPage() {
                               }
                               className="rounded-lg border border-orange-200 px-2.5 py-1 text-xs font-medium text-orange-600 hover:bg-orange-50 disabled:opacity-40"
                             >
-                              Reabrir
+                              {busy === `reopen:${c.id}` ? 'Reabriendo…' : 'Reabrir'}
                             </button>
                           </td>
                         )}
@@ -489,7 +515,7 @@ export default function CashPage() {
                       <div className="mt-2">
                         <button
                           onClick={() => handleReopen(c.id)}
-                          disabled={loading || !!current}
+                          disabled={loading || !!current || !!busy}
                           title={
                             current
                               ? 'Cierra la caja abierta antes de reabrir otra'
@@ -497,7 +523,7 @@ export default function CashPage() {
                           }
                           className="rounded-lg border border-orange-200 px-2.5 py-1 text-xs font-medium text-orange-600 hover:bg-orange-50 disabled:opacity-40"
                         >
-                          Reabrir
+                          {busy === `reopen:${c.id}` ? 'Reabriendo…' : 'Reabrir'}
                         </button>
                       </div>
                     )}
@@ -520,7 +546,7 @@ export default function CashPage() {
           message="Se borrará esta caja junto con sus movimientos manuales. Las ventas NO se pierden: al abrir una caja nueva se vuelven a sumar las ventas en efectivo del día."
           confirmText="Eliminar caja"
           tone="danger"
-          loading={loading}
+          loading={busy === 'delete'}
           onConfirm={confirmDelete}
           onCancel={() => setDeleteTarget(null)}
         />
