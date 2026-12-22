@@ -62,8 +62,10 @@ describe('Activos fijos', () => {
   it('lista los activos con costo, depreciación y valor en libros', async () => {
     await renderPage(<AssetsPage />);
     await waitForCall(api, 'GET', /^\/assets$/);
-    expect(await screen.findByText('COMPUTADOR MOSTRADOR')).toBeInTheDocument();
-    expect(screen.getByText('VITRINA')).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText('COMPUTADOR MOSTRADOR'))[0],
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('VITRINA')[0]).toBeInTheDocument();
     expect(screen.getAllByText(money(2080000)).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /Exportar/ })).toBeInTheDocument();
     expect(screen.getByText('Importar Excel')).toBeInTheDocument();
@@ -71,7 +73,7 @@ describe('Activos fijos', () => {
 
   it('crea un activo con fecha de compra, cantidad, costo unitario y vida útil', async () => {
     await renderPage(<AssetsPage />);
-    await screen.findByText('COMPUTADOR MOSTRADOR');
+    await screen.findAllByText('COMPUTADOR MOSTRADOR');
     await click(button('Nuevo activo'));
     const name = await screen.findByPlaceholderText('Ej: Computador mostrador, Vitrina, Moto de domicilios');
     const modal = name.closest('.fixed');
@@ -101,7 +103,7 @@ describe('Activos fijos', () => {
 
   it('editar precarga el activo y guarda con PATCH', async () => {
     await renderPage(<AssetsPage />);
-    await screen.findByText('COMPUTADOR MOSTRADOR');
+    await screen.findAllByText('COMPUTADOR MOSTRADOR');
     await click(screen.getAllByLabelText('Editar')[0]);
     const name = await screen.findByPlaceholderText('Ej: Computador mostrador, Vitrina, Moto de domicilios');
     expect(name.value).toBe('COMPUTADOR MOSTRADOR');
@@ -114,7 +116,7 @@ describe('Activos fijos', () => {
 
   it('dar de baja o vender registra la fecha y el valor de venta', async () => {
     await renderPage(<AssetsPage />);
-    await screen.findByText('COMPUTADOR MOSTRADOR');
+    await screen.findAllByText('COMPUTADOR MOSTRADOR');
     await click(screen.getAllByLabelText('Dar de baja / vender')[0]);
     const modal = (await screen.findByText('Dar de baja o vender')).closest('.fixed');
     await typeInto(modal.querySelector('input[type="date"]'), '2026-03-01');
@@ -127,7 +129,7 @@ describe('Activos fijos', () => {
 
   it('eliminar pide confirmación y llama DELETE; un error se avisa', async () => {
     await renderPage(<AssetsPage />);
-    await screen.findByText('COMPUTADOR MOSTRADOR');
+    await screen.findAllByText('COMPUTADOR MOSTRADOR');
     await click(screen.getAllByLabelText('Eliminar')[1]);
     let confirm = (await screen.findByText('Eliminar activo')).closest('.fixed');
     await click(within(confirm).getByRole('button', { name: 'Eliminar' }));
@@ -142,7 +144,7 @@ describe('Activos fijos', () => {
 
   it('exportar descarga el CSV con los activos', async () => {
     await renderPage(<AssetsPage />);
-    await screen.findByText('COMPUTADOR MOSTRADOR');
+    await screen.findAllByText('COMPUTADOR MOSTRADOR');
     await click(screen.getByRole('button', { name: /Exportar/ }));
     await waitFor(() => expect(csvMock.downloadCsv).toHaveBeenCalledTimes(1));
     expect(csvMock.downloadCsv.mock.calls[0][0]).toBe('activos-fijos.csv');
@@ -153,7 +155,9 @@ describe('Activos fijos', () => {
     resetBehavior({ role: 'CONTADOR' });
     api = assetsApi();
     await renderPage(<AssetsPage />);
-    expect(await screen.findByText('COMPUTADOR MOSTRADOR')).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText('COMPUTADOR MOSTRADOR'))[0],
+    ).toBeInTheDocument();
     vi.restoreAllMocks();
     resetBehavior({ role: 'CAJA' });
     assetsApi();

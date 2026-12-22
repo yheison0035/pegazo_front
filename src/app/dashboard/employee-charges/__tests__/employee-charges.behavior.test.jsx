@@ -75,15 +75,17 @@ describe('Cargos a empleados', () => {
     await renderPage(<EmployeeChargesPage />);
     const call = await pickEmployee(api);
     expect(call.query.userId).toBe('3');
-    expect(await screen.findByText('Corte membresía mal aplicado')).toBeInTheDocument();
-    expect(screen.getByText('Préstamo quincena')).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText('Corte membresía mal aplicado'))[0],
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Préstamo quincena')[0]).toBeInTheDocument();
     expect(screen.getAllByText(money(15000)).length).toBeGreaterThan(0);
   });
 
   it('registra un cargo con categoría, concepto, valor y notas', async () => {
     await renderPage(<EmployeeChargesPage />);
     await pickEmployee(api);
-    await screen.findByText('Corte membresía mal aplicado');
+    await screen.findAllByText('Corte membresía mal aplicado');
     const catSelect = screen.getAllByRole('combobox').find((s) => [...s.options].some((o) => o.text === 'Préstamo'));
     await typeInto(catSelect, '2');
     await typeInto(placeholder('Ej: Corte membresía mal aplicado'), 'Adelanto de quincena');
@@ -111,8 +113,8 @@ describe('Cargos a empleados', () => {
   it('saldar en efectivo pide la fecha y llama /settle con el método', async () => {
     await renderPage(<EmployeeChargesPage />);
     await pickEmployee(api);
-    await screen.findByText('Corte membresía mal aplicado');
-    await click(screen.getByTitle('Pagó en efectivo'));
+    await screen.findAllByText('Corte membresía mal aplicado');
+    await click(screen.getAllByTitle('Pagó en efectivo')[0]);
     const date = await waitFor(() => document.querySelector('.fixed input[type="date"]'));
     await typeInto(date, '2026-02-15');
     await click(screen.getByRole('button', { name: 'Confirmar' }));
@@ -125,8 +127,8 @@ describe('Cargos a empleados', () => {
   it('descontar de la comisión usa el método COMISION', async () => {
     await renderPage(<EmployeeChargesPage />);
     await pickEmployee(api);
-    await screen.findByText('Corte membresía mal aplicado');
-    await click(screen.getByTitle('Descontar de su comisión'));
+    await screen.findAllByText('Corte membresía mal aplicado');
+    await click(screen.getAllByTitle('Descontar de su comisión')[0]);
     await waitFor(() => document.querySelector('.fixed input[type="date"]'));
     await click(screen.getByRole('button', { name: 'Confirmar' }));
     const call = await waitForCall(api, 'PATCH', /^\/employee-charges\/10\/settle$/);
@@ -136,8 +138,8 @@ describe('Cargos a empleados', () => {
   it('reabrir un cargo pagado llama /unsettle y eliminar llama DELETE', async () => {
     await renderPage(<EmployeeChargesPage />);
     await pickEmployee(api);
-    await screen.findByText('Préstamo quincena');
-    await click(screen.getByTitle('Reabrir'));
+    await screen.findAllByText('Préstamo quincena');
+    await click(screen.getAllByTitle('Reabrir')[0]);
     await waitForCall(api, 'PATCH', /^\/employee-charges\/11\/unsettle$/);
     await click(screen.getAllByLabelText('Eliminar')[0]);
     await waitForCall(api, 'DELETE', /^\/employee-charges\/\d+$/);
@@ -147,8 +149,8 @@ describe('Cargos a empleados', () => {
     api.set('PATCH', /^\/employee-charges\/\d+\/settle$/, fail(400, 'Caja cerrada'));
     await renderPage(<EmployeeChargesPage />);
     await pickEmployee(api);
-    await screen.findByText('Corte membresía mal aplicado');
-    await click(screen.getByTitle('Pagó en efectivo'));
+    await screen.findAllByText('Corte membresía mal aplicado');
+    await click(screen.getAllByTitle('Pagó en efectivo')[0]);
     await waitFor(() => document.querySelector('.fixed input[type="date"]'));
     await click(screen.getByRole('button', { name: 'Confirmar' }));
     await expectToast('error', 'Caja cerrada');
@@ -161,7 +163,7 @@ describe('Cargos a empleados', () => {
     const call = await waitForCall(api, 'GET', /^\/employee-charges$/);
     // No es dueño: consulta solo sus propios cargos.
     expect(call.query.userId).toBe('1');
-    expect(await screen.findByText('Corte membresía mal aplicado')).toBeInTheDocument();
+    expect((await screen.findAllByText('Corte membresía mal aplicado'))[0]).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Agregar cargo' })).toBeNull();
     expect(screen.queryByTitle('Pagó en efectivo')).toBeNull();
   });

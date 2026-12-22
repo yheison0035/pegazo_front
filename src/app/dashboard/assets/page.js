@@ -268,7 +268,7 @@ export default function AssetsPage() {
           ))}
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm md:block">
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50/60 text-left text-xs uppercase tracking-wide text-gray-500">
@@ -372,6 +372,80 @@ export default function AssetsPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Tarjetas (móvil) */}
+        <div className="divide-y divide-gray-50 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm md:hidden">
+          {rows.map((a) => {
+            const b = STATUS_BADGE[a.status] || STATUS_BADGE.ACTIVE;
+            return (
+              <div key={a.id} className="px-4 py-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-800">{a.name}</p>
+                    <p className="text-[11px] text-gray-400">
+                      {[a.category, a.reference].filter(Boolean).join(' · ') ||
+                        'Sin categoría'}
+                    </p>
+                  </div>
+                  <span
+                    className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${b.cls}`}
+                  >
+                    {b.label}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                  <span>Costo {cop(a.cost)}</span>
+                  <span className="font-semibold text-gray-900">
+                    Valor en libros {cop(a.bookValue)}
+                  </span>
+                  <span>Dep. {cop(a.accumulatedDepreciation)}</span>
+                  <span>{fmtDate(a.acquisitionDate)}</span>
+                </div>
+                <div className="mt-3 flex items-center gap-1.5">
+                  <TableActionButton
+                    icon={PencilSquareIcon}
+                    label="Editar"
+                    variant="edit"
+                    disabled={busy}
+                    onClick={() => openEdit(a)}
+                  />
+                  {a.status === 'ACTIVE' && (
+                    <TableActionButton
+                      icon={ArchiveBoxXMarkIcon}
+                      label="Dar de baja / vender"
+                      variant="edit"
+                      disabled={busy}
+                      onClick={() =>
+                        setDisposing({ ...a, _date: '', _value: '' })
+                      }
+                    />
+                  )}
+                  <TableActionButton
+                    icon={TrashIcon}
+                    label="Eliminar"
+                    variant="delete"
+                    disabled={busy}
+                    onClick={() => setConfirmDel(a)}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          {!rows.length && !loading && (
+            <div className="px-4 py-10 text-center text-gray-400">
+              <div className="flex flex-col items-center gap-3">
+                <span>Aún no has registrado activos.</span>
+                <button
+                  type="button"
+                  onClick={openNew}
+                  className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+                >
+                  Registrar el primero
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Modal crear/editar */}

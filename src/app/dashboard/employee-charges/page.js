@@ -395,7 +395,7 @@ export default function EmployeeChargesPage() {
         )}
 
         {/* Lista de cargos */}
-        <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm md:block">
           {charges.length === 0 ? (
             <p className="py-12 text-center text-sm text-gray-400">
               Sin cargos registrados.
@@ -502,6 +502,99 @@ export default function EmployeeChargesPage() {
                 })}
               </tbody>
             </table>
+          )}
+        </div>
+
+        {/* Tarjetas (móvil) */}
+        <div className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm md:hidden">
+          {charges.length === 0 ? (
+            <p className="py-12 text-center text-sm text-gray-400">
+              Sin cargos registrados.
+            </p>
+          ) : (
+            charges.map((c) => {
+              const meta = STATUS_META[c.status] || {
+                label: c.status,
+                cls: 'bg-gray-100 text-gray-700',
+              };
+              return (
+                <div key={c.id} className="px-4 py-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-medium text-gray-800">
+                      {c.concept}
+                    </span>
+                    <span
+                      className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${meta.cls}`}
+                    >
+                      {meta.label}
+                    </span>
+                  </div>
+                  {isOwner && (
+                    <div className="mt-0.5 text-xs text-gray-500">
+                      {c.userName || `#${c.userId}`}
+                    </div>
+                  )}
+                  {c.notes && (
+                    <div className="mt-0.5 text-xs text-gray-400">{c.notes}</div>
+                  )}
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                    <span>{c.categoryName || TYPE_LABEL[c.type] || c.type}</span>
+                    <span className="font-bold text-gray-900">
+                      {formatCOP(c.amount)}
+                    </span>
+                    <span>
+                      {new Date(c.createdAt).toLocaleDateString('es-CO')}
+                    </span>
+                  </div>
+                  {isOwner && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      {c.status === 'PENDIENTE' ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => openSettle(c, 'EFECTIVO')}
+                            title="Pagó en efectivo"
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                          >
+                            <BanknotesIcon className="h-3.5 w-3.5" />
+                            Efectivo
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => openSettle(c, 'COMISION')}
+                            title="Descontar de su comisión"
+                            className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                          >
+                            <ReceiptPercentIcon className="h-3.5 w-3.5" />
+                            Comisión
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => reopen(c.id)}
+                          title="Reabrir"
+                          className="inline-flex items-center gap-1 rounded-lg bg-gray-50 px-2 py-1 text-[11px] font-semibold text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                        >
+                          <ArrowUturnLeftIcon className="h-3.5 w-3.5" />
+                          Reabrir
+                        </button>
+                      )}
+                      <TableActionButton
+                        icon={TrashIcon}
+                        label="Eliminar"
+                        variant="delete"
+                        disabled={busy}
+                        onClick={() => remove(c.id)}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
 

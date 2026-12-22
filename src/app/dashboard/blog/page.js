@@ -460,7 +460,8 @@ function BlogPageInner() {
           subtitle="Crea tu primer artículo para empezar a nutrir tu blog."
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+        <>
+        <div className="hidden overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm md:block">
           <table className="min-w-full divide-y divide-gray-200 text-sm">
             <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
               <tr>
@@ -530,6 +531,57 @@ function BlogPageInner() {
             </tbody>
           </table>
         </div>
+
+        {/* Tarjetas (móvil) */}
+        <div className="divide-y divide-gray-100 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm md:hidden">
+          {posts.map((p) => (
+            <div key={p.id} className="flex items-start gap-3 px-4 py-4">
+              <div className="h-10 w-16 shrink-0 overflow-hidden rounded border border-gray-200 bg-gray-50">
+                {p.coverImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={p.coverImage}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-gray-300">
+                    <PhotoIcon className="h-5 w-5" />
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-gray-800">{p.title}</p>
+                <p className="truncate text-xs text-gray-400">/{p.slug}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <StatusPill status={p.status} />
+                  <span className="text-xs text-gray-400">
+                    {formatDateOnly(p.updatedAt)}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setEditing({ id: p.id })}
+                  className="rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                  title="Editar"
+                >
+                  <PencilSquareIcon className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(p)}
+                  className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                  title="Eliminar"
+                >
+                  <TrashIcon className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        </>
       )}
     </div>
   );
