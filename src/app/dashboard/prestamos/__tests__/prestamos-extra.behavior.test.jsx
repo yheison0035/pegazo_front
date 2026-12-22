@@ -122,8 +122,8 @@ describe('Productos de crédito y configuración', () => {
   it('lista los productos y crea uno nuevo con tasa y frecuencia', async () => {
     await renderPage(<ProductosPage />);
     await waitForCall(api, 'GET', /^\/loans\/products$/);
-    expect(await screen.findByText('MICROCRÉDITO')).toBeInTheDocument();
-    expect(screen.getByText('4% mensual')).toBeInTheDocument();
+    expect((await screen.findAllByText('MICROCRÉDITO'))[0]).toBeInTheDocument();
+    expect(screen.getAllByText('4% mensual')[0]).toBeInTheDocument();
     await click(button('Nuevo producto'));
     const modal = (await screen.findByPlaceholderText('Ej: Microcrédito, Paga diario, Cliente VIP')).closest('.fixed');
     await typeInto(within(modal).getByPlaceholderText('Ej: Microcrédito, Paga diario, Cliente VIP'), 'Paga diario');
@@ -140,8 +140,8 @@ describe('Productos de crédito y configuración', () => {
 
   it('elimina un producto con confirmación', async () => {
     await renderPage(<ProductosPage />);
-    await screen.findByText('MICROCRÉDITO');
-    await click(screen.getByRole('button', { name: 'Eliminar MICROCRÉDITO' }));
+    await screen.findAllByText('MICROCRÉDITO');
+    await click(screen.getAllByRole('button', { name: 'Eliminar MICROCRÉDITO' })[0]);
     await click(await screen.findByRole('button', { name: 'Confirmar' }));
     await waitForCall(api, 'DELETE', /^\/loans\/products\/3$/);
     await expectToast('success', 'Producto eliminado');

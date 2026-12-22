@@ -152,35 +152,63 @@ export default function ProductosCreditoPage() {
         {!loading && items.length === 0 ? (
           <EmptyState icon={RectangleStackIcon} title="Aún no tienes productos de crédito" subtitle="Crea uno (ej. “Microcrédito 3% mensual”) para asignarlo a tus clientes. Sin productos, se usa la tasa por defecto de la empresa." action={<Button variant="primary" icon={PlusIcon} onClick={() => setModal({})}>Nuevo producto</Button>} />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
-                <tr>
-                  <th className="px-3 py-2">Producto</th><th className="px-3 py-2 text-right">Tasa</th><th className="px-3 py-2 text-right">Mora</th><th className="px-3 py-2">Frecuencia</th><th className="px-3 py-2">Sistema</th><th className="px-3 py-2">Plazo</th><th className="px-3 py-2">Monto</th><th className="px-3 py-2">Estado</th><th className="px-3 py-2" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {items.map((p) => (
-                  <tr key={p.id}>
-                    <td className="px-3 py-2"><p className="font-medium text-gray-900">{p.name}</p>{p.description && <p className="text-xs text-gray-400">{p.description}</p>}</td>
-                    <td className="px-3 py-2 text-right font-semibold">{p.interestRate}% mensual</td>
-                    <td className="px-3 py-2 text-right">{p.moraRate == null ? 'Igual a tasa' : `${p.moraRate}%`}{p.graceDays ? <span className="block text-xs text-gray-400">{p.graceDays}d gracia</span> : null}</td>
-                    <td className="px-3 py-2">{FREQ_LABEL[p.frequency] || p.frequency}</td>
-                    <td className="px-3 py-2">{AMORT_LABEL[p.amortization] || p.amortization}</td>
-                    <td className="px-3 py-2 text-gray-600">{p.minTerm || p.maxTerm ? `${p.minTerm || 1} – ${p.maxTerm || '∞'} cuotas` : 'Libre'}</td>
-                    <td className="px-3 py-2 text-gray-600">{p.minAmount || p.maxAmount ? `${formatCOP(p.minAmount || 0)} – ${p.maxAmount ? formatCOP(p.maxAmount) : '∞'}` : 'Libre'}</td>
-                    <td className="px-3 py-2"><StatusBadge status={p.status} /></td>
-                    <td className="px-3 py-2 text-right">
-                      <div className="inline-flex gap-1">
-                        <button type="button" aria-label={`Editar ${p.name}`} onClick={() => setModal(p)} className="rounded-lg border border-gray-200 p-1.5 text-gray-600 hover:bg-gray-50"><PencilSquareIcon className="h-4 w-4" /></button>
-                        <button type="button" aria-label={`Eliminar ${p.name}`} onClick={() => setDel(p)} className="rounded-lg border border-red-200 p-1.5 text-red-600 hover:bg-red-50"><TrashIcon className="h-4 w-4" /></button>
-                      </div>
-                    </td>
+          <>
+            <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
+              <table className="min-w-full text-sm">
+                <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+                  <tr>
+                    <th className="px-3 py-2">Producto</th><th className="px-3 py-2 text-right">Tasa</th><th className="px-3 py-2 text-right">Mora</th><th className="px-3 py-2">Frecuencia</th><th className="px-3 py-2">Sistema</th><th className="px-3 py-2">Plazo</th><th className="px-3 py-2">Monto</th><th className="px-3 py-2">Estado</th><th className="px-3 py-2" />
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {items.map((p) => (
+                    <tr key={p.id}>
+                      <td className="px-3 py-2"><p className="font-medium text-gray-900">{p.name}</p>{p.description && <p className="text-xs text-gray-400">{p.description}</p>}</td>
+                      <td className="px-3 py-2 text-right font-semibold">{p.interestRate}% mensual</td>
+                      <td className="px-3 py-2 text-right">{p.moraRate == null ? 'Igual a tasa' : `${p.moraRate}%`}{p.graceDays ? <span className="block text-xs text-gray-400">{p.graceDays}d gracia</span> : null}</td>
+                      <td className="px-3 py-2">{FREQ_LABEL[p.frequency] || p.frequency}</td>
+                      <td className="px-3 py-2">{AMORT_LABEL[p.amortization] || p.amortization}</td>
+                      <td className="px-3 py-2 text-gray-600">{p.minTerm || p.maxTerm ? `${p.minTerm || 1} – ${p.maxTerm || '∞'} cuotas` : 'Libre'}</td>
+                      <td className="px-3 py-2 text-gray-600">{p.minAmount || p.maxAmount ? `${formatCOP(p.minAmount || 0)} – ${p.maxAmount ? formatCOP(p.maxAmount) : '∞'}` : 'Libre'}</td>
+                      <td className="px-3 py-2"><StatusBadge status={p.status} /></td>
+                      <td className="px-3 py-2 text-right">
+                        <div className="inline-flex gap-1">
+                          <button type="button" aria-label={`Editar ${p.name}`} onClick={() => setModal(p)} className="rounded-lg border border-gray-200 p-1.5 text-gray-600 hover:bg-gray-50"><PencilSquareIcon className="h-4 w-4" /></button>
+                          <button type="button" aria-label={`Eliminar ${p.name}`} onClick={() => setDel(p)} className="rounded-lg border border-red-200 p-1.5 text-red-600 hover:bg-red-50"><TrashIcon className="h-4 w-4" /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="space-y-3 md:hidden">
+              {items.map((p) => (
+                <div key={p.id} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium text-gray-900">{p.name}</p>
+                      {p.description && <p className="text-xs text-gray-400">{p.description}</p>}
+                    </div>
+                    <StatusBadge status={p.status} />
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                    <div><span className="block text-gray-400">Tasa</span><span className="font-semibold text-gray-800">{p.interestRate}% mensual</span></div>
+                    <div><span className="block text-gray-400">Mora</span><span className="text-gray-700">{p.moraRate == null ? 'Igual a tasa' : `${p.moraRate}%`}{p.graceDays ? ` · ${p.graceDays}d gracia` : ''}</span></div>
+                    <div><span className="block text-gray-400">Frecuencia</span><span className="text-gray-700">{FREQ_LABEL[p.frequency] || p.frequency}</span></div>
+                    <div><span className="block text-gray-400">Sistema</span><span className="text-gray-700">{AMORT_LABEL[p.amortization] || p.amortization}</span></div>
+                    <div><span className="block text-gray-400">Plazo</span><span className="text-gray-700">{p.minTerm || p.maxTerm ? `${p.minTerm || 1} – ${p.maxTerm || '∞'} cuotas` : 'Libre'}</span></div>
+                    <div><span className="block text-gray-400">Monto</span><span className="text-gray-700">{p.minAmount || p.maxAmount ? `${formatCOP(p.minAmount || 0)} – ${p.maxAmount ? formatCOP(p.maxAmount) : '∞'}` : 'Libre'}</span></div>
+                  </div>
+                  <div className="mt-3 flex justify-end gap-2 border-t border-gray-100 pt-3">
+                    <button type="button" aria-label={`Editar ${p.name}`} onClick={() => setModal(p)} className="rounded-lg border border-gray-200 p-1.5 text-gray-600 hover:bg-gray-50"><PencilSquareIcon className="h-4 w-4" /></button>
+                    <button type="button" aria-label={`Eliminar ${p.name}`} onClick={() => setDel(p)} className="rounded-lg border border-red-200 p-1.5 text-red-600 hover:bg-red-50"><TrashIcon className="h-4 w-4" /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
 

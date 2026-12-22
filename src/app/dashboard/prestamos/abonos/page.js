@@ -120,32 +120,63 @@ export default function AbonosPage() {
         {!loading && data.items.length === 0 ? (
           <EmptyState icon={ClipboardDocumentListIcon} title="Sin abonos en el periodo" />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
-                <tr>
-                  <th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Préstamo</th><th className="px-3 py-2">Cliente</th><th className="px-3 py-2">Medio</th>
-                  <th className="px-3 py-2 text-right">Valor</th><th className="px-3 py-2 text-right">Capital</th><th className="px-3 py-2 text-right">Interés</th><th className="px-3 py-2 text-right">Mora</th><th className="px-3 py-2">Registró</th><th className="px-3 py-2">Estado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {data.items.map((p) => (
-                  <tr key={p.id} onClick={() => setDetail({ id: p.loan?.id })} className={`cursor-pointer hover:bg-orange-50/40 ${p.status === 'ANULADO' ? 'text-gray-400 line-through' : ''}`}>
-                    <td className="px-3 py-2">{formatDateTime(p.paidAt)}</td>
-                    <td className="px-3 py-2 font-medium">{p.loan?.code}</td>
-                    <td className="px-3 py-2">{p.loan?.customer?.name}</td>
-                    <td className="px-3 py-2">{p.method}</td>
-                    <td className="px-3 py-2 text-right font-semibold">{formatCOP(p.amount)}</td>
-                    <td className="px-3 py-2 text-right">{formatCOP(p.capitalApplied)}</td>
-                    <td className="px-3 py-2 text-right">{formatCOP(p.interestApplied)}</td>
-                    <td className="px-3 py-2 text-right">{formatCOP(p.moraApplied)}</td>
-                    <td className="px-3 py-2">{p.createdBy?.name || '—'}</td>
-                    <td className="px-3 py-2">{p.status === 'ANULADO' ? 'Anulado' : 'Activo'}</td>
+          <>
+            <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
+              <table className="min-w-full text-sm">
+                <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+                  <tr>
+                    <th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Préstamo</th><th className="px-3 py-2">Cliente</th><th className="px-3 py-2">Medio</th>
+                    <th className="px-3 py-2 text-right">Valor</th><th className="px-3 py-2 text-right">Capital</th><th className="px-3 py-2 text-right">Interés</th><th className="px-3 py-2 text-right">Mora</th><th className="px-3 py-2">Registró</th><th className="px-3 py-2">Estado</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {data.items.map((p) => (
+                    <tr key={p.id} onClick={() => setDetail({ id: p.loan?.id })} className={`cursor-pointer hover:bg-orange-50/40 ${p.status === 'ANULADO' ? 'text-gray-400 line-through' : ''}`}>
+                      <td className="px-3 py-2">{formatDateTime(p.paidAt)}</td>
+                      <td className="px-3 py-2 font-medium">{p.loan?.code}</td>
+                      <td className="px-3 py-2">{p.loan?.customer?.name}</td>
+                      <td className="px-3 py-2">{p.method}</td>
+                      <td className="px-3 py-2 text-right font-semibold">{formatCOP(p.amount)}</td>
+                      <td className="px-3 py-2 text-right">{formatCOP(p.capitalApplied)}</td>
+                      <td className="px-3 py-2 text-right">{formatCOP(p.interestApplied)}</td>
+                      <td className="px-3 py-2 text-right">{formatCOP(p.moraApplied)}</td>
+                      <td className="px-3 py-2">{p.createdBy?.name || '—'}</td>
+                      <td className="px-3 py-2">{p.status === 'ANULADO' ? 'Anulado' : 'Activo'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="space-y-3 md:hidden">
+              {data.items.map((p) => {
+                const anulado = p.status === 'ANULADO';
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => setDetail({ id: p.loan?.id })}
+                    className="cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 shadow-sm active:bg-orange-50/40"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <span className={`font-medium ${anulado ? 'text-gray-400 line-through' : 'text-gray-800'}`}>{p.loan?.code}</span>
+                      <span className={`font-semibold ${anulado ? 'text-gray-400 line-through' : 'text-emerald-700'}`}>{formatCOP(p.amount)}</span>
+                    </div>
+                    <p className={`mt-0.5 text-sm ${anulado ? 'text-gray-400' : 'text-gray-600'}`}>{p.loan?.customer?.name}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">{formatDateTime(p.paidAt)} · {p.method}</p>
+                    <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                      <div><span className="block text-gray-400">Capital</span><span className="text-gray-700">{formatCOP(p.capitalApplied)}</span></div>
+                      <div><span className="block text-gray-400">Interés</span><span className="text-gray-700">{formatCOP(p.interestApplied)}</span></div>
+                      <div><span className="block text-gray-400">Mora</span><span className="text-gray-700">{formatCOP(p.moraApplied)}</span></div>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
+                      <span>Registró: {p.createdBy?.name || '—'}</span>
+                      <span className={anulado ? 'text-rose-600' : 'text-emerald-600'}>{anulado ? 'Anulado' : 'Activo'}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
       {detail?.id && <LoanDetailModal loanId={detail.id} onClose={() => setDetail(null)} onChanged={load} />}
