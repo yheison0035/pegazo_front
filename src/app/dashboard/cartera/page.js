@@ -325,7 +325,7 @@ export default function CarteraPage() {
 
         {/* Tabla */}
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 text-left text-[11px] uppercase tracking-wider text-gray-400">
                 <tr>
@@ -405,6 +405,73 @@ export default function CarteraPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Tarjetas (móvil) */}
+          <div className="divide-y divide-gray-100 md:hidden">
+            {!loading && rows.length === 0 && (
+              <div className="px-4 py-6">
+                <EmptyState
+                  icon={BanknotesIcon}
+                  title="No hay cuentas por cobrar"
+                  subtitle="Cuando hagas una venta a crédito (fiado), aparecerá aquí."
+                />
+              </div>
+            )}
+            {rows.map((r) => (
+              <div
+                key={r.id}
+                onClick={() => openDetail(r)}
+                className="cursor-pointer px-4 py-4 hover:bg-orange-50/40"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-semibold text-gray-800">{r.code}</span>
+                  <span className="text-right">
+                    <span className="block text-[11px] uppercase text-gray-400">
+                      Saldo
+                    </span>
+                    <span className="font-bold text-gray-900">
+                      {formatCOP(r.saldo)}
+                    </span>
+                  </span>
+                </div>
+                <div className="mt-1 text-sm text-gray-600">
+                  {r.customer?.name || 'Consumidor final'}
+                </div>
+                <div className="mt-2">
+                  <OverdueBadge days={r.overdueDays} dueDate={r.dueDate} />
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                  <span>Total {formatCOP(r.total)}</span>
+                  <span className="text-emerald-600">
+                    Abonado {formatCOP(r.paid)}
+                  </span>
+                  <span>
+                    Vence {r.dueDate ? formatDateOnly(r.dueDate) : '—'}
+                  </span>
+                </div>
+                <div
+                  className="mt-3 flex items-center gap-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <RemindButton
+                    row={r}
+                    busy={remindingId === r.id}
+                    onClick={handleRemind}
+                  />
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setAbonoSale(r);
+                    }}
+                  >
+                    Abonar
+                  </Button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
           </>

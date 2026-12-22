@@ -337,7 +337,7 @@ export default function FinancingPage() {
             )}
 
             <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-              <div className="overflow-x-auto">
+              <div className="hidden overflow-x-auto md:block">
                 <table className="min-w-full text-sm">
                   <thead className="bg-gray-50 text-left text-[11px] uppercase tracking-wider text-gray-400">
                     <tr>
@@ -402,13 +402,59 @@ export default function FinancingPage() {
                   </tbody>
                 </table>
               </div>
+
+              {/* Tarjetas (móvil) */}
+              <div className="divide-y divide-gray-100 md:hidden">
+                {!loading && pending.items.length === 0 && (
+                  <div className="px-4 py-6">
+                    <EmptyState
+                      icon={BanknotesIcon}
+                      title="No hay desembolsos pendientes"
+                      subtitle="Cuando vendas con una financiera (ADDI, Sistecrédito…), aparecerá aquí hasta que registres el giro."
+                    />
+                  </div>
+                )}
+                {pending.items.map((r) => (
+                  <div key={r.id} className="px-4 py-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-gray-800">
+                        {r.code}
+                      </span>
+                      <span className="font-bold text-gray-900">
+                        {formatCOP(r.gross)}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-sm text-gray-700">{r.entity}</div>
+                    <div className="mt-0.5 text-xs text-gray-500">
+                      {r.customerName || 'Consumidor final'} ·{' '}
+                      {formatDateOnly(r.saleDate)}
+                    </div>
+                    <div className="mt-2">
+                      <ExpectedBadge
+                        expectedAt={r.expectedAt}
+                        overdue={r.overdue}
+                        daysLeft={r.daysLeft}
+                      />
+                    </div>
+                    <div className="mt-3">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => setTarget(r)}
+                      >
+                        Registrar giro
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </>
         )}
 
         {tab === 'historial' && (
           <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-            <div className="overflow-x-auto">
+            <div className="hidden overflow-x-auto md:block">
               <table className="min-w-full text-sm">
                 <thead className="bg-gray-50 text-left text-[11px] uppercase tracking-wider text-gray-400">
                   <tr>
@@ -460,6 +506,41 @@ export default function FinancingPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Tarjetas (móvil) */}
+            <div className="divide-y divide-gray-100 md:hidden">
+              {!loading && history.items.length === 0 && (
+                <div className="px-4 py-6">
+                  <EmptyState
+                    icon={ClockIcon}
+                    title="Aún no hay desembolsos registrados"
+                    subtitle="Cuando registres el giro de una financiera, quedará aquí el historial."
+                  />
+                </div>
+              )}
+              {history.items.map((r) => (
+                <div key={r.id} className="px-4 py-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-semibold text-gray-800">{r.code}</span>
+                    <span className="font-bold text-emerald-600">
+                      {formatCOP(r.net)}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-sm text-gray-700">{r.entity}</div>
+                  <div className="mt-0.5 text-xs text-gray-500">
+                    {r.customerName || 'Consumidor final'} ·{' '}
+                    {formatDateTime(r.disbursedAt)}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                    <span>Total {formatCOP(r.gross)}</span>
+                    <span className="text-red-600">
+                      Comisión{' '}
+                      {r.commission ? `− ${formatCOP(r.commission)}` : '—'}
+                    </span>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}

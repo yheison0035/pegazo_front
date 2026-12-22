@@ -55,8 +55,8 @@ describe('Insumos', () => {
   it('lista los insumos con existencias, costo y proveedor', async () => {
     await renderPage(<SuppliesPage />);
     await waitForCall(api, 'GET', /^\/supplies$/);
-    expect(await screen.findByText('CARNE MOLIDA')).toBeInTheDocument();
-    expect(screen.getByText('PAN HAMBURGUESA')).toBeInTheDocument();
+    expect((await screen.findAllByText('CARNE MOLIDA'))[0]).toBeInTheDocument();
+    expect(screen.getAllByText('PAN HAMBURGUESA')[0]).toBeInTheDocument();
     expect(screen.getByText('Proveedor Uno')).toBeInTheDocument();
   });
 
@@ -87,7 +87,7 @@ describe('Insumos', () => {
 
   it('sin nombre no guarda y avisa', async () => {
     await renderPage(<SuppliesPage />);
-    await screen.findByText('CARNE MOLIDA');
+    await screen.findAllByText('CARNE MOLIDA');
     await click(button(/Nuevo insumo|Agregar/));
     const modal = (await screen.findByPlaceholderText('Ej: Carne molida')).closest('.fixed');
     await click(within(modal).getByRole('button', { name: 'Guardar' }));
@@ -97,7 +97,7 @@ describe('Insumos', () => {
 
   it('editar precarga el insumo y guarda con PUT sin tocar la existencia', async () => {
     await renderPage(<SuppliesPage />);
-    await screen.findByText('CARNE MOLIDA');
+    await screen.findAllByText('CARNE MOLIDA');
     await click(screen.getAllByTitle('Editar')[0]);
     const name = await screen.findByPlaceholderText('Ej: Carne molida');
     expect(name.value).toBe('CARNE MOLIDA');
@@ -111,7 +111,7 @@ describe('Insumos', () => {
 
   it('ajusta la existencia: entrada, salida o fijar, con motivo', async () => {
     await renderPage(<SuppliesPage />);
-    await screen.findByText('CARNE MOLIDA');
+    await screen.findAllByText('CARNE MOLIDA');
     await click(screen.getAllByTitle('Ajustar existencia')[0]);
     const qty = await screen.findByPlaceholderText('0');
     const modal = qty.closest('.fixed');
@@ -127,7 +127,7 @@ describe('Insumos', () => {
 
   it('una cantidad inválida en el ajuste no se envía', async () => {
     await renderPage(<SuppliesPage />);
-    await screen.findByText('CARNE MOLIDA');
+    await screen.findAllByText('CARNE MOLIDA');
     await click(screen.getAllByTitle('Ajustar existencia')[0]);
     const qty = await screen.findByPlaceholderText('0');
     const modal = qty.closest('.fixed');
@@ -138,7 +138,7 @@ describe('Insumos', () => {
 
   it('eliminar pide confirmación y llama DELETE; si falla, avisa', async () => {
     await renderPage(<SuppliesPage />);
-    await screen.findByText('CARNE MOLIDA');
+    await screen.findAllByText('CARNE MOLIDA');
     await click(screen.getAllByTitle('Eliminar')[1]);
     let confirm = screen.getByText('¿Eliminar insumo?').closest('.fixed');
     await click(within(confirm).getByRole('button', { name: 'Eliminar' }));

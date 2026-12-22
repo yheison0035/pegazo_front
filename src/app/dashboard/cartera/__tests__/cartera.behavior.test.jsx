@@ -77,27 +77,27 @@ describe('Cartera (fiado) · por cobrar', () => {
     await waitForCall(api, 'GET', /^\/sales\/payments\/history$/);
     expect(screen.getByText('Total por cobrar')).toBeInTheDocument();
     expect(screen.getAllByText(money(110000)).length).toBeGreaterThan(0);
-    expect(screen.getByText('FV-0001')).toBeInTheDocument();
-    expect(screen.getByText('ANA PÉREZ')).toBeInTheDocument();
-    expect(screen.getByText(/10 días de mora/)).toBeInTheDocument();
+    expect(screen.getAllByText('FV-0001')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('ANA PÉREZ')[0]).toBeInTheDocument();
+    expect(screen.getAllByText(/10 días de mora/)[0]).toBeInTheDocument();
   });
 
   it('el buscador filtra por cliente, documento o factura sin ir al backend', async () => {
     await renderPage(<CarteraPage />);
-    await screen.findByText('FV-0001');
+    await screen.findAllByText('FV-0001');
     const calls = api.count('GET', /^\/sales\/receivables\/list$/);
     await typeInto(placeholder('Buscar por cliente, documento o factura…'), 'empresa');
     expect(screen.queryByText('FV-0001')).toBeNull();
-    expect(screen.getByText('FV-0002')).toBeInTheDocument();
+    expect(screen.getAllByText('FV-0002')[0]).toBeInTheDocument();
     await typeInto(placeholder('Buscar por cliente, documento o factura…'), '1001');
-    expect(screen.getByText('FV-0001')).toBeInTheDocument();
+    expect(screen.getAllByText('FV-0001')[0]).toBeInTheDocument();
     expect(api.count('GET', /^\/sales\/receivables\/list$/)).toBe(calls);
   });
 
   it('"Abonar" abre el abono con el saldo, "Saldar todo" lo llena y registra el pago', async () => {
     api.set('POST', /^\/sales\/\d+\/payments$/, ok({ pagada: true }));
     await renderPage(<CarteraPage />);
-    await screen.findByText('FV-0001');
+    await screen.findAllByText('FV-0001');
     await click(screen.getAllByRole('button', { name: 'Abonar' })[0]);
     await waitForCall(api, 'GET', /^\/sales\/1\/payments$/);
     const saldar = await screen.findByRole('button', { name: /Saldar todo/ });
@@ -133,7 +133,7 @@ describe('Cartera (fiado) · por cobrar', () => {
     };
     api.set('GET', /^\/sales\/\d+\/payments$/, ok(CREDIT_PAYMENTS));
     await renderPage(<CarteraPage />);
-    await screen.findByText('FV-0001');
+    await screen.findAllByText('FV-0001');
     await click(screen.getAllByRole('button', { name: 'Abonar' })[0]);
     await waitForCall(api, 'GET', /^\/sales\/1\/payments$/);
     // El monto arranca en la próxima cuota con saldo (cuota 2 = 30.000).
@@ -149,7 +149,7 @@ describe('Cartera (fiado) · por cobrar', () => {
 
   it('un abono parcial deja el modal abierto y recarga los abonos', async () => {
     await renderPage(<CarteraPage />);
-    await screen.findByText('FV-0001');
+    await screen.findAllByText('FV-0001');
     await click(screen.getAllByRole('button', { name: 'Abonar' })[0]);
     await waitForCall(api, 'GET', /^\/sales\/1\/payments$/);
     await screen.findByRole('button', { name: /Saldar todo/ });
@@ -163,7 +163,7 @@ describe('Cartera (fiado) · por cobrar', () => {
 
   it('no permite abonar más del saldo ni montos en cero', async () => {
     await renderPage(<CarteraPage />);
-    await screen.findByText('FV-0001');
+    await screen.findAllByText('FV-0001');
     await click(screen.getAllByRole('button', { name: 'Abonar' })[0]);
     await screen.findByRole('button', { name: /Saldar todo/ });
     await click(button('Registrar abono'));
@@ -177,7 +177,7 @@ describe('Cartera (fiado) · por cobrar', () => {
   it('si el backend rechaza el abono, se muestra el error en el modal', async () => {
     api.set('POST', /^\/sales\/\d+\/payments$/, fail(400, 'Caja cerrada: abre la caja para recibir efectivo'));
     await renderPage(<CarteraPage />);
-    await screen.findByText('FV-0001');
+    await screen.findAllByText('FV-0001');
     await click(screen.getAllByRole('button', { name: 'Abonar' })[0]);
     await screen.findByRole('button', { name: /Saldar todo/ });
     await typeInto(placeholder('$ 0'), '10000');
@@ -188,8 +188,8 @@ describe('Cartera (fiado) · por cobrar', () => {
 
   it('clic en la fila abre el detalle completo con abonos; desde ahí se puede abonar o eliminar', async () => {
     await renderPage(<CarteraPage />);
-    await screen.findByText('FV-0001');
-    await click(screen.getByText('FV-0001'));
+    await screen.findAllByText('FV-0001');
+    await click(screen.getAllByText('FV-0001')[0]);
     await waitForCall(api, 'GET', /^\/sales\/1$/);
     await waitForCall(api, 'GET', /^\/sales\/1\/payments$/);
     const modal = (await screen.findByRole('heading', { name: 'FV-0001' })).closest('.fixed');
@@ -205,7 +205,7 @@ describe('Cartera (fiado) · por cobrar', () => {
 
   it('las pestañas de créditos e historial muestran sus filas', async () => {
     await renderPage(<CarteraPage />);
-    await screen.findByText('FV-0001');
+    await screen.findAllByText('FV-0001');
     await click(button(/Todos los créditos/));
     expect(screen.getAllByText('FV-0001').length).toBeGreaterThan(0);
     await click(button(/Historial de abonos/));
@@ -221,8 +221,8 @@ describe('Cartera · permisos', () => {
     resetBehavior({ role: 'ADMIN' });
     const api = carteraApi();
     await renderPage(<CarteraPage />);
-    await screen.findByText('FV-0001');
-    await click(screen.getByText('FV-0001'));
+    await screen.findAllByText('FV-0001');
+    await click(screen.getAllByText('FV-0001')[0]);
     const modal = (await screen.findByRole('heading', { name: 'FV-0001' })).closest('.fixed');
     await waitForCall(api, 'GET', /^\/sales\/1\/payments$/);
     expect(within(modal).queryByRole('button', { name: /Eliminar/ })).toBeNull();

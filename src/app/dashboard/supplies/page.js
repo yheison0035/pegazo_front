@@ -196,7 +196,8 @@ export default function Supplies() {
           existencias.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <>
+        <div className="hidden overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm md:block">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-gray-100 text-left text-xs uppercase text-gray-400">
@@ -279,6 +280,72 @@ export default function Supplies() {
             </tbody>
           </table>
         </div>
+
+        {/* Tarjetas (móvil) */}
+        <div className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm md:hidden">
+          {supplies.map((s) => (
+            <div key={s.id} className="px-4 py-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-medium text-gray-800">{s.name}</div>
+                  <div className="text-[11px] text-gray-400">
+                    {unitLabel(s.unit)}
+                  </div>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1 whitespace-nowrap font-semibold ${
+                    s.lowStock ? 'text-red-600' : 'text-gray-800'
+                  }`}
+                >
+                  {s.lowStock && (
+                    <ExclamationTriangleIcon className="h-4 w-4" />
+                  )}
+                  {s.stock} {unitLabel(s.unit).toLowerCase()}
+                </span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                <span>Mínimo {s.minStock ?? '—'}</span>
+                <span>Costo {s.cost ? formatCOP(s.cost) : '—'}</span>
+                <span>Proveedor {s.provider?.name || '—'}</span>
+              </div>
+              <div className="mt-3 flex gap-1">
+                <button
+                  onClick={() =>
+                    setAdjust({
+                      supply: s,
+                      type: 'ENTRADA',
+                      quantity: '',
+                      reason: '',
+                    })
+                  }
+                  className="rounded-lg bg-blue-50 p-1.5 text-blue-600 hover:bg-blue-100"
+                  title="Ajustar existencia"
+                >
+                  <ArrowsUpDownIcon className="h-4 w-4" />
+                </button>
+                {canManage && (
+                  <>
+                    <button
+                      onClick={() => openEdit(s)}
+                      className="rounded-lg bg-gray-50 p-1.5 text-gray-600 hover:bg-gray-100"
+                      title="Editar"
+                    >
+                      <PencilIcon className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => setToDelete(s)}
+                      className="rounded-lg bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                      title="Eliminar"
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        </>
       )}
 
       {/* Crear / editar insumo */}
