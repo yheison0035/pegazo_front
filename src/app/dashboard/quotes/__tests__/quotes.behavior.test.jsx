@@ -74,9 +74,9 @@ describe('Cotizaciones', () => {
     await renderPage(<QuotesPage />);
     const call = await waitForCall(api, 'GET', /^\/quotes$/);
     expect(call.query).toMatchObject({ page: '1', limit: '10' });
-    expect(screen.getByText('COT-0001')).toBeInTheDocument();
-    expect(screen.getByText('COT-0002')).toBeInTheDocument();
-    expect(screen.getByText('ANA PÉREZ')).toBeInTheDocument();
+    expect(screen.getAllByText('COT-0001')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('COT-0002')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('ANA PÉREZ')[0]).toBeInTheDocument();
   });
 
   it('el detalle de una pendiente permite aceptar, rechazar, convertir y eliminar', async () => {

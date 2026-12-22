@@ -403,7 +403,7 @@ export default function CashPage() {
               <div className="px-5 py-3 border-b border-gray-100">
                 <h3 className="font-semibold text-gray-800">Cierres recientes</h3>
               </div>
-              <div className="overflow-x-auto">
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-gray-500 border-b border-gray-100">
@@ -457,6 +457,52 @@ export default function CashPage() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Tarjetas (móvil) */}
+              <div className="divide-y divide-gray-100 md:hidden">
+                {history.map((c) => (
+                  <div key={c.id} className="px-4 py-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-gray-800">
+                        Cierre {formatDateTime(c.closedAt)}
+                      </span>
+                      <span
+                        className={`text-sm font-semibold ${
+                          (c.difference || 0) === 0
+                            ? 'text-green-600'
+                            : 'text-red-600'
+                        }`}
+                      >
+                        Dif {formatCOP(c.difference)}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-gray-400">
+                      Apertura {formatDateTime(c.openedAt)}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
+                      <span>Base {formatCOP(c.openingAmount)}</span>
+                      <span>Esperado {formatCOP(c.expectedAmount)}</span>
+                      <span>Contado {formatCOP(c.countedAmount)}</span>
+                    </div>
+                    {canReopen && (
+                      <div className="mt-2">
+                        <button
+                          onClick={() => handleReopen(c.id)}
+                          disabled={loading || !!current}
+                          title={
+                            current
+                              ? 'Cierra la caja abierta antes de reabrir otra'
+                              : 'Reabrir esta caja'
+                          }
+                          className="rounded-lg border border-orange-200 px-2.5 py-1 text-xs font-medium text-orange-600 hover:bg-orange-50 disabled:opacity-40"
+                        >
+                          Reabrir
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           )}

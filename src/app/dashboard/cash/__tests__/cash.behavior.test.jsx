@@ -95,7 +95,7 @@ describe('Caja · sin caja abierta', () => {
     await renderPage(<CashPage />);
     const hist = await waitForCall(api, 'GET', /^\/cash$/);
     expect(hist.query).toMatchObject({ localId: '1', status: 'CERRADA', limit: '8' });
-    const reopen = await screen.findByRole('button', { name: 'Reabrir' });
+    const reopen = (await screen.findAllByRole('button', { name: 'Reabrir' }))[0];
     expect(reopen).not.toBeDisabled();
     await click(reopen);
     await waitForCall(api, 'POST', /^\/cash\/2\/reopen$/);
@@ -126,7 +126,7 @@ describe('Caja · con caja abierta', () => {
     expect(screen.getAllByText(money(20000)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/No hay una caja abierta/)).toBeNull();
     // Con caja abierta no se puede reabrir otra.
-    expect(screen.getByRole('button', { name: 'Reabrir' })).toBeDisabled();
+    expect(screen.getAllByRole('button', { name: 'Reabrir' })[0]).toBeDisabled();
   });
 
   it('ya no existe el registro de "otro movimiento de efectivo"', async () => {

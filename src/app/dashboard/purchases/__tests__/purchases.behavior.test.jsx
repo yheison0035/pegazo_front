@@ -90,9 +90,9 @@ describe('Compras · listado y detalle', () => {
     await renderPage(<PurchasesPage />);
     const call = await waitForCall(api, 'GET', /^\/purchases$/);
     expect(call.query).toMatchObject({ page: '1', limit: '10' });
-    expect(screen.getByText('OC-0001')).toBeInTheDocument();
-    expect(screen.getByText('OC-0002')).toBeInTheDocument();
-    expect(screen.getByText(money(50000))).toBeInTheDocument();
+    expect(screen.getAllByText('OC-0001')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('OC-0002')[0]).toBeInTheDocument();
+    expect(screen.getAllByText(money(50000))[0]).toBeInTheDocument();
   });
 
   it('"Ver" carga el detalle con sus líneas, notas y acciones de una orden pendiente', async () => {

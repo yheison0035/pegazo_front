@@ -453,7 +453,7 @@ export default function QuotesPage() {
         {/* Listado */}
         <div className="relative bg-white rounded-2xl shadow border border-gray-100">
           <LoadingOverlay show={loading} text="Cargando..." />
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-gray-400 border-b border-gray-100">
@@ -501,6 +501,46 @@ export default function QuotesPage() {
               </tbody>
             </table>
           </div>
+
+          {/* Tarjetas (móvil) */}
+          <div className="divide-y divide-gray-100 md:hidden">
+            {quotes.length === 0 && !loading && (
+              <div className="px-4 py-6">
+                <EmptyState title="Aún no hay cotizaciones." />
+              </div>
+            )}
+            {quotes.map((q) => (
+              <div key={q.id} className="px-4 py-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-gray-800">{q.code}</span>
+                  <span className="font-semibold text-gray-800">
+                    {formatCOP(q.total)}
+                  </span>
+                </div>
+                <div className="mt-1 text-sm text-gray-600">
+                  {q.customer?.name || '—'}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {statusBadge(q.status)}
+                  <span className="text-xs text-gray-400">
+                    {q._count?.items ?? 0} ítem(s)
+                  </span>
+                  <span className="whitespace-nowrap text-xs text-gray-400">
+                    {formatDateTime(q.createdAt)}
+                  </span>
+                </div>
+                <div className="mt-2">
+                  <button
+                    onClick={() => openDetail(q.id)}
+                    className="text-sm font-medium text-orange-500 hover:text-orange-600"
+                  >
+                    Ver
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
           {meta && (
             <Pagination
               page={meta.page}
