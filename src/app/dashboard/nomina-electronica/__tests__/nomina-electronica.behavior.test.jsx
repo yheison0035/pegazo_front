@@ -78,10 +78,10 @@ describe('Nómina electrónica', () => {
 
   it('lista las nóminas emitidas con empleado, total y estado', async () => {
     await openNomina(api);
-    expect(await screen.findByText('NE-0001')).toBeInTheDocument();
-    expect(screen.getByText('CARLA VENDEDORA')).toBeInTheDocument();
-    expect(screen.getByTitle('Corregir con nota de ajuste (reemplazo)')).toBeInTheDocument();
-    expect(screen.getByTitle('Eliminar con nota de ajuste')).toBeInTheDocument();
+    expect((await screen.findAllByText('NE-0001'))[0]).toBeInTheDocument();
+    expect(screen.getAllByText('CARLA VENDEDORA')[0]).toBeInTheDocument();
+    expect(screen.getAllByTitle('Corregir con nota de ajuste (reemplazo)')[0]).toBeInTheDocument();
+    expect(screen.getAllByTitle('Eliminar con nota de ajuste')[0]).toBeInTheDocument();
   });
 
   it('emite una nómina: elige el empleado, el periodo y los conceptos', async () => {
@@ -119,7 +119,7 @@ describe('Nómina electrónica', () => {
 
   it('corregir abre el modal de reemplazo y emite la nota de ajuste', async () => {
     await openNomina(api);
-    await click(screen.getByTitle('Corregir con nota de ajuste (reemplazo)'));
+    await click(screen.getAllByTitle('Corregir con nota de ajuste (reemplazo)')[0]);
     const modal = (await screen.findByText('Corregir nómina (nota de ajuste)')).closest('.fixed');
     await waitForCall(api, 'GET', /^\/users$/);
     await typeInto(within(modal).getByPlaceholderText('Busca por nombre o documento…'), 'carla');
@@ -134,7 +134,7 @@ describe('Nómina electrónica', () => {
 
   it('eliminar pide el motivo y emite la nota de ajuste de eliminación', async () => {
     await openNomina(api);
-    await click(screen.getByTitle('Eliminar con nota de ajuste'));
+    await click(screen.getAllByTitle('Eliminar con nota de ajuste')[0]);
     expect(window.prompt).toHaveBeenCalledTimes(1);
     const call = await waitForCall(api, 'POST', /^\/fiscal\/payroll\/1\/eliminate$/);
     expect(call.body).toEqual({ reason: 'Error en el salario' });
@@ -144,7 +144,7 @@ describe('Nómina electrónica', () => {
   it('si se cancela el motivo, no elimina', async () => {
     window.prompt = vi.fn(() => null);
     await openNomina(api);
-    await click(screen.getByTitle('Eliminar con nota de ajuste'));
+    await click(screen.getAllByTitle('Eliminar con nota de ajuste')[0]);
     await settle();
     expect(api.count('POST', /eliminate/)).toBe(0);
   });
@@ -152,7 +152,7 @@ describe('Nómina electrónica', () => {
   it('un rechazo de la DIAN se muestra', async () => {
     api.set('POST', /^\/fiscal\/payroll\/\d+\/eliminate$/, fail(400, 'Documento ya eliminado'));
     await openNomina(api);
-    await click(screen.getByTitle('Eliminar con nota de ajuste'));
+    await click(screen.getAllByTitle('Eliminar con nota de ajuste')[0]);
     await expectToast('error', 'Documento ya eliminado');
   });
 

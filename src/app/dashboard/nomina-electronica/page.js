@@ -166,7 +166,7 @@ function NominaElectronica() {
         </div>
       ) : (
         <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[560px] text-sm">
               <thead>
                 <tr className="border-b border-gray-100 text-left text-[11px] uppercase tracking-wide text-gray-500">
@@ -231,6 +231,57 @@ function NominaElectronica() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Tarjetas (móvil) */}
+          <div className="divide-y divide-gray-100 md:hidden">
+            {docs.length === 0 ? (
+              <div className="px-4 py-14 text-center">
+                <BriefcaseIcon className="mx-auto mb-2 h-8 w-8 text-gray-300" />
+                <p className="text-sm text-gray-500">
+                  Aún no has emitido nómina electrónica.
+                </p>
+              </div>
+            ) : (
+              docs.map((d) => (
+                <div key={d.id} className="px-4 py-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-gray-800">
+                      {d.number || '—'}
+                    </span>
+                    <StatusBadge status={d.status} />
+                  </div>
+                  <div className="mt-1 text-sm text-gray-700">
+                    {d.customer || '—'}
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                    <span className="font-medium text-gray-800">
+                      {formatCOP(d.total || 0)}
+                    </span>
+                    <span>{formatDateTime(d.createdAt)}</span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setReplaceId(d.id);
+                        setShowModal(true);
+                      }}
+                      className="rounded-lg px-2 py-1 text-xs font-medium text-amber-600 transition hover:bg-amber-50"
+                      title="Corregir con nota de ajuste (reemplazo)"
+                    >
+                      Corregir
+                    </button>
+                    <button
+                      onClick={() => handleEliminate(d)}
+                      className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                      title="Eliminar con nota de ajuste"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}

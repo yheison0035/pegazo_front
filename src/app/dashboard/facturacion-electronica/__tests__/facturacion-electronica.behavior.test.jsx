@@ -95,8 +95,8 @@ describe('Facturación electrónica · acceso y listado', () => {
     await openFe(api);
     const docs = await waitForCall(api, 'GET', /^\/fiscal\/documents$/);
     expect(docs.query).toMatchObject({ page: '1', limit: '15' });
-    expect(await screen.findByText('SETP990000001')).toBeInTheDocument();
-    expect(screen.getByText('NC-0001')).toBeInTheDocument();
+    expect((await screen.findAllByText('SETP990000001'))[0]).toBeInTheDocument();
+    expect(screen.getAllByText('NC-0001')[0]).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Emitir factura de prueba/ })).toBeInTheDocument();
 
     await typeInto(placeholder('Buscar por número o CUFE...'), 'SETP99');
@@ -116,7 +116,7 @@ describe('Facturación electrónica · acceso y listado', () => {
 
   it('"Actualizar" vuelve a consultar y "Emitir factura de prueba" emite contra la DIAN', async () => {
     await openFe(api);
-    await screen.findByText('SETP990000001');
+    await screen.findAllByText('SETP990000001');
     await click(button('Actualizar'));
     await waitForCall(api, 'GET', /^\/fiscal\/documents$/, { count: 2 });
     await click(button(/Emitir factura de prueba/));
@@ -127,8 +127,8 @@ describe('Facturación electrónica · acceso y listado', () => {
 
   it('abre la representación gráfica y permite enviarla por correo o WhatsApp e imprimirla', async () => {
     await openFe(api);
-    await screen.findByText('SETP990000001');
-    const row = screen.getByText('SETP990000001').closest('tr');
+    await screen.findAllByText('SETP990000001');
+    const row = screen.getAllByText('SETP990000001')[0].closest('tr');
     await click(within(row).getAllByRole('button')[0]);
     await waitForCall(api, 'GET', /^\/fiscal\/documents\/1\/representation$/);
     const modal = (await screen.findByText('Representación gráfica')).closest('.fixed');
@@ -145,22 +145,22 @@ describe('Facturación electrónica · acceso y listado', () => {
 
   it('una factura aceptada ofrece nota crédito, nota débito y anular; un borrador se puede eliminar', async () => {
     await openFe(api);
-    await screen.findByText('SETP990000001');
-    const accepted = screen.getByText('SETP990000001').closest('tr');
+    await screen.findAllByText('SETP990000001');
+    const accepted = screen.getAllByText('SETP990000001')[0].closest('tr');
     expect(within(accepted).getByTitle('Nota crédito (devolución, descuento, ajuste)')).toBeInTheDocument();
     expect(within(accepted).getByTitle('Nota débito (subir el valor)')).toBeInTheDocument();
     expect(within(accepted).getByTitle('Anular con nota crédito total')).toBeInTheDocument();
     expect(within(accepted).queryByTitle('Eliminar (aún no transmitida)')).toBeNull();
-    const draft = screen.getByText('SETP990000002').closest('tr');
+    const draft = screen.getAllByText('SETP990000002')[0].closest('tr');
     expect(within(draft).getByTitle('Eliminar (aún no transmitida)')).toBeInTheDocument();
-    const note = screen.getByText('NC-0001').closest('tr');
+    const note = screen.getAllByText('NC-0001')[0].closest('tr');
     expect(within(note).queryByTitle('Anular con nota crédito total')).toBeNull();
   });
 
   it('anular pide confirmación y emite la nota crédito total', async () => {
     await openFe(api);
-    await screen.findByText('SETP990000001');
-    const row = screen.getByText('SETP990000001').closest('tr');
+    await screen.findAllByText('SETP990000001');
+    const row = screen.getAllByText('SETP990000001')[0].closest('tr');
     await click(within(row).getByTitle('Anular con nota crédito total'));
     expect(window.confirm).toHaveBeenCalledTimes(1);
     await waitForCall(api, 'POST', /^\/fiscal\/documents\/1\/annul$/);
@@ -172,20 +172,20 @@ describe('Facturación electrónica · acceso y listado', () => {
   it('eliminar un borrador pide confirmación y llama DELETE; si no se confirma no hace nada', async () => {
     window.confirm = vi.fn(() => false);
     await openFe(api);
-    await screen.findByText('SETP990000002');
-    await click(screen.getByTitle('Eliminar (aún no transmitida)'));
+    await screen.findAllByText('SETP990000002');
+    await click(screen.getAllByTitle('Eliminar (aún no transmitida)')[0]);
     await settle();
     expect(api.count('DELETE', /^\/fiscal\/documents/)).toBe(0);
     window.confirm = vi.fn(() => true);
-    await click(screen.getByTitle('Eliminar (aún no transmitida)'));
+    await click(screen.getAllByTitle('Eliminar (aún no transmitida)')[0]);
     await waitForCall(api, 'DELETE', /^\/fiscal\/documents\/2$/);
     await expectToast('success', 'Documento eliminado');
   });
 
   it('la nota crédito se emite con motivo, concepto y líneas', async () => {
     await openFe(api);
-    await screen.findByText('SETP990000001');
-    const row = screen.getByText('SETP990000001').closest('tr');
+    await screen.findAllByText('SETP990000001');
+    const row = screen.getAllByText('SETP990000001')[0].closest('tr');
     await click(within(row).getByTitle('Nota crédito (devolución, descuento, ajuste)'));
     const modal = (await screen.findByPlaceholderText('Descripción del motivo…')).closest('.fixed');
     await typeInto(within(modal).getByPlaceholderText('Descripción del motivo…'), 'Devolución de una camiseta');
@@ -206,7 +206,7 @@ describe('Facturación electrónica · acceso y listado', () => {
   it('si la DIAN rechaza una acción, se muestra el motivo', async () => {
     api.set('POST', /^\/fiscal\/test-invoice$/, fail(400, 'Resolución vencida'));
     await openFe(api);
-    await screen.findByText('SETP990000001');
+    await screen.findAllByText('SETP990000001');
     await click(button(/Emitir factura de prueba/));
     await expectToast('error', 'Resolución vencida');
   });

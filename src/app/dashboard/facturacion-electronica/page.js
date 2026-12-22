@@ -489,7 +489,7 @@ function FacturacionElectronica() {
               </div>
             </div>
 
-            <div className="relative overflow-x-auto">
+            <div className="relative hidden overflow-x-auto md:block">
               <LoadingOverlay show={refreshing} text="" />
               <table className="w-full min-w-[720px] text-sm">
                 <thead>
@@ -599,6 +599,98 @@ function FacturacionElectronica() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Tarjetas (móvil) */}
+            <div className="divide-y divide-gray-100 md:hidden">
+              {docs.length === 0 ? (
+                <div className="px-4 py-14 text-center">
+                  <DocumentTextIcon className="mx-auto mb-2 h-8 w-8 text-gray-300" />
+                  <p className="text-sm text-gray-500">
+                    Aún no hay documentos emitidos.
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    Emite una factura desde una venta para verla aquí.
+                  </p>
+                </div>
+              ) : (
+                docs.map((d) => (
+                  <div key={d.id} className="px-4 py-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-gray-800">
+                        {d.number || '—'}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <StatusBadge status={d.status} />
+                        {d.status === 'RECHAZADO' && d.error && (
+                          <span className="cursor-help text-red-400" title={d.error}>
+                            ⓘ
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-xs text-gray-500">
+                      {TYPE_LABELS[d.type] || d.type} ·{' '}
+                      {d.customer || '—'}
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                      <span className="font-medium text-gray-800">
+                        {formatCOP(d.total || 0)}
+                      </span>
+                      <span>{formatDateTime(d.createdAt)}</span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-1">
+                      <button
+                        onClick={() => openRepresentation(d.id)}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-orange-600 transition hover:bg-orange-50"
+                      >
+                        <EyeIcon className="h-4 w-4" /> Ver
+                      </button>
+                      {d.type === 'FACTURA_VENTA' &&
+                        d.status !== 'RECHAZADO' && (
+                          <>
+                            <button
+                              onClick={() =>
+                                setNoteModal({ doc: d, kind: 'CREDIT' })
+                              }
+                              className="rounded-lg px-2 py-1 text-xs font-medium text-amber-600 transition hover:bg-amber-50"
+                              title="Nota crédito (devolución, descuento, ajuste)"
+                            >
+                              N. crédito
+                            </button>
+                            <button
+                              onClick={() =>
+                                setNoteModal({ doc: d, kind: 'DEBIT' })
+                              }
+                              className="rounded-lg px-2 py-1 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50"
+                              title="Nota débito (subir el valor)"
+                            >
+                              N. débito
+                            </button>
+                            <button
+                              onClick={() => handleAnnul(d)}
+                              className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                              title="Anular con nota crédito total"
+                            >
+                              Anular
+                            </button>
+                          </>
+                        )}
+                      {(d.status === 'BORRADOR' ||
+                        d.status === 'FIRMADO' ||
+                        d.status === 'ERROR') && (
+                        <button
+                          onClick={() => handleDelete(d)}
+                          className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                          title="Eliminar (aún no transmitida)"
+                        >
+                          Eliminar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
 
             {/* paginación */}

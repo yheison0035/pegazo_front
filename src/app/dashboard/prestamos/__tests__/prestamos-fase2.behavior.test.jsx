@@ -63,7 +63,7 @@ let a;
 const openDetail = async (code) => {
   await renderPage(<PrestamosPage />);
   await waitForCall(a, 'GET', /^\/loans$/);
-  await click(screen.getByText(code));
+  await click(screen.getAllByText(code)[0]);
   return (await screen.findByText('Plan de pagos')).closest('.fixed');
 };
 
@@ -164,7 +164,7 @@ describe('Préstamos · fase 2', () => {
     expect(call.query.months).toBe('6');
     expect(await screen.findByText('Cartera activa')).toBeInTheDocument();
     expect(screen.getByText('25.11%')).toBeInTheDocument();
-    expect(screen.getByText('CARLOS COBRA')).toBeInTheDocument();
+    expect(screen.getAllByText('CARLOS COBRA')[0]).toBeInTheDocument();
     expect(screen.getByText(money(11000))).toBeInTheDocument(); // comisión 5% de 220.000
     expect(screen.getByText('1 – 30 días')).toBeInTheDocument();
     const sel = screen.getByLabelText('Periodo');

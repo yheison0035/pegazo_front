@@ -73,15 +73,15 @@ describe('Préstamos (FINANCIERA)', () => {
   it('lista la cartera con cliente, deuda a hoy, mora y KPIs del resumen', async () => {
     await renderPage(<PrestamosPage />);
     await waitForCall(api, 'GET', /^\/loans$/);
-    expect(await screen.findByText('PR-000001')).toBeInTheDocument();
-    expect(screen.getByText('ANA PÉREZ')).toBeInTheDocument();
+    expect((await screen.findAllByText('PR-000001'))[0]).toBeInTheDocument();
+    expect(screen.getAllByText('ANA PÉREZ')[0]).toBeInTheDocument();
     expect(screen.getAllByText('CARLOS COBRA').length).toBeGreaterThan(0);
     // Deuda a hoy (220.500) y cartera activa del resumen (220.000).
     expect(screen.getAllByText(money(220500)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(money(220000)).length).toBeGreaterThan(0);
     expect(screen.getByText('Cartera activa')).toBeInTheDocument();
     // Semáforo de mora de la fila.
-    expect(screen.getByText('5 días')).toBeInTheDocument();
+    expect(screen.getAllByText('5 días')[0]).toBeInTheDocument();
   });
 
   it('filtra por estado y por "solo en mora" enviando los parámetros correctos', async () => {
@@ -118,7 +118,7 @@ describe('Préstamos (FINANCIERA)', () => {
   it('abre el detalle y registra un abono con la cuota precargada', async () => {
     await renderPage(<PrestamosPage />);
     await waitForCall(api, 'GET', /^\/loans$/);
-    await click(screen.getByText('PR-000001'));
+    await click(screen.getAllByText('PR-000001')[0]);
     await waitForCall(api, 'GET', /^\/loans\/1$/);
     const detail = (await screen.findByText('Plan de pagos')).closest('.fixed');
     expect(within(detail).getByText('Total a pagar')).toBeInTheDocument();
@@ -135,7 +135,7 @@ describe('Préstamos (FINANCIERA)', () => {
   it('no deja abonar más que la deuda a hoy', async () => {
     await renderPage(<PrestamosPage />);
     await waitForCall(api, 'GET', /^\/loans$/);
-    await click(screen.getByText('PR-000001'));
+    await click(screen.getAllByText('PR-000001')[0]);
     const detail = (await screen.findByText('Plan de pagos')).closest('.fixed');
     await click(within(detail).getByRole('button', { name: /Registrar abono/ }));
     const pay = (await screen.findByText('Registrar abono', { selector: 'h3' })).closest('form');
@@ -150,7 +150,7 @@ describe('Préstamos (FINANCIERA)', () => {
     api = loansApi();
     await renderPage(<PrestamosPage />);
     await waitForCall(api, 'GET', /^\/loans$/);
-    expect(await screen.findByText('PR-000001')).toBeInTheDocument();
+    expect((await screen.findAllByText('PR-000001'))[0]).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Nuevo préstamo/ })).toBeNull();
   });
 

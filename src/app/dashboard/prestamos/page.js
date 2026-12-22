@@ -191,7 +191,8 @@ export default function PrestamosPage() {
             subtitle={CAN_CREATE.includes(role) ? 'Crea el primero con “Nuevo préstamo”.' : undefined}
           />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+          <>
+          <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
                 <tr>
@@ -240,6 +241,81 @@ export default function PrestamosPage() {
               </tbody>
             </table>
           </div>
+
+          {/* Tarjetas (móvil) */}
+          <div className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white md:hidden">
+            {items.map((l) => {
+              const s = l.summary || {};
+              const tone = overdueTone(s.overdueDays);
+              return (
+                <div
+                  key={l.id}
+                  onClick={() => setDetail(l)}
+                  className="cursor-pointer px-4 py-4 hover:bg-orange-50/40"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-medium text-gray-900">{l.code}</span>
+                    <StatusBadge
+                      status={l.status === 'DESEMBOLSADO' ? s.status : l.status}
+                    />
+                  </div>
+                  <div className="mt-1 text-sm">
+                    {role === 'COBRADOR' ? (
+                      <span className="font-medium text-gray-800">
+                        {l.customer?.name}
+                      </span>
+                    ) : (
+                      <Link
+                        href={`/dashboard/customers/${l.customer?.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-medium text-gray-800 hover:text-orange-600"
+                      >
+                        {l.customer?.name}
+                      </Link>
+                    )}
+                    <span className="block text-xs text-gray-400">
+                      {l.customer?.document || ''}
+                      {l.customer?.phone ? ` · ${l.customer.phone}` : ''}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-xs text-gray-500">
+                    {l.termCount} × {FREQ_LABEL[l.frequency] || l.frequency} ·{' '}
+                    {l.interestRate}% mensual
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                    <span>Capital {formatCOP(l.principal)}</span>
+                    <span className="text-emerald-700">
+                      Pagado {formatCOP(s.paidTotal || 0)}
+                    </span>
+                    <span className="font-semibold text-gray-900">
+                      Deuda {formatCOP(s.pendingTotal || 0)}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
+                    <span>
+                      Próxima:{' '}
+                      {s.nextDueDate
+                        ? `${formatDateOnly(s.nextDueDate)} · ${formatCOP(
+                            s.nextInstallmentAmount || 0,
+                          )}`
+                        : '—'}
+                    </span>
+                    {l.status === 'DESEMBOLSADO' && (
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${tone.cls}`}
+                      >
+                        {tone.label}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 text-xs text-gray-400">
+                    Cobrador: {l.collector?.name || '—'}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          </>
         )}
       </div>
 
