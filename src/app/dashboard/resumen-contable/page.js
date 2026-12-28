@@ -13,6 +13,7 @@ import {
 import RoleGuard from '@/auth/roleGuard';
 import { Roles } from '@/config/roles';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
+import { useLocalScope } from '@/context/localScopeContext';
 import { getFinancials } from '@/lib/api/routes/accounting';
 import { getTaxCalendar } from '@/lib/api/routes/tax';
 
@@ -43,6 +44,9 @@ function daysLabel(n) {
 const val = (arr, code) => (arr || []).find((a) => a.code === code)?.value || 0;
 
 export default function ResumenContablePage() {
+  // Sede activa: el dueño puede acotar el resumen a una sede (como estados
+  // financieros y el calendario tributario).
+  const { activeLocal: viewLocal } = useLocalScope();
   const [fin, setFin] = useState(null);
   const [cal, setCal] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -50,9 +54,10 @@ export default function ResumenContablePage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      const scope = viewLocal ? { localId: viewLocal } : {};
       const [f, c] = await Promise.all([
-        getFinancials(), // mes actual por defecto
-        getTaxCalendar(),
+        getFinancials(scope), // mes actual por defecto
+        getTaxCalendar(scope),
       ]);
       setFin(f?.data || null);
       setCal(c?.data || null);
@@ -61,7 +66,7 @@ export default function ResumenContablePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [viewLocal]);
 
   useEffect(() => {
     load();

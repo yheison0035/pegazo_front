@@ -7,6 +7,7 @@ import {
   ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
 import RoleGuard from '@/auth/roleGuard';
+import { useLocalScope } from '@/context/localScopeContext';
 import { getTaxReport } from '@/lib/api/routes/statistics';
 import { formatCOP } from '@/lib/api/utils/utils';
 import Button from '@/components/ui/Button';
@@ -23,27 +24,39 @@ function defaultRange() {
 
 export default function ImpuestosPage() {
   const init = defaultRange();
+  // Sede activa: el dueño puede acotar el IVA a una sede (como estados
+  // financieros). El backend ya filtra tax-report por localId.
+  const { activeLocal: viewLocal } = useLocalScope();
   const [loading, setLoading] = useState(true);
   const [start, setStart] = useState(init.start);
   const [end, setEnd] = useState(init.end);
   const [data, setData] = useState(null);
 
-  const load = useCallback(async (s, e) => {
-    setLoading(true);
-    try {
-      const res = await getTaxReport({ startDate: s, endDate: e });
-      setData(res?.data || null);
-    } catch (_) {
-      setData(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const load = useCallback(
+    async (s, e) => {
+      setLoading(true);
+      try {
+        const res = await getTaxReport({
+          startDate: s,
+          endDate: e,
+          ...(viewLocal ? { localId: viewLocal } : {}),
+        });
+        setData(res?.data || null);
+      } catch (_) {
+        setData(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [viewLocal],
+  );
 
   useEffect(() => {
-    load(init.start, init.end);
+    // Recarga al montar y al cambiar de sede (load depende de viewLocal). El
+    // rango start/end se aplica con su propio boton, no dispara recarga aqui.
+    load(start, end);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [load]);
 
   const iva = data?.iva;
   const ventas = data?.ventas;

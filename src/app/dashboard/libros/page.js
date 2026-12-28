@@ -11,6 +11,7 @@ import RoleGuard from '@/auth/roleGuard';
 import { Roles } from '@/config/roles';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import { useAuth } from '@/context/authContext';
+import { useLocalScope } from '@/context/localScopeContext';
 import PackageExportButton from '@/components/accounting/PackageExportButton';
 import AlertModal from '@/components/dashboard/modals/alertModal';
 import {
@@ -80,6 +81,10 @@ function downloadCSV(filename, rows) {
 export default function LibrosPage() {
   const auth = useAuth();
   const company = auth?.usuario?.company;
+  // Sede activa: el dueño puede acotar los libros a una sede (como estados
+  // financieros). Los asientos manuales (sin local) el backend los omite al
+  // filtrar por sede.
+  const { activeLocal: viewLocal } = useLocalScope();
   const [tab, setTab] = useState('journal'); // journal | ledger | trial | auxiliary
   const [start, setStart] = useState(firstOfMonth());
   const [end, setEnd] = useState(today());
@@ -94,7 +99,11 @@ export default function LibrosPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const params = { startDate: start, endDate: end };
+      const params = {
+        startDate: start,
+        endDate: end,
+        ...(viewLocal ? { localId: viewLocal } : {}),
+      };
       if (tab === 'journal') {
         const res = await getJournal(params);
         setJournal(res?.data || null);
@@ -116,7 +125,7 @@ export default function LibrosPage() {
     } finally {
       setLoading(false);
     }
-  }, [tab, start, end, auxAccount]);
+  }, [tab, start, end, auxAccount, viewLocal]);
 
   useEffect(() => {
     load();
@@ -233,6 +242,7 @@ export default function LibrosPage() {
             company={company}
             startDate={start}
             endDate={end}
+            localId={viewLocal}
             fetchers={{
               journal: getJournal,
               ledger: getLedger,

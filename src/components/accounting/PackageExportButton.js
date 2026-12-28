@@ -10,13 +10,14 @@ import { buildPackageSheets, packageFilename } from '@/lib/accounting/exportPack
 // activos del periodo. `fetchers` trae cada fuente (las que falten se omiten):
 // { journal(params), ledger(params), financials(params), taxSummary(params),
 //   accounts(), entries(params), assets() } → cada una devuelve { data }.
-export default function PackageExportButton({ company, startDate, endDate, fetchers, onError, className = '' }) {
+export default function PackageExportButton({ company, startDate, endDate, localId = '', fetchers, onError, className = '' }) {
   const [busy, setBusy] = useState(false);
 
   const run = async () => {
     setBusy(true);
     try {
-      const params = { startDate, endDate };
+      // localId: acota el paquete a la sede activa (como los libros en pantalla).
+      const params = { startDate, endDate, ...(localId ? { localId } : {}) };
       const safe = async (fn, args) => {
         if (!fn) return undefined;
         try {
