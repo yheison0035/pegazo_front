@@ -100,6 +100,9 @@ function FacturacionElectronica() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [working, setWorking] = useState(false);
+  // Documento (id) cuya anulacion/eliminacion se esta procesando: evita doble
+  // envio desde los botones de fila (anular dos veces emitiria dos notas).
+  const [rowBusy, setRowBusy] = useState(null);
   const [alert, setAlert] = useState({});
   const [lastSync, setLastSync] = useState(null);
 
@@ -205,6 +208,7 @@ function FacturacionElectronica() {
     window.dispatchEvent(new Event('pegazo-open-support'));
 
   const handleEmitTest = async () => {
+    if (working) return;
     setWorking(true);
     try {
       const r = await emitFiscalTestInvoice();
@@ -221,6 +225,7 @@ function FacturacionElectronica() {
   };
 
   const handleSetup = async () => {
+    if (working) return;
     setWorking(true);
     try {
       await setupFiscal();
@@ -250,7 +255,7 @@ function FacturacionElectronica() {
 
   const [sending, setSending] = useState(false);
   const handleSendEmail = async () => {
-    if (!repDocId) return;
+    if (!repDocId || sending) return;
     setSending(true);
     try {
       const r = await sendFiscalEmail(repDocId);
@@ -272,33 +277,43 @@ function FacturacionElectronica() {
   };
 
   const handleDelete = async (doc) => {
-    if (
-      !(await confirm({
-        title: 'Eliminar documento',
-        message: `¿Eliminar el documento ${doc.number || ''}? Solo se puede porque aún no fue transmitido a la DIAN.`,
-        confirmText: 'Eliminar',
-      }))
-    )
-      return;
+    // Bloquea la fila desde el clic (incluye el dialogo de confirmacion) para
+    // que no se dispare dos veces la eliminacion.
+    if (rowBusy) return;
+    setRowBusy(doc.id);
     try {
+      if (
+        !(await confirm({
+          title: 'Eliminar documento',
+          message: `¿Eliminar el documento ${doc.number || ''}? Solo se puede porque aún no fue transmitido a la DIAN.`,
+          confirmText: 'Eliminar',
+        }))
+      )
+        return;
       await deleteFiscalDocument(doc.id);
       setAlert({ type: 'success', message: 'Documento eliminado.' });
       await loadData();
     } catch (e) {
       setAlert({ type: 'error', message: e.message });
+    } finally {
+      setRowBusy(null);
     }
   };
 
   const handleAnnul = async (doc) => {
-    if (
-      !(await confirm({
-        title: 'Anular factura',
-        message: `¿Anular la factura ${doc.number || ''}? Se generará una nota crédito total que la deja sin efecto.`,
-        confirmText: 'Anular',
-      }))
-    )
-      return;
+    // Bloquea la fila desde el clic: anular dos veces generaria dos notas
+    // credito sobre la misma factura.
+    if (rowBusy) return;
+    setRowBusy(doc.id);
     try {
+      if (
+        !(await confirm({
+          title: 'Anular factura',
+          message: `¿Anular la factura ${doc.number || ''}? Se generará una nota crédito total que la deja sin efecto.`,
+          confirmText: 'Anular',
+        }))
+      )
+        return;
       const nc = await annulFiscalDocument(doc.id);
       setAlert({
         type: 'success',
@@ -307,6 +322,8 @@ function FacturacionElectronica() {
       await loadData();
     } catch (e) {
       setAlert({ type: 'error', message: e.message });
+    } finally {
+      setRowBusy(null);
     }
   };
 
@@ -581,7 +598,8 @@ function FacturacionElectronica() {
                                 </button>
                                 <button
                                   onClick={() => handleAnnul(d)}
-                                  className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                                  disabled={rowBusy === d.id}
+                                  className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
                                   title="Anular con nota crédito total"
                                 >
                                   Anular
@@ -593,7 +611,8 @@ function FacturacionElectronica() {
                             d.status === 'ERROR') && (
                             <button
                               onClick={() => handleDelete(d)}
-                              className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                              disabled={rowBusy === d.id}
+                              className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Eliminar (aún no transmitida)"
                             >
                               Eliminar
@@ -675,7 +694,8 @@ function FacturacionElectronica() {
                             </button>
                             <button
                               onClick={() => handleAnnul(d)}
-                              className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                              disabled={rowBusy === d.id}
+                              className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Anular con nota crédito total"
                             >
                               Anular
@@ -687,7 +707,8 @@ function FacturacionElectronica() {
                         d.status === 'ERROR') && (
                         <button
                           onClick={() => handleDelete(d)}
-                          className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                          disabled={rowBusy === d.id}
+                          className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
                           title="Eliminar (aún no transmitida)"
                         >
                           Eliminar
@@ -1031,6 +1052,7 @@ function NoteModal({ doc, kind, onClose, onSaved, onError }) {
   );
 
   const submit = async () => {
+    if (saving) return;
     const clean = lines
       .filter((l) => l.description.trim() && Number(l.unitPrice) > 0)
       .map((l) => ({
@@ -1531,6 +1553,7 @@ function CertModal({ onClose, onSaved, onError }) {
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
+    if (saving) return;
     if (!file) return onError('Selecciona el archivo .p12.');
     if (!password) return onError('Escribe la clave del certificado.');
     setSaving(true);
@@ -1627,6 +1650,7 @@ function ConfigModal({ status, onClose, onSaved, onError }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const submit = async () => {
+    if (saving) return;
     setSaving(true);
     try {
       await updateFiscalConfig({
@@ -1747,6 +1771,7 @@ function ResolutionModal({ onClose, onSaved, onError }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const submit = async () => {
+    if (saving) return;
     setSaving(true);
     try {
       await addFiscalResolution({

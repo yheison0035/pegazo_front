@@ -108,6 +108,8 @@ export default function CalendarioTributarioPage() {
   );
 
   const checkNow = useCallback(async () => {
+    // runTaxAlerts crea avisos; evita duplicarlos por doble clic.
+    if (checking) return;
     setChecking(true);
     setCheckMsg('');
     try {
@@ -123,7 +125,7 @@ export default function CalendarioTributarioPage() {
     } finally {
       setChecking(false);
     }
-  }, []);
+  }, [checking]);
 
   const deadlines = data?.deadlines || [];
   const proximos = deadlines.filter((d) => d.status === 'PROXIMO');

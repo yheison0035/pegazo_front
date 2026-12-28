@@ -59,19 +59,26 @@ function NominaElectronica() {
   const [alert, setAlert] = useState({});
   const [showModal, setShowModal] = useState(false);
   const [replaceId, setReplaceId] = useState(null);
+  // Nomina (id) cuya eliminacion se esta procesando: evita emitir dos notas de
+  // ajuste sobre la misma nomina por doble clic.
+  const [eliminatingId, setEliminatingId] = useState(null);
 
   const handleEliminate = async (d) => {
+    if (eliminatingId) return;
     const reason = window.prompt(
       `Eliminar (nota de ajuste) la nómina ${d.number || ''}. Escribe el motivo:`,
       'Nómina enviada por error',
     );
     if (reason === null) return;
+    setEliminatingId(d.id);
     try {
       const r = await eliminateFiscalPayroll(d.id, reason || 'Eliminación');
       setAlert({ type: 'success', message: `Nota de ajuste ${r?.number || ''} (eliminación) emitida.` });
       await load();
     } catch (e) {
       setAlert({ type: 'error', message: e.message });
+    } finally {
+      setEliminatingId(null);
     }
   };
 
@@ -223,7 +230,8 @@ function NominaElectronica() {
                         </button>
                         <button
                           onClick={() => handleEliminate(d)}
-                          className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                          disabled={eliminatingId === d.id}
+                          className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
                           title="Eliminar con nota de ajuste"
                         >
                           Eliminar
@@ -276,7 +284,8 @@ function NominaElectronica() {
                     </button>
                     <button
                       onClick={() => handleEliminate(d)}
-                      className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                      disabled={eliminatingId === d.id}
+                      className="rounded-lg px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
                       title="Eliminar con nota de ajuste"
                     >
                       Eliminar
@@ -385,6 +394,7 @@ function PayrollModal({ onClose, onSaved, onError, replaceId }) {
   const totalPay = totalDev - totalDed;
 
   const submit = async () => {
+    if (saving) return;
     if (!emp.name.trim() || !emp.identification.trim()) {
       onError('Ingresa el nombre y el documento del empleado.');
       return;
