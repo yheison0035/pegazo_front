@@ -37,6 +37,7 @@ export default function Users() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [alert, setAlert] = useState({});
   const [avatarTarget, setAvatarTarget] = useState(null); // usuario cuya foto se cambia
 
@@ -90,6 +91,10 @@ export default function Users() {
   };
 
   const confirmDelete = async () => {
+    // Evita doble envio: el loading del hook es compartido entre la lista, la
+    // foto y el borrado. Un estado propio solo refleja esta operacion.
+    if (deleting) return;
+    setDeleting(true);
     try {
       await deleteUser(deleteTarget.id);
       setShowDeleteModal(false);
@@ -102,6 +107,8 @@ export default function Users() {
         type: 'error',
         message: e?.message || 'No se pudo eliminar el usuario.',
       });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -164,7 +171,7 @@ export default function Users() {
             type={deleteTarget?.type}
             name={deleteTarget?.name}
             onConfirm={confirmDelete}
-            loading={loading}
+            loading={deleting}
           />
         )}
 

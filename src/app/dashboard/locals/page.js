@@ -40,6 +40,7 @@ export default function Locals() {
   const [selectedLocals, setSelectedLocals] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [alert, setAlert] = useState({});
 
   const { filters, handleFilterChange } = useColumnFilters({
@@ -80,6 +81,11 @@ export default function Locals() {
   // se cierra la confirmación y se avisa el motivo; antes la promesa quedaba
   // sin capturar y el usuario no veía nada.
   const confirmDelete = async () => {
+    // Evita doble envio: el loading del hook es compartido y un refresco en
+    // segundo plano (useLiveRefresh cada 20s) puede reactivarlo a mitad del
+    // borrado. Un estado propio solo refleja esta operacion.
+    if (deleting) return;
+    setDeleting(true);
     try {
       await deleteLocal(deleteTarget.id);
       setShowDeleteModal(false);
@@ -89,6 +95,8 @@ export default function Locals() {
       setShowDeleteModal(false);
       setDeleteTarget(null);
       setAlert({ type: 'error', message: err?.message || 'No se pudo eliminar.' });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -156,7 +164,7 @@ export default function Locals() {
             type={deleteTarget?.type}
             name={deleteTarget?.name}
             onConfirm={confirmDelete}
-            loading={loading}
+            loading={deleting}
           />
         )}
 
