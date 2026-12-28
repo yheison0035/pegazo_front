@@ -19,6 +19,7 @@ import { Roles } from '@/config/roles';
 import { useAuth } from '@/context/authContext';
 import { useConfirm } from '@/context/confirmContext';
 import { useLocalScope } from '@/context/localScopeContext';
+import useTerms from '@/hooks/useTerms';
 import { formatCOP, formatDateSafe } from '@/lib/api/utils/utils';
 import AlertModal from '@/components/dashboard/modals/alertModal';
 import useLiveRefresh from '@/hooks/useLiveRefresh';
@@ -45,6 +46,8 @@ export default function LayawayPage() {
   const { usuario } = useAuth();
   const confirm = useConfirm();
   const { activeLocal } = useLocalScope();
+  // Vocabulario segun la vertical (Producto -> Prenda, Plato, etc.).
+  const t = useTerms();
   const { getDeliveredSaleById } = useDeliveredSales();
   const isOwner = ['SUPER_ADMIN', 'ADMIN'].includes(usuario?.role);
 
@@ -333,7 +336,7 @@ export default function LayawayPage() {
                       {l.customer?.name || 'Sin cliente'}
                     </p>
                     <p className="text-[11px] text-gray-400">
-                      {l.code} · {l.itemsCount || 0} productos ·{' '}
+                      {l.code} · {l.itemsCount || 0} {t.productPlural.toLowerCase()} ·{' '}
                       {formatDateSafe(l.saleDate)}
                     </p>
                   </div>
@@ -402,7 +405,7 @@ export default function LayawayPage() {
                 <div>
                   <div className="mb-1 flex items-center justify-between">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                      Productos
+                      {t.productPlural}
                     </p>
                     <div className="flex gap-3">
                       <button

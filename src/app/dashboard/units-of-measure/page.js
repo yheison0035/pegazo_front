@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import useLiveRefresh from "@/hooks/useLiveRefresh";
+import useTerms from '@/hooks/useTerms';
 import {
   PlusIcon,
   PencilSquareIcon,
@@ -29,6 +30,8 @@ const BEHAVIORS = [
 const BEHAVIOR_LABEL = Object.fromEntries(BEHAVIORS.map((b) => [b.code, b.label]));
 
 export default function UnitsOfMeasurePage() {
+  // Vocabulario segun la vertical (Producto -> Medicamento, Plato, etc.).
+  const t = useTerms();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -96,7 +99,7 @@ export default function UnitsOfMeasurePage() {
               Unidades de medida
             </h1>
             <p className="text-sm text-gray-500">
-              Las unidades con las que vendes tus productos (unidad, kg, litro,
+              Las unidades con las que vendes tus {t.productPlural.toLowerCase()} (unidad, kg, litro,
               caja…).
             </p>
           </div>
@@ -115,7 +118,7 @@ export default function UnitsOfMeasurePage() {
               <tr className="border-b border-gray-100 bg-gray-50/60 text-left text-xs uppercase tracking-wide text-gray-500">
                 <th className="px-4 py-3">Unidad</th>
                 <th className="px-4 py-3">Se vende</th>
-                <th className="px-4 py-3 text-right">Productos</th>
+                <th className="px-4 py-3 text-right">{t.productPlural}</th>
                 <th className="px-4 py-3 text-right">Acciones</th>
               </tr>
             </thead>
@@ -194,7 +197,7 @@ export default function UnitsOfMeasurePage() {
                 {r.code === 'PESO' ? 'Por peso / medida' : 'Por unidad'}
               </div>
               <div className="mt-0.5 text-xs text-gray-400">
-                {r.usageCount} producto(s)
+                {r.usageCount} {t.product.toLowerCase()}(s)
               </div>
               <div className="mt-3 flex items-center gap-1.5">
                 <TableActionButton
@@ -314,7 +317,7 @@ export default function UnitsOfMeasurePage() {
                 {confirmDel.usageCount > 0 && (
                   <>
                     {' '}
-                    {confirmDel.usageCount} producto(s) la usan; conservan su valor.
+                    {confirmDel.usageCount} {t.product.toLowerCase()}(s) la usan; conservan su valor.
                   </>
                 )}
               </p>

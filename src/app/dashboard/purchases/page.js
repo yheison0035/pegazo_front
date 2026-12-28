@@ -16,6 +16,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { Roles, ALL_EXCEPT_BARBER } from '@/config/roles';
 import { useAuth } from '@/context/authContext';
 import { useLocalScope } from '@/context/localScopeContext';
+import useTerms from '@/hooks/useTerms';
 import { getProductFields } from '@/config/verticalProfiles';
 import usePurchases from '@/lib/api/hooks/usePurchases';
 import useSales from '@/lib/api/hooks/useSales';
@@ -34,6 +35,8 @@ const statusBadge = (s) => <StatusBadge status={s} />;
 
 export default function PurchasesPage() {
   const { usuario } = useAuth();
+  // Vocabulario segun la vertical (Producto -> Medicamento, Plato, etc.).
+  const t = useTerms();
   // Solo los negocios con variantes de color muestran el color del producto.
   const showColor =
     getProductFields(usuario?.company?.type, usuario?.company?.typeProductFields).variantType === 'color';
@@ -194,7 +197,7 @@ export default function PurchasesPage() {
 
   const handleCreate = async () => {
     if (!localId || items.length === 0) {
-      setAlert({ type: 'error', message: 'Agrega al menos un producto.' });
+      setAlert({ type: 'error', message: `Agrega al menos un ${t.product.toLowerCase()}.` });
       return;
     }
     if (busy) return;
@@ -338,7 +341,7 @@ export default function PurchasesPage() {
             {/* Buscador de productos */}
             <div className="relative mb-4">
               <label className="text-xs font-medium text-gray-600">
-                Agregar producto
+                Agregar {t.product.toLowerCase()}
               </label>
               <div className="mt-1 flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
                 <MagnifyingGlassIcon className="w-5 h-5 text-gray-400" />
@@ -375,7 +378,7 @@ export default function PurchasesPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-gray-500 bg-gray-50">
-                      <th className="px-3 py-2 font-medium">Producto</th>
+                      <th className="px-3 py-2 font-medium">{t.product}</th>
                       <th className="px-3 py-2 font-medium w-24">Cantidad</th>
                       <th className="px-3 py-2 font-medium w-32">Costo unit.</th>
                       <th className="px-3 py-2 font-medium text-right w-28">Subtotal</th>
@@ -591,7 +594,7 @@ export default function PurchasesPage() {
                 <table className="w-full text-sm mb-4">
                   <thead>
                     <tr className="text-left text-gray-500 border-b">
-                      <th className="py-2">Producto</th>
+                      <th className="py-2">{t.product}</th>
                       <th className="py-2 text-center">Cant.</th>
                       <th className="py-2 text-right">Costo</th>
                       <th className="py-2 text-right">Subtotal</th>

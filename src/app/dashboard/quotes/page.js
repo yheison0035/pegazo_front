@@ -18,6 +18,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { Roles, ALL_EXCEPT_BARBER } from '@/config/roles';
 import { useAuth } from '@/context/authContext';
 import { useLocalScope } from '@/context/localScopeContext';
+import useTerms from '@/hooks/useTerms';
 import useQuotes from '@/lib/api/hooks/useQuotes';
 import useSales from '@/lib/api/hooks/useSales';
 import useLocals from '@/lib/api/hooks/useLocals';
@@ -32,6 +33,8 @@ const statusBadge = (s) => <StatusBadge status={s} />;
 
 export default function QuotesPage() {
   const { usuario } = useAuth();
+  // Vocabulario segun la vertical (Producto/Servicio -> Plato, Tratamiento…).
+  const t = useTerms();
   const {
     getQuotes,
     getQuoteById,
@@ -351,7 +354,7 @@ export default function QuotesPage() {
             {/* Buscador de productos/servicios */}
             <div className="relative mb-4">
               <label className="text-xs font-medium text-gray-600">
-                Agregar producto o servicio
+                Agregar {t.product.toLowerCase()} o {t.service.toLowerCase()}
               </label>
               <div className="mt-1 flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
                 <MagnifyingGlassIcon className="w-5 h-5 text-gray-400" />

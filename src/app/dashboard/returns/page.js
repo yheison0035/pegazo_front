@@ -12,6 +12,7 @@ import RoleGuard from '@/auth/roleGuard';
 import { Roles, ALL_EXCEPT_BARBER } from '@/config/roles';
 import useReturns from '@/lib/api/hooks/useReturns';
 import { useLocalScope } from '@/context/localScopeContext';
+import useTerms from '@/hooks/useTerms';
 import { getSales } from '@/lib/api/routes/sales';
 import { formatCOP, formatDateTime } from '@/lib/api/utils/utils';
 import Pagination from '@/components/dashboard/tables/segments/pagination';
@@ -30,6 +31,8 @@ export default function ReturnsPage() {
   } = useReturns();
   // Sede activa del selector global (solo el dueño).
   const { activeLocal } = useLocalScope();
+  // Vocabulario segun la vertical (Producto -> Medicamento, etc.).
+  const t = useTerms();
 
   const [returns, setReturns] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -164,7 +167,7 @@ export default function ReturnsPage() {
           <div>
             <h1 className="text-2xl font-semibold text-gray-800">Devoluciones</h1>
             <p className="text-sm text-gray-500">
-              Devuelve productos de una venta. El stock vuelve al inventario.
+              Devuelve {t.productPlural.toLowerCase()} de una venta. El stock vuelve al inventario.
             </p>
           </div>
           {!showForm && (
@@ -251,7 +254,7 @@ export default function ReturnsPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-left text-gray-500 bg-gray-50">
-                        <th className="px-3 py-2 font-medium">Producto</th>
+                        <th className="px-3 py-2 font-medium">{t.product}</th>
                         <th className="px-3 py-2 font-medium text-center">Vendido</th>
                         <th className="px-3 py-2 font-medium text-center">Ya devuelto</th>
                         <th className="px-3 py-2 font-medium text-center w-28">Devolver</th>
@@ -270,7 +273,7 @@ export default function ReturnsPage() {
                               {it.size ? ` · ${it.size}` : ''}
                               {!it.inventoryVariantId && (
                                 <span className="ml-1 text-xs text-gray-400">
-                                  (servicio)
+                                  ({t.service.toLowerCase()})
                                 </span>
                               )}
                             </td>
@@ -457,7 +460,7 @@ export default function ReturnsPage() {
                 <table className="w-full text-sm mb-4">
                   <thead>
                     <tr className="text-left text-gray-500 border-b">
-                      <th className="py-2">Producto</th>
+                      <th className="py-2">{t.product}</th>
                       <th className="py-2 text-center">Cant.</th>
                       <th className="py-2 text-right">Precio</th>
                       <th className="py-2 text-right">Subtotal</th>
