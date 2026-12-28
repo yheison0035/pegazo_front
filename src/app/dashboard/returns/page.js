@@ -88,7 +88,9 @@ export default function ReturnsPage() {
       }
     }, 300);
     return () => clearTimeout(t);
-  }, [saleSearch, sale]);
+    // activeLocal: al cambiar de sede, la busqueda de venta debe rehacerse con
+    // el localId nuevo (antes quedaba con resultados de la sede anterior).
+  }, [saleSearch, sale, activeLocal]);
 
   const pickSale = async (s) => {
     try {
