@@ -307,11 +307,16 @@ export const BUSINESS_TYPES = {
   ],
 
   // Cuadros y arte (lienzos, fotos personalizadas, imágenes religiosas,
-  // abstractos…). Vende productos por categoría con POS y proveedores (lienzos,
-  // marcos, tintas); la tienda online y su checkout (p. ej. por WhatsApp) se
-  // habilitan por empresa, aparte del POS presencial.
+  // abstractos…). Retail de mostrador con POS y proveedores (lienzos, marcos,
+  // tintas): lleva caja, compras, gastos, cuentas por pagar e IVA como
+  // cualquier comercio. El fiado (cartera) y las devoluciones quedan como
+  // opción del asistente de alta (apagados por defecto: el arte no se suele
+  // vender a crédito ni las piezas personalizadas se devuelven). Sin 'brands'
+  // (se organiza por categoría). La tienda online y su checkout (p. ej. por
+  // WhatsApp) se habilitan por empresa, aparte del POS presencial.
   CUADROS: [
-    'locals', 'users', 'categories', 'providers', 'inventory', 'customers',
-    'sales', 'delivered_sales', 'statistics', 'blog',
+    'locals', 'users', 'categories', 'providers', 'inventory', 'purchases',
+    'customers', 'impuestos', 'sales', 'delivered_sales', 'cash',
+    'expenses', 'payables', 'statistics', 'blog',
   ],
 };
