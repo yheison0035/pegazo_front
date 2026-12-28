@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -150,6 +150,10 @@ export default function WidgetBoard({ data, actions }) {
   const [ready, setReady] = useState(false);
   const [activeId, setActiveId] = useState(null); // widget que se arrastra
   const [activeWidth, setActiveWidth] = useState(null); // ancho para el overlay
+  // Widgets que YA se le propusieron a este usuario. Sirve para distinguir un
+  // widget nuevo (nunca visto -> se agrega solo) de uno que el usuario quito a
+  // proposito (ya conocido -> NO debe reaparecer).
+  const knownRef = useRef([]);
 
   // Cargar layout guardado (o el por defecto), filtrado a lo aplicable.
   useEffect(() => {
@@ -161,22 +165,46 @@ export default function WidgetBoard({ data, actions }) {
     } catch {
       /* ignora */
     }
-    const base = Array.isArray(saved?.order) ? saved.order : DEFAULT_LAYOUT;
-    // Añade los widgets nuevos (del layout por defecto) que aún no estén en el
-    // guardado, para que aparezcan solos sin tener que agregarlos a mano.
+    const savedOrder = Array.isArray(saved?.order) ? saved.order : null;
+    const savedKnown = Array.isArray(saved?.known) ? saved.known : null;
+    const base = savedOrder ?? DEFAULT_LAYOUT;
+    // "known": lo ya propuesto. En layouts antiguos sin `known`, se toma el
+    // orden guardado (asi, lo que el usuario quito no se re-propone; los
+    // widgets por defecto genuinamente nuevos si).
+    const known = savedKnown ?? savedOrder ?? [];
+    // Solo agrega los widgets por defecto que el usuario NUNCA vio (no estan en
+    // `known`); antes reaparecia cualquier widget por defecto quitado.
     const merged = [...base];
     for (const id of DEFAULT_LAYOUT) {
-      if (!merged.includes(id)) merged.push(id);
+      if (!known.includes(id) && !merged.includes(id)) merged.push(id);
     }
-    setOrder(merged.filter((id) => REGISTRY[id] && applicable.includes(id)));
+    const nextOrder = merged.filter(
+      (id) => REGISTRY[id] && applicable.includes(id),
+    );
+    const nextKnown = Array.from(new Set([...known, ...base, ...nextOrder]));
+    knownRef.current = nextKnown;
+    setOrder(nextOrder);
+    // Migra el almacenamiento para dejar registrado `known`.
+    try {
+      localStorage.setItem(
+        layoutKey,
+        JSON.stringify({ order: nextOrder, known: nextKnown }),
+      );
+    } catch {
+      /* ignora */
+    }
     setReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, applicable.join(',')]);
 
   const persist = (next) => {
     setOrder(next);
+    // Todo lo que esta en el orden es "conocido"; lo quitado permanece en known
+    // (desde knownRef) para que no vuelva a aparecer solo.
+    const known = Array.from(new Set([...knownRef.current, ...next]));
+    knownRef.current = known;
     try {
-      localStorage.setItem(layoutKey, JSON.stringify({ order: next }));
+      localStorage.setItem(layoutKey, JSON.stringify({ order: next, known }));
     } catch {
       /* ignora */
     }
