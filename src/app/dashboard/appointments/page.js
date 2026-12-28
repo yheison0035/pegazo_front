@@ -46,6 +46,7 @@ export default function Appointments() {
   const [selectedAppointments, setSelectedAppointments] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [alert, setAlert] = useState({});
   const auth = useAuth();
   const t = useTerms();
@@ -94,6 +95,8 @@ export default function Appointments() {
   // se cierra la confirmación y se avisa el motivo; antes la promesa quedaba
   // sin capturar y el usuario no veía nada.
   const confirmDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
     try {
       await deleteAppointment(deleteTarget.id);
       setShowDeleteModal(false);
@@ -103,6 +106,8 @@ export default function Appointments() {
       setShowDeleteModal(false);
       setDeleteTarget(null);
       setAlert({ type: 'error', message: err?.message || 'No se pudo eliminar.' });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -224,7 +229,7 @@ export default function Appointments() {
             type={deleteTarget?.type}
             name={deleteTarget?.name}
             onConfirm={confirmDelete}
-            loading={loading}
+            loading={deleting}
           />
         )}
 

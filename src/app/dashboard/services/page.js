@@ -42,6 +42,7 @@ export default function Services() {
   const [selectedServices, setSelectedServices] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [alert, setAlert] = useState({});
   const [selectedVariants, setSelectedVariants] = useState(null);
 
@@ -82,6 +83,8 @@ export default function Services() {
   // se cierra la confirmación y se avisa el motivo; antes la promesa quedaba
   // sin capturar y el usuario no veía nada.
   const confirmDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
     try {
       await deleteService(deleteTarget.id);
       setShowDeleteModal(false);
@@ -91,6 +94,8 @@ export default function Services() {
       setShowDeleteModal(false);
       setDeleteTarget(null);
       setAlert({ type: 'error', message: err?.message || 'No se pudo eliminar.' });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -161,7 +166,7 @@ export default function Services() {
             type={deleteTarget?.type}
             name={deleteTarget?.name}
             onConfirm={confirmDelete}
-            loading={loading}
+            loading={deleting}
           />
         )}
 

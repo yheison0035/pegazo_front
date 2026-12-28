@@ -55,6 +55,7 @@ export default function Kitchen() {
   const [menu, setMenu] = useState([]);
   const [menuSearch, setMenuSearch] = useState('');
   const [togglingId, setTogglingId] = useState(null);
+  const [advancingId, setAdvancingId] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -112,8 +113,15 @@ export default function Kitchen() {
   const advance = async (c) => {
     const next = NEXT[c.status]?.to;
     if (!next) return;
-    await setComandaStatus(c.id, next);
-    load();
+    // Evita doble clic sobre la misma comanda mientras avanza de estado.
+    if (advancingId) return;
+    setAdvancingId(c.id);
+    try {
+      await setComandaStatus(c.id, next);
+    } finally {
+      setAdvancingId(null);
+      load();
+    }
   };
 
   const columns = ['PENDIENTE', 'PREPARANDO', 'LISTO'];
@@ -289,6 +297,8 @@ export default function Kitchen() {
                             size="sm"
                             iconRight={ArrowRightIcon}
                             onClick={() => advance(c)}
+                            loading={advancingId === c.id}
+                            disabled={!!advancingId}
                             className="mt-2 w-full"
                           >
                             {NEXT[c.status].label}

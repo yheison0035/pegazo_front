@@ -83,10 +83,14 @@ export default function AppointmentsCalendar({ localId = '' } = {}) {
   // Cita pendiente de eliminar: abre el modal de confirmación propio de la app
   // (no el diálogo nativo del navegador, que no respeta el diseño).
   const [deleteTarget, setDeleteTarget] = useState(null);
+  // Cita cuyo estado/borrado se está procesando (evita doble envío).
+  const [busyId, setBusyId] = useState(null);
 
   // Cambio rápido de estado desde el calendario (confirmar, cancelar, no
   // asistió…) sin abrir el editor. Confirmar también avisa al cliente por correo.
   const changeStatus = async (id, status) => {
+    if (busyId) return;
+    setBusyId(id);
     try {
       await setAppointmentStatus(id, status);
       load();
@@ -95,13 +99,16 @@ export default function AppointmentsCalendar({ localId = '' } = {}) {
         type: 'error',
         message: e?.message || 'No se pudo cambiar el estado.',
       });
+    } finally {
+      setBusyId(null);
     }
   };
 
   // Eliminar una cita: abre la confirmación con diseño propio (botón de peligro).
   const confirmDelete = async () => {
     const id = deleteTarget?.id;
-    if (!id) return;
+    if (!id || busyId) return;
+    setBusyId(id);
     try {
       await deleteAppointment(id);
       setDeleteTarget(null);
@@ -113,6 +120,8 @@ export default function AppointmentsCalendar({ localId = '' } = {}) {
         type: 'error',
         message: e?.message || 'No se pudo eliminar la cita.',
       });
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -433,7 +442,8 @@ export default function AppointmentsCalendar({ localId = '' } = {}) {
                             <select
                               value={a.status}
                               onChange={(e) => changeStatus(a.id, e.target.value)}
-                              className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-600 focus:border-orange-400 focus:outline-none"
+                              disabled={busyId === a.id}
+                              className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-600 focus:border-orange-400 focus:outline-none disabled:opacity-50"
                             >
                               {STATUS_OPTIONS.map((s) => (
                                 <option key={s} value={s}>
@@ -534,6 +544,7 @@ export default function AppointmentsCalendar({ localId = '' } = {}) {
         }
         confirmText="Eliminar"
         tone="danger"
+        loading={busyId === deleteTarget?.id}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />
