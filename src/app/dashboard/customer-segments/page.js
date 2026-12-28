@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import useLiveRefresh from "@/hooks/useLiveRefresh";
+import useTerms from '@/hooks/useTerms';
 import {
   PlusIcon,
   PencilSquareIcon,
@@ -23,6 +24,8 @@ import {
 } from '@/lib/api/routes/customerSegments';
 
 export default function CustomerSegmentsPage() {
+  // Vocabulario segun la vertical (Cliente -> Paciente, etc.).
+  const t = useTerms();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -86,10 +89,10 @@ export default function CustomerSegmentsPage() {
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-gray-800">
-              Segmentos de cliente
+              Segmentos de {t.customer.toLowerCase()}
             </h1>
             <p className="text-sm text-gray-500">
-              Etiqueta tus clientes (mayorista, VIP, frecuente…) para organizarlos.
+              Etiqueta tus {t.customerPlural.toLowerCase()} (mayorista, VIP, frecuente…) para organizarlos.
             </p>
           </div>
           <Button
@@ -107,7 +110,7 @@ export default function CustomerSegmentsPage() {
               <tr className="border-b border-gray-100 bg-gray-50/60 text-left text-xs uppercase tracking-wide text-gray-500">
                 <th className="px-4 py-3">Segmento</th>
                 <th className="px-4 py-3">Origen</th>
-                <th className="px-4 py-3 text-right">Clientes</th>
+                <th className="px-4 py-3 text-right">{t.customerPlural}</th>
                 <th className="px-4 py-3 text-right">Acciones</th>
               </tr>
             </thead>
@@ -179,7 +182,7 @@ export default function CustomerSegmentsPage() {
                 </span>
               </div>
               <div className="mt-1 text-xs text-gray-500">
-                {r.usageCount} cliente(s)
+                {r.usageCount} {t.customer.toLowerCase()}(s)
               </div>
               <div className="mt-3 flex items-center gap-1.5">
                 <TableActionButton
@@ -273,7 +276,7 @@ export default function CustomerSegmentsPage() {
                 {confirmDel.usageCount > 0 && (
                   <>
                     {' '}
-                    {confirmDel.usageCount} cliente(s) lo tienen; no se borran.
+                    {confirmDel.usageCount} {t.customer.toLowerCase()}(s) lo tienen; no se borran.
                   </>
                 )}
               </p>

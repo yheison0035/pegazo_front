@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import useLiveRefresh from "@/hooks/useLiveRefresh";
+import useTerms from '@/hooks/useTerms';
 import {
   CreditCardIcon,
   MagnifyingGlassIcon,
@@ -89,6 +90,8 @@ export default function CarteraPage() {
   const auth = useAuth();
   const usuario = auth?.usuario;
   const toast = useToast();
+  // Vocabulario segun la vertical (Cliente -> Paciente, etc.).
+  const t = useTerms();
   const { activeLocal } = useLocalScope();
   const [remindingId, setRemindingId] = useState(null);
   const [tab, setTab] = useState('por_cobrar');
@@ -330,7 +333,7 @@ export default function CarteraPage() {
               <thead className="bg-gray-50 text-left text-[11px] uppercase tracking-wider text-gray-400">
                 <tr>
                   <th className="px-5 py-3">Factura</th>
-                  <th className="px-5 py-3">Cliente</th>
+                  <th className="px-5 py-3">{t.customer}</th>
                   <th className="px-5 py-3">Fecha</th>
                   <th className="px-5 py-3">Vence</th>
                   <th className="px-5 py-3">Estado</th>
@@ -512,7 +515,7 @@ export default function CarteraPage() {
                   <thead className="bg-gray-50 text-left text-[11px] uppercase tracking-wider text-gray-400">
                     <tr>
                       <th className="px-5 py-3">Factura</th>
-                      <th className="px-5 py-3">Cliente</th>
+                      <th className="px-5 py-3">{t.customer}</th>
                       <th className="px-5 py-3">Fecha</th>
                       <th className="px-5 py-3">Vence</th>
                       <th className="px-5 py-3">Estado</th>
@@ -612,7 +615,7 @@ export default function CarteraPage() {
                     <tr>
                       <th className="px-5 py-3">Fecha</th>
                       <th className="px-5 py-3">Factura</th>
-                      <th className="px-5 py-3">Cliente</th>
+                      <th className="px-5 py-3">{t.customer}</th>
                       <th className="px-5 py-3">Método</th>
                       <th className="px-5 py-3">Registró</th>
                       <th className="px-5 py-3 text-right">Abono</th>

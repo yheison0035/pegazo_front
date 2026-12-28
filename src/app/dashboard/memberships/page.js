@@ -315,7 +315,7 @@ export default function MembershipsPage() {
             </p>
             {isOwner && (
               <p className="mt-1 text-xs text-gray-400">
-                Crea la mensualidad de un cliente y cóbrala cada mes.
+                Crea la mensualidad de un {terms.customer.toLowerCase()} y cóbrala cada mes.
               </p>
             )}
           </div>
@@ -498,7 +498,7 @@ export default function MembershipsPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-gray-600">
-                    Cliente (opcional)
+                    {terms.customer} (opcional)
                   </label>
                   <select
                     value={form.customerId}
@@ -507,7 +507,7 @@ export default function MembershipsPage() {
                     }
                     className={inputCls}
                   >
-                    <option value="">— Sin cliente —</option>
+                    <option value="">— Sin {terms.customer.toLowerCase()} —</option>
                     {customers.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
