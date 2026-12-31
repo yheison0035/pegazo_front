@@ -16,6 +16,7 @@ import { quickEditProduct } from '@/lib/api/routes/inventory';
 import { updateLabelConfig } from '@/lib/api/routes/company';
 import {
   generateInternalBarcode,
+  generateVariantBarcode,
   isValidForFormat,
   BARCODE_FORMATS,
 } from '@/utils/barcode';
@@ -39,11 +40,42 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
 
   const canDesign = ['SUPER_ADMIN', 'ADMIN'].includes(usuario?.role);
 
-  const [code, setCode] = useState(product?.barcode || '');
-  const [savedCode, setSavedCode] = useState(product?.barcode || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [savingTpl, setSavingTpl] = useState(false);
+
+  // Variantes por color del producto. Si hay varios colores, el código de
+  // barras vive POR COLOR para que al escanear salga el color exacto.
+  const variants = Array.isArray(product?.variants)
+    ? product.variants.filter((v) => v && v.isActive !== false)
+    : [];
+  const isGenericColor = (c) =>
+    !c ||
+    ['UNICO', 'ÚNICO', 'N/A', '-', 'DEFAULT', 'ESTANDAR', 'ESTÁNDAR'].includes(
+      String(c).trim().toUpperCase(),
+    );
+  const isMultiColor =
+    variants.length > 1 ||
+    variants.some((v) => !isGenericColor(v.color) || v.size);
+  const colorLabel = (v) =>
+    v
+      ? [isGenericColor(v.color) ? null : v.color, v.size]
+          .filter(Boolean)
+          .join(' · ')
+      : '';
+
+  // Modo simple (un color): código a nivel producto.
+  const [code, setCode] = useState(product?.barcode || '');
+  const [savedCode, setSavedCode] = useState(product?.barcode || '');
+
+  // Modo multicolor: código por variante (color). Mapa { [variantId]: code }.
+  const [variantCodes, setVariantCodes] = useState(() =>
+    Object.fromEntries(variants.map((v) => [v.id, v.barcode || ''])),
+  );
+  const [savedVariantCodes, setSavedVariantCodes] = useState(() =>
+    Object.fromEntries(variants.map((v) => [v.id, v.barcode || ''])),
+  );
+  const [activeId, setActiveId] = useState(variants[0]?.id ?? null);
 
   // Plantilla: parte de la guardada por la empresa (o los defaults).
   const [tpl, setTpl] = useState(() =>
@@ -53,8 +85,18 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
 
   const name = product?.name || '';
   const price = product?.salePrice ?? 0;
-  const formatOk = isValidForFormat(code, tpl.format);
-  const isSaved = code.trim() && code.trim() === savedCode;
+
+  // Nombre y código EFECTIVOS (multicolor usa el color activo).
+  const activeVariant = variants.find((v) => v.id === activeId) || null;
+  const activeColor = colorLabel(activeVariant);
+  const effName =
+    isMultiColor && activeColor ? `${name} · ${activeColor}` : name;
+  const effCode = isMultiColor ? variantCodes[activeId] || '' : code;
+  const formatOk = isValidForFormat(effCode, tpl.format);
+  const savedForActive = isMultiColor
+    ? savedVariantCodes[activeId] || ''
+    : savedCode;
+  const isSaved = effCode.trim() && effCode.trim() === savedForActive;
 
   const set = (patch) => setTpl((p) => ({ ...p, ...patch }));
 
@@ -71,39 +113,87 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
   };
 
   const previewHtml = useMemo(() => {
-    const label = { name, code: formatOk ? code.trim() : '', price };
+    const label = { name: effName, code: formatOk ? effCode.trim() : '', price };
     return `<style>${labelStyles(tpl)}</style>${labelCellHtml(label, tpl)}`;
-  }, [name, code, price, formatOk, tpl]);
+  }, [effName, effCode, price, formatOk, tpl]);
 
   if (!product) return null;
 
-  const persist = async (value) => {
+  // Guarda un payload parcial (barcode de producto o variantBarcodes). Devuelve
+  // true si se guardó, false si hubo error (lo muestra en la UI).
+  const persist = async (payload) => {
     setSaving(true);
     setError('');
     try {
-      await quickEditProduct(product.id, { barcode: value });
-      setSavedCode(value);
+      await quickEditProduct(product.id, payload);
       onSaved?.();
+      return true;
     } catch (e) {
       setError(
         e?.message ||
-          'No se pudo guardar el código (¿quizá ya lo tiene otro producto?).',
+          'No se pudo guardar el código (¿quizá ya lo tiene otro producto o color?).',
       );
+      return false;
     } finally {
       setSaving(false);
     }
   };
 
+  // --- Modo simple (un color): código a nivel producto ---
+  const persistProduct = async (value) => {
+    const ok = await persist({ barcode: value });
+    if (ok) setSavedCode(value);
+  };
   const handleGenerate = async () => {
     const value = generateInternalBarcode(product.id);
     setCode(value);
-    await persist(value);
+    await persistProduct(value);
   };
-
   const handleSaveManual = async () => {
     const value = code.trim();
     if (!value || !isValidForFormat(value, tpl.format)) return;
-    await persist(value);
+    await persistProduct(value);
+  };
+
+  // --- Modo multicolor: código por variante (color) ---
+  const setVariantCode = (id, value) =>
+    setVariantCodes((m) => ({ ...m, [id]: value }));
+  const handleGenerateActive = async () => {
+    if (activeId == null) return;
+    const value = generateVariantBarcode(activeId);
+    setVariantCode(activeId, value);
+    const ok = await persist({
+      variantBarcodes: [{ variantId: activeId, barcode: value }],
+    });
+    if (ok) setSavedVariantCodes((m) => ({ ...m, [activeId]: value }));
+  };
+  const handleSaveActive = async () => {
+    const value = (variantCodes[activeId] || '').trim();
+    if (!value || !isValidForFormat(value, tpl.format)) return;
+    const ok = await persist({
+      variantBarcodes: [{ variantId: activeId, barcode: value }],
+    });
+    if (ok) setSavedVariantCodes((m) => ({ ...m, [activeId]: value }));
+  };
+  const handleGenerateAll = async () => {
+    const next = { ...variantCodes };
+    const batch = [];
+    for (const v of variants) {
+      if (!(next[v.id] || '').trim()) {
+        const value = generateVariantBarcode(v.id);
+        next[v.id] = value;
+        batch.push({ variantId: v.id, barcode: value });
+      }
+    }
+    if (!batch.length) return;
+    setVariantCodes(next);
+    const ok = await persist({ variantBarcodes: batch });
+    if (ok)
+      setSavedVariantCodes((m) => {
+        const copy = { ...m };
+        for (const b of batch) copy[b.variantId] = b.barcode;
+        return copy;
+      });
   };
 
   // Guarda el DISEÑO como plantilla de la empresa y lo refleja en la sesión
@@ -139,8 +229,27 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
 
   const handlePrint = () => {
     if (!formatOk) return;
-    printLabels(expandLabels([{ name, code: code.trim(), price, copies }]), tpl);
+    printLabels(
+      expandLabels([{ name: effName, code: effCode.trim(), price, copies }]),
+      tpl,
+    );
   };
+  // Imprime una etiqueta por cada color que ya tenga código (modo multicolor).
+  const handlePrintAll = () => {
+    const rows = variants
+      .filter((v) => (variantCodes[v.id] || '').trim())
+      .map((v) => ({
+        name: [name, colorLabel(v)].filter(Boolean).join(' · '),
+        code: (variantCodes[v.id] || '').trim(),
+        price,
+        copies,
+      }));
+    if (!rows.length) return;
+    printLabels(expandLabels(rows), tpl);
+  };
+  const printableColors = variants.filter((v) =>
+    (variantCodes[v.id] || '').trim(),
+  ).length;
 
   const field = (label, child) => (
     <div>
@@ -180,47 +289,129 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
           <div className="flex flex-col gap-5 md:col-span-3">
             {/* Código */}
             <section className="flex flex-col gap-2">
-              {field(
-                'Código del producto',
-                <div className="flex gap-2">
-                  <input
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="Sin código"
-                    className={`flex-1 ${inputCls}`}
-                  />
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={handleGenerate}
-                    loading={saving}
-                  >
-                    Generar
-                  </Button>
-                </div>,
+              {isMultiColor ? (
+                <>
+                  <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Código por color
+                  </label>
+                  <p className="text-xs text-gray-500">
+                    Cada color lleva su propio código para que al escanear salga
+                    el color exacto.
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {variants.map((v) => {
+                      const has = (variantCodes[v.id] || '').trim();
+                      return (
+                        <button
+                          key={v.id}
+                          onClick={() => setActiveId(v.id)}
+                          className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                            v.id === activeId
+                              ? 'border-orange-500 bg-orange-50 text-orange-700'
+                              : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+                          }`}
+                        >
+                          {isGenericColor(v.color) ? 'Estándar' : v.color}
+                          {v.size ? ` · ${v.size}` : ''}
+                          {has ? ' ✓' : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      value={variantCodes[activeId] || ''}
+                      onChange={(e) => setVariantCode(activeId, e.target.value)}
+                      placeholder="Sin código"
+                      className={`flex-1 ${inputCls}`}
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleGenerateActive}
+                      loading={saving}
+                    >
+                      Generar
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-gray-500">
+                      {!effCode.trim()
+                        ? 'Genera un código para este color.'
+                        : !formatOk
+                          ? `Código no válido para ${tpl.format}.`
+                          : isSaved
+                            ? 'Código guardado. El POS reconoce este color al escanear.'
+                            : 'Sin guardar: guárdalo para escanearlo en el POS.'}
+                    </span>
+                    <div className="flex flex-none gap-2">
+                      {effCode.trim() && formatOk && !isSaved && (
+                        <Button
+                          variant="add"
+                          size="sm"
+                          onClick={handleSaveActive}
+                          loading={saving}
+                        >
+                          Guardar
+                        </Button>
+                      )}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleGenerateAll}
+                        loading={saving}
+                      >
+                        Generar todos
+                      </Button>
+                    </div>
+                  </div>
+                  {error && <p className="text-xs text-red-600">{error}</p>}
+                </>
+              ) : (
+                <>
+                  {field(
+                    'Código del producto',
+                    <div className="flex gap-2">
+                      <input
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                        placeholder="Sin código"
+                        className={`flex-1 ${inputCls}`}
+                      />
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleGenerate}
+                        loading={saving}
+                      >
+                        Generar
+                      </Button>
+                    </div>,
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-gray-500">
+                      {!code.trim()
+                        ? 'Genera un código único o escribe el tuyo.'
+                        : !formatOk
+                          ? `Código no válido para ${tpl.format}.`
+                          : isSaved
+                            ? 'Código guardado. El POS lo reconoce al escanear.'
+                            : 'Sin guardar: guárdalo para escanearlo en el POS.'}
+                    </span>
+                    {code.trim() && formatOk && !isSaved && (
+                      <Button
+                        variant="add"
+                        size="sm"
+                        onClick={handleSaveManual}
+                        loading={saving}
+                      >
+                        Guardar código
+                      </Button>
+                    )}
+                  </div>
+                  {error && <p className="text-xs text-red-600">{error}</p>}
+                </>
               )}
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-gray-500">
-                  {!code.trim()
-                    ? 'Genera un código único o escribe el tuyo.'
-                    : !formatOk
-                      ? `Código no válido para ${tpl.format}.`
-                      : isSaved
-                        ? 'Código guardado. El POS lo reconoce al escanear.'
-                        : 'Sin guardar: guárdalo para escanearlo en el POS.'}
-                </span>
-                {code.trim() && formatOk && !isSaved && (
-                  <Button
-                    variant="add"
-                    size="sm"
-                    onClick={handleSaveManual}
-                    loading={saving}
-                  >
-                    Guardar código
-                  </Button>
-                )}
-              </div>
-              {error && <p className="text-xs text-red-600">{error}</p>}
             </section>
 
             {/* Papel e impresión */}
@@ -498,17 +689,26 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 px-6 py-4">
           <Button variant="secondary" onClick={onClose}>
             Cerrar
           </Button>
+          {isMultiColor && printableColors > 1 && (
+            <Button
+              variant="outline"
+              icon={PrinterIcon}
+              onClick={handlePrintAll}
+            >
+              Imprimir todos los colores
+            </Button>
+          )}
           <Button
             variant="primary"
             icon={PrinterIcon}
             onClick={handlePrint}
             disabled={!formatOk}
           >
-            Imprimir etiquetas
+            {isMultiColor ? 'Imprimir este color' : 'Imprimir etiquetas'}
           </Button>
         </div>
       </div>

@@ -27,12 +27,18 @@ const DEFAULT_PRODUCT_FIELDS = {
 };
 
 // Solo se declara lo que difiere del DEFAULT.
+// Nota: las verticales retail de producto usan variantType 'color' para poder
+// vender el MISMO producto en varios colores (p. ej. un peluche en 4 colores),
+// cada uno con su stock y su código de barras. Un producto de un solo color
+// simplemente tiene una variante (sigue funcionando como antes).
 const PRODUCT_FIELDS_BY_TYPE = {
-  // Retail estándar (sin color): cantidad simple
+  // Retail genérico: cantidad simple (una tienda estándar no siempre vende por
+  // color). Si un negocio necesita colores, el POS, el catálogo y el código de
+  // barras ya los soportan en cuanto un producto tenga variantes de color.
   COMERCIO: {},
-  // Accesorios / coleccionables: cantidad simple, con marca (franquicia),
-  // proveedor, código de barras y precio anterior (promos). Igual que COMERCIO.
-  ACCESORIOS: {},
+  // Accesorios / coleccionables: color (varios colores del mismo producto, p.
+  // ej. un peluche en 4 colores), con marca, proveedor, código y precio anterior.
+  ACCESORIOS: { variantType: 'color' },
   TELEVENTAS: { variantType: 'color' },
   DISTRIBUCION: {},
   // Distribuidora (masa/alimentos y mayorista por peso): venta por peso con
@@ -91,10 +97,12 @@ const PRODUCT_FIELDS_BY_TYPE = {
   // Pescadería: por peso, perecedero, sin marca ni código.
   PESCADERIA: { brand: false, barcode: false, variantType: 'weight', expiry: true },
   LICORERA: {},
-  PAPELERIA: {},
-  PETSHOP: { expiry: true },
-  FERRETERIA: {},
-  TECNOLOGIA: {},
+  // Papelería / tecnología / ferretería: el mismo artículo suele venir en varios
+  // colores o presentaciones → variantes por color.
+  PAPELERIA: { variantType: 'color' },
+  PETSHOP: { expiry: true, variantType: 'color' },
+  FERRETERIA: { variantType: 'color' },
+  TECNOLOGIA: { variantType: 'color' },
   // Asadero: comida vendida por porción/peso (pollo por libra, por presa).
   ASADERO: { brand: false, barcode: false, oldPrice: false, variantType: 'weight' },
   BAR: { oldPrice: false },

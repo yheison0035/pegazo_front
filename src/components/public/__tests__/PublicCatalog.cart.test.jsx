@@ -92,4 +92,49 @@ describe('Catálogo público · carrito persistente', () => {
     // Y sigue guardado (no se borró con el estado inicial vacío).
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY))['101'].qty).toBe(2);
   });
+
+  it('producto con colores: elegir un color agrega esa variante con su color', async () => {
+    getPublicCatalog.mockResolvedValue({
+      data: [
+        {
+          id: 10,
+          title: 'Categoría',
+          products: [
+            {
+              id: 201,
+              name: 'PELUCHE OSO',
+              price: 25000,
+              image: null,
+              images: [],
+              description: '',
+              available: true,
+              trackStock: true,
+              stock: 8,
+              variants: [
+                { id: 2011, color: 'ROJO', size: null, stock: 5 },
+                { id: 2012, color: 'AZUL', size: null, stock: 3 },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    render(<PublicCatalog slug={SLUG} config={{ name: 'MAY LOVE' }} />);
+    await screen.findByText('PELUCHE OSO');
+
+    // Se muestran los chips de color.
+    expect(screen.getByText('ROJO')).toBeTruthy();
+    fireEvent.click(screen.getByText('AZUL'));
+    fireEvent.click(screen.getByText('Agregar'));
+
+    await waitFor(() => {
+      const cart = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      expect(cart['201:2012']).toMatchObject({
+        id: 201,
+        variantId: 2012,
+        color: 'AZUL',
+        qty: 1,
+      });
+    });
+  });
 });

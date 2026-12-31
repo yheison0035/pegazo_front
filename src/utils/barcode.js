@@ -27,6 +27,16 @@ export function generateInternalBarcode(productId) {
   return d12 + ean13CheckDigit(d12);
 }
 
+// Código interno EAN-13 derivado del id de una VARIANTE (color). Prefijo "21"
+// (distinto del "20" de producto) para que el código por color NUNCA choque con
+// el de un producto: así al escanear sale el color EXACTO y no se confunde con
+// otro producto cuyo id coincida con el id de la variante.
+export function generateVariantBarcode(variantId) {
+  const id = String(Number(variantId) || 0).padStart(10, '0').slice(-10);
+  const d12 = `21${id}`;
+  return d12 + ean13CheckDigit(d12);
+}
+
 // Símbolos soportados por el diseñador (jsbarcode los cubre todos).
 export const BARCODE_FORMATS = ['CODE128', 'EAN13', 'CODE39'];
 

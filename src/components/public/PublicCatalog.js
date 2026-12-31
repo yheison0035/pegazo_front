@@ -311,10 +311,48 @@ export default function PublicCatalog({ slug, config = {} }) {
     return (p.stock ?? 0) <= 0 ? 'Agotado' : 'Disponible';
   };
 
+  // ---- Colores / variantes (el mismo producto en varios colores) ----
+  const isGenericColor = (c) =>
+    !c ||
+    ['UNICO', 'ÚNICO', 'N/A', '-', 'DEFAULT', 'ESTANDAR', 'ESTÁNDAR'].includes(
+      String(c).trim().toUpperCase(),
+    );
+  const variantsOf = (p) =>
+    Array.isArray(p?.variants)
+      ? p.variants.filter((v) => v && Number(v.stock) >= 0)
+      : [];
+  // Mostramos el selector de color cuando el producto tiene más de una variante
+  // o un color real (no "ÚNICO"). Funciona para CUALQUIER tipo de negocio.
+  const hasColors = (p) => {
+    const vs = variantsOf(p);
+    return vs.length > 1 || vs.some((v) => !isGenericColor(v.color) || v.size);
+  };
+  const soldOutVariant = (p, v) => {
+    if (isFood) return p.available === false;
+    if (p.available === false) return true;
+    if (!p.trackStock) return false;
+    return (Number(v?.stock) || 0) <= 0;
+  };
+  const maxQtyVariant = (p, v) =>
+    p && p.trackStock && typeof v?.stock === 'number' && v.stock > 0
+      ? v.stock
+      : 99;
+  const cartKey = (productId, variantId) =>
+    variantId != null ? `${productId}:${variantId}` : `${productId}`;
+
   // ---- Carrito (pedido por WhatsApp; NO es checkout con pago) ----
-  // Mapa { [id]: { id, name, price, image, qty, cap } }. `cap` limita la cantidad
-  // al stock disponible en productos con control de inventario.
+  // Mapa { [key]: { key, id, variantId, color, size, name, price, image, qty,
+  // cap } }. La clave es producto+color para que cada color sea su propia línea.
   const [cart, setCart] = useState({});
+  // Color elegido por producto en la tarjeta/detalle: { [productId]: variantId }.
+  const [selVariant, setSelVariant] = useState({});
+  const selectedVariant = (p) => {
+    const vs = variantsOf(p);
+    if (!vs.length) return null;
+    const chosen = selVariant[p?.id];
+    if (chosen != null) return vs.find((v) => v.id === chosen) || vs[0];
+    return vs.find((v) => !soldOutVariant(p, v)) || vs[0];
+  };
   const [cartOpen, setCartOpen] = useState(false);
   // Persistimos el carrito en el navegador del cliente, POR TIENDA (slug), para
   // que NO se pierda al recargar la página. `cartHydrated` evita que el estado
@@ -359,15 +397,22 @@ export default function PublicCatalog({ slug, config = {} }) {
     p && p.trackStock && typeof p.stock === 'number' && p.stock > 0
       ? p.stock
       : 99;
-  const addToCart = (p) => {
-    if (!p || soldOut(p)) return;
+  const addToCart = (p, variant = null) => {
+    if (!p) return;
+    const v = variant;
+    if (v ? soldOutVariant(p, v) : soldOut(p)) return;
+    const key = cartKey(p.id, v?.id);
+    const cap = v ? maxQtyVariant(p, v) : maxQty(p);
     setCart((c) => {
-      const cap = maxQty(p);
-      const qty = Math.min((c[p.id]?.qty || 0) + 1, cap);
+      const qty = Math.min((c[key]?.qty || 0) + 1, cap);
       return {
         ...c,
-        [p.id]: {
+        [key]: {
+          key,
           id: p.id,
+          variantId: v?.id ?? null,
+          color: v && !isGenericColor(v.color) ? v.color : null,
+          size: v?.size || null,
           name: p.name,
           price: p.price || 0,
           image: p.image || null,
@@ -409,9 +454,11 @@ export default function PublicCatalog({ slug, config = {} }) {
   );
   const tomarPedido = () => {
     if (!cartItems.length || !orderPhone) return;
-    const lines = cartItems.map(
-      (it) => `• ${it.qty} x ${it.name} — ${formatCOP((it.price || 0) * it.qty)}`,
-    );
+    const lines = cartItems.map((it) => {
+      const variante = [it.color, it.size].filter(Boolean).join(' ');
+      const nombre = variante ? `${it.name} (${variante})` : it.name;
+      return `• ${it.qty} x ${nombre} — ${formatCOP((it.price || 0) * it.qty)}`;
+    });
     const msg =
       `Hola 👋, quiero hacer un pedido en *${name}*:\n\n` +
       `${lines.join('\n')}\n\n` +
@@ -665,35 +712,84 @@ export default function PublicCatalog({ slug, config = {} }) {
                       </div>
                       </button>
 
-                      {/* Acción: agregar / cantidad (como ir al supermercado) */}
-                      <div className="px-3 pb-3">
-                        {soldOut(p) ? (
-                          <div className="w-full rounded-xl bg-[var(--c-bg)] py-2 text-center text-xs font-semibold text-[var(--c-muted)]">
-                            {isFood ? 'No disponible' : 'Agotado'}
+                      {/* Acción: color (si aplica) + agregar / cantidad */}
+                      <div className="flex flex-col gap-2 px-3 pb-3">
+                        {hasColors(p) && (
+                          <div className="flex flex-wrap gap-1">
+                            {variantsOf(p).map((v) => {
+                              const vSold = soldOutVariant(p, v);
+                              const sel = selectedVariant(p);
+                              const isSel = sel && sel.id === v.id;
+                              return (
+                                <button
+                                  key={v.id}
+                                  type="button"
+                                  disabled={vSold}
+                                  onClick={() =>
+                                    setSelVariant((s) => ({
+                                      ...s,
+                                      [p.id]: v.id,
+                                    }))
+                                  }
+                                  className={`rounded-full border px-2 py-0.5 text-[11px] transition ${
+                                    isSel
+                                      ? 'border-[var(--c-accent)] font-semibold text-[var(--c-accent)]'
+                                      : 'border-[var(--c-border)] text-[var(--c-muted)]'
+                                  } ${
+                                    vSold
+                                      ? 'cursor-not-allowed line-through opacity-40'
+                                      : 'hover:border-[var(--c-accent)]'
+                                  }`}
+                                >
+                                  {isGenericColor(v.color) ? 'Estándar' : v.color}
+                                  {v.size ? ` ${v.size}` : ''}
+                                </button>
+                              );
+                            })}
                           </div>
-                        ) : cart[p.id] ? (
-                          <div className="flex items-center justify-between gap-2">
-                            <QtyStepper
-                              qty={cart[p.id].qty}
-                              onDec={() => decItem(p.id)}
-                              onInc={() => incItem(p.id)}
-                              accent={accent}
-                              size="sm"
-                            />
-                            <span className="text-xs font-bold tabular-nums text-[var(--c-muted)]">
-                              {formatCOP((p.price || 0) * cart[p.id].qty)}
-                            </span>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => addToCart(p)}
-                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-white transition hover:opacity-90"
-                            style={{ backgroundColor: accent }}
-                          >
-                            <PlusIcon className="h-4 w-4" /> Agregar
-                          </button>
                         )}
+                        {(() => {
+                          const colored = hasColors(p);
+                          const sel = colored ? selectedVariant(p) : null;
+                          const key = cartKey(p.id, colored ? sel?.id : null);
+                          const inCart = cart[key];
+                          const sold = colored
+                            ? soldOutVariant(p, sel)
+                            : soldOut(p);
+                          if (sold) {
+                            return (
+                              <div className="w-full rounded-xl bg-[var(--c-bg)] py-2 text-center text-xs font-semibold text-[var(--c-muted)]">
+                                {isFood ? 'No disponible' : 'Agotado'}
+                              </div>
+                            );
+                          }
+                          if (inCart) {
+                            return (
+                              <div className="flex items-center justify-between gap-2">
+                                <QtyStepper
+                                  qty={inCart.qty}
+                                  onDec={() => decItem(key)}
+                                  onInc={() => incItem(key)}
+                                  accent={accent}
+                                  size="sm"
+                                />
+                                <span className="text-xs font-bold tabular-nums text-[var(--c-muted)]">
+                                  {formatCOP((p.price || 0) * inCart.qty)}
+                                </span>
+                              </div>
+                            );
+                          }
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => addToCart(p, sel)}
+                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-white transition hover:opacity-90"
+                              style={{ backgroundColor: accent }}
+                            >
+                              <PlusIcon className="h-4 w-4" /> Agregar
+                            </button>
+                          );
+                        })()}
                       </div>
                     </div>
                   ))}
@@ -849,40 +945,91 @@ export default function PublicCatalog({ slug, config = {} }) {
                 )}
                 {/* Acción de pedido */}
                 <div className="mt-auto pt-3">
-                  {soldOut(detail) ? (
-                    <div className="w-full rounded-xl bg-[var(--c-bg)] py-3 text-center text-sm font-semibold text-[var(--c-muted)]">
-                      {isFood ? 'No disponible por ahora' : 'Producto agotado'}
+                  {hasColors(detail) && (
+                    <div className="mb-3 flex flex-wrap gap-1.5">
+                      {variantsOf(detail).map((v) => {
+                        const vSold = soldOutVariant(detail, v);
+                        const sel = selectedVariant(detail);
+                        const isSel = sel && sel.id === v.id;
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            disabled={vSold}
+                            onClick={() =>
+                              setSelVariant((s) => ({
+                                ...s,
+                                [detail.id]: v.id,
+                              }))
+                            }
+                            className={`rounded-full border px-3 py-1 text-xs transition ${
+                              isSel
+                                ? 'border-[var(--c-accent)] font-semibold text-[var(--c-accent)]'
+                                : 'border-[var(--c-border)] text-[var(--c-muted)]'
+                            } ${
+                              vSold
+                                ? 'cursor-not-allowed line-through opacity-40'
+                                : 'hover:border-[var(--c-accent)]'
+                            }`}
+                          >
+                            {isGenericColor(v.color) ? 'Estándar' : v.color}
+                            {v.size ? ` ${v.size}` : ''}
+                          </button>
+                        );
+                      })}
                     </div>
-                  ) : cart[detail.id] ? (
-                    <div className="flex items-center gap-3">
-                      <QtyStepper
-                        qty={cart[detail.id].qty}
-                        onDec={() => decItem(detail.id)}
-                        onInc={() => incItem(detail.id)}
-                        accent={accent}
-                      />
+                  )}
+                  {(() => {
+                    const colored = hasColors(detail);
+                    const sel = colored ? selectedVariant(detail) : null;
+                    const key = cartKey(detail.id, colored ? sel?.id : null);
+                    const inCart = cart[key];
+                    const sold = colored
+                      ? soldOutVariant(detail, sel)
+                      : soldOut(detail);
+                    if (sold) {
+                      return (
+                        <div className="w-full rounded-xl bg-[var(--c-bg)] py-3 text-center text-sm font-semibold text-[var(--c-muted)]">
+                          {isFood
+                            ? 'No disponible por ahora'
+                            : 'Producto agotado'}
+                        </div>
+                      );
+                    }
+                    if (inCart) {
+                      return (
+                        <div className="flex items-center gap-3">
+                          <QtyStepper
+                            qty={inCart.qty}
+                            onDec={() => decItem(key)}
+                            onInc={() => incItem(key)}
+                            accent={accent}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDetail(null);
+                              setCartOpen(true);
+                            }}
+                            className="flex-1 rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90"
+                            style={{ backgroundColor: accent }}
+                          >
+                            Ver pedido
+                          </button>
+                        </div>
+                      );
+                    }
+                    return (
                       <button
                         type="button"
-                        onClick={() => {
-                          setDetail(null);
-                          setCartOpen(true);
-                        }}
-                        className="flex-1 rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90"
+                        onClick={() => addToCart(detail, sel)}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90"
                         style={{ backgroundColor: accent }}
                       >
-                        Ver pedido
+                        <PlusIcon className="h-5 w-5" /> Agregar al pedido
                       </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => addToCart(detail)}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white transition hover:opacity-90"
-                      style={{ backgroundColor: accent }}
-                    >
-                      <PlusIcon className="h-5 w-5" /> Agregar al pedido
-                    </button>
-                  )}
+                    );
+                  })()}
                   <p className="pt-2 text-[11px] text-[var(--c-muted)]">
                     El precio y la disponibilidad los confirma el negocio al tomar
                     tu pedido.
@@ -1016,7 +1163,7 @@ export default function PublicCatalog({ slug, config = {} }) {
               <div className="flex-1 space-y-3 overflow-y-auto p-4">
                 {cartItems.map((it) => (
                   <div
-                    key={it.id}
+                    key={it.key ?? it.id}
                     className="flex gap-3 rounded-2xl border border-[var(--c-border)] p-2.5"
                   >
                     <div className="h-16 w-16 flex-none overflow-hidden rounded-xl bg-[var(--c-bg)]">
@@ -1037,14 +1184,19 @@ export default function PublicCatalog({ slug, config = {} }) {
                       <p className="line-clamp-2 text-sm font-semibold">
                         {it.name}
                       </p>
+                      {(it.color || it.size) && (
+                        <p className="text-[11px] font-medium text-[var(--c-accent)]">
+                          {[it.color, it.size].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
                       <p className="text-xs text-[var(--c-muted)]">
                         {formatCOP(it.price)} c/u
                       </p>
                       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                         <QtyStepper
                           qty={it.qty}
-                          onDec={() => decItem(it.id)}
-                          onInc={() => incItem(it.id)}
+                          onDec={() => decItem(it.key ?? it.id)}
+                          onInc={() => incItem(it.key ?? it.id)}
                           accent={accent}
                           size="sm"
                         />
@@ -1055,7 +1207,7 @@ export default function PublicCatalog({ slug, config = {} }) {
                     </div>
                     <button
                       type="button"
-                      onClick={() => removeItem(it.id)}
+                      onClick={() => removeItem(it.key ?? it.id)}
                       className="flex-none self-start text-[var(--c-muted)] hover:text-red-500"
                       aria-label="Quitar"
                     >

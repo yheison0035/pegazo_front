@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   generateInternalBarcode,
+  generateVariantBarcode,
   isValidForFormat,
 } from '@/utils/barcode';
 
@@ -18,6 +19,25 @@ describe('generateInternalBarcode', () => {
 
   it('usa el prefijo interno 20', () => {
     expect(generateInternalBarcode(42).startsWith('20')).toBe(true);
+  });
+});
+
+describe('generateVariantBarcode (código por color)', () => {
+  it('genera EAN-13 válido con prefijo 21 (distinto del de producto)', () => {
+    const code = generateVariantBarcode(7);
+    expect(code).toHaveLength(13);
+    expect(/^\d{13}$/.test(code)).toBe(true);
+    expect(isValidForFormat(code, 'EAN13')).toBe(true);
+    expect(code.startsWith('21')).toBe(true);
+  });
+
+  it('nunca choca con el código de producto del mismo id', () => {
+    // Mismo id: producto usa prefijo 20, variante usa 21 → códigos distintos.
+    expect(generateVariantBarcode(5)).not.toBe(generateInternalBarcode(5));
+  });
+
+  it('ids de variante distintos producen códigos distintos', () => {
+    expect(generateVariantBarcode(10)).not.toBe(generateVariantBarcode(11));
   });
 });
 
