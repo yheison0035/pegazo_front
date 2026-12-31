@@ -79,7 +79,7 @@ export const getEmptyInventory = () => ({
   specifications: [],
 });
 
-export const getFormFieldsInventory = (usuario) => {
+export const getFormFieldsInventory = (usuario, opts = {}) => {
   const canOldPrice = canSeeOldPrice(usuario);
   const fields = getProductFields(usuario?.company?.type, usuario?.company?.typeProductFields);
   // La empresa TIENE tienda online solo si está publicada (websiteEnabled) y con
@@ -104,7 +104,10 @@ export const getFormFieldsInventory = (usuario) => {
   if (!isFood) hidden.add('trackStock');
   if (!fields.brand) hidden.add('brandId');
   if (!fields.provider) hidden.add('providerId');
-  if (!fields.barcode) hidden.add('barcode');
+  // El código de barras solo se muestra cuando YA se generó (hay valor). Al
+  // crear un producto no existe aún, así que se oculta para evitar confusión;
+  // se genera luego con el botón de código de barras en la fila del producto.
+  if (!fields.barcode || !opts.barcode) hidden.add('barcode');
   // La unidad de venta (kg/libra/arroba) solo aplica a verticales por peso.
   if (vt !== 'weight') hidden.add('unit');
   // La "Cantidad" fija (disabled) solo se muestra con variantes de color

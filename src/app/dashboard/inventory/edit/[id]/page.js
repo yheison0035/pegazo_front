@@ -323,7 +323,9 @@ export default function EditProduct() {
 
         <DinamicForm
           formData={formData}
-          formFields={getFormFieldsInventory(usuario)}
+          formFields={getFormFieldsInventory(usuario, {
+            barcode: formData?.barcode,
+          })}
           setFormData={setFormData}
           handleSubmit={handleSubmit}
           loading={loading}
