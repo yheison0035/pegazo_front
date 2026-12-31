@@ -12,6 +12,7 @@ import InventoryNameCell from './contentData/inventoryNameCell';
 import InventoryOnlineStockCell from './contentData/inventoryOnlineStockCell';
 import InventoryPriceCell from './contentData/inventoryPriceCell';
 import InventorySelectCell from './contentData/inventorySelectCell';
+import InventoryBarcodeCell from './contentData/inventoryBarcodeCell';
 import { getBrands } from '@/lib/api/routes/brands';
 import { getCategories } from '@/lib/api/routes/categories';
 import DriveUploadButton from '@/components/dashboard/inventory/driveUploadButton';
@@ -200,8 +201,8 @@ export default function ContentData({
                 )}
 
                 {pf.barcode && (
-                  <td className="px-5 py-4 whitespace-nowrap">
-                    {info.barcode || '---'}
+                  <td className="px-5 py-4">
+                    <InventoryBarcodeCell info={info} />
                   </td>
                 )}
 
