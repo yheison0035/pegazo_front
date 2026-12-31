@@ -32,10 +32,10 @@ const DEFAULT_PRODUCT_FIELDS = {
 // cada uno con su stock y su código de barras. Un producto de un solo color
 // simplemente tiene una variante (sigue funcionando como antes).
 const PRODUCT_FIELDS_BY_TYPE = {
-  // Retail genérico: cantidad simple (una tienda estándar no siempre vende por
-  // color). Si un negocio necesita colores, el POS, el catálogo y el código de
-  // barras ya los soportan en cuanto un producto tenga variantes de color.
-  COMERCIO: {},
+  // Retail genérico: color (variantes por color). Permite vender el mismo
+  // producto en varios colores; un producto de un solo color simplemente tiene
+  // una variante y funciona como antes.
+  COMERCIO: { variantType: 'color' },
   // Accesorios / coleccionables: color (varios colores del mismo producto, p.
   // ej. un peluche en 4 colores), con marca, proveedor, código y precio anterior.
   ACCESORIOS: { variantType: 'color' },

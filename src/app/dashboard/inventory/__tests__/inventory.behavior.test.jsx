@@ -291,10 +291,16 @@ describe('Inventario · permisos', () => {
   });
 });
 
+// El alta/edición "simple" (una cantidad, sin colores) se prueba en una vertical
+// de cantidad simple. COMERCIO ahora usa el editor de colores, así que aquí
+// usamos DISTRIBUCIÓN (mismo perfil de campos: marca, proveedor, código, precio
+// anterior y cantidad simple).
+const SIMPLE_TYPE = 'DISTRIBUCION';
+
 describe('Inventario · crear', () => {
   let api;
   beforeEach(() => {
-    resetBehavior();
+    resetBehavior({ type: SIMPLE_TYPE });
     api = inventoryApi();
   });
   afterEach(() => vi.restoreAllMocks());
@@ -387,7 +393,7 @@ describe('Inventario · crear', () => {
 describe('Inventario · editar', () => {
   let api;
   beforeEach(() => {
-    resetBehavior();
+    resetBehavior({ type: SIMPLE_TYPE });
     authState.params = { id: '1' };
     api = inventoryApi();
   });
@@ -416,7 +422,7 @@ describe('Inventario · editar', () => {
   });
 
   it('un asesor que baja el stock debe pedir autorización (solicitud con motivo)', async () => {
-    resetBehavior({ role: 'ASESOR' });
+    resetBehavior({ role: 'ASESOR', type: SIMPLE_TYPE });
     authState.params = { id: '1' };
     await renderPage(<EditProductPage />);
     await waitForCall(api, 'GET', /^\/inventory\/1$/);
@@ -435,7 +441,7 @@ describe('Inventario · editar', () => {
   });
 
   it('subir el stock como asesor no requiere autorización', async () => {
-    resetBehavior({ role: 'ASESOR' });
+    resetBehavior({ role: 'ASESOR', type: SIMPLE_TYPE });
     authState.params = { id: '1' };
     await renderPage(<EditProductPage />);
     await waitForCall(api, 'GET', /^\/inventory\/1$/);
