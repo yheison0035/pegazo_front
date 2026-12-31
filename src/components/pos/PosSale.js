@@ -954,8 +954,8 @@ export default function PosSale({
                   <div
                     className={`grid gap-2 ${
                       resultsHaveImages
-                        ? 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
-                        : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
+                        ? 'grid-cols-2 min-[380px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+                        : 'grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3'
                     }`}
                   >
                     {shownResults.map((r) => {
@@ -1047,13 +1047,13 @@ export default function PosSale({
                                 </span>
                               ) : null}
                             </span>
-                            <div className="mt-1 flex items-center justify-between">
-                              <span className="text-sm font-bold text-gray-900">
+                            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                              <span className="text-sm font-bold text-gray-900 whitespace-nowrap">
                                 {formatCOP(r.price)}
                               </span>
                               {!isService && !isPrepared && (
                                 <span
-                                  className={`text-[11px] ${
+                                  className={`whitespace-nowrap text-[11px] ${
                                     noStock ? 'text-red-500' : 'text-gray-400'
                                   }`}
                                 >

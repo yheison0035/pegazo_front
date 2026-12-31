@@ -8,6 +8,9 @@ export default function BrandFields({
   form,
   setForm,
   showSubtitle = false,
+  // Algunos editores (p. ej. el catálogo web) usan UN solo número de WhatsApp
+  // con su propia etiqueta, así que pueden ocultar el de aquí para no duplicarlo.
+  showWhatsapp = true,
   accentFallback = '#ea580c',
   taglinePlaceholder = 'Ej: Los mejores precios de la ciudad',
   subtitlePlaceholder = 'Más que un corte, es actitud',
@@ -43,7 +46,7 @@ export default function BrandFields({
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={showWhatsapp ? 'grid gap-4 sm:grid-cols-2' : ''}>
         <div>
           <label className={labelCls}>Color de acento</label>
           <div className="flex items-center gap-2">
@@ -71,16 +74,18 @@ export default function BrandFields({
             )}
           </div>
         </div>
-        <div>
-          <label className={labelCls}>WhatsApp de contacto</label>
-          <input
-            value={form.whatsapp || ''}
-            onChange={set('whatsapp')}
-            placeholder={whatsappPlaceholder}
-            inputMode="numeric"
-            className={inputCls}
-          />
-        </div>
+        {showWhatsapp && (
+          <div>
+            <label className={labelCls}>WhatsApp de contacto</label>
+            <input
+              value={form.whatsapp || ''}
+              onChange={set('whatsapp')}
+              placeholder={whatsappPlaceholder}
+              inputMode="numeric"
+              className={inputCls}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

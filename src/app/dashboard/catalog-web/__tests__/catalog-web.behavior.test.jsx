@@ -67,12 +67,28 @@ describe('Catálogo web', () => {
       subtitle: 'Desde 2010',
       accent: '#16a34a',
       whatsapp: '3001112233',
-      orderWhatsapp: '',
+      orderWhatsapp: '3001112233',
       catalogTheme: 'dark',
       catalogFont: 'system',
       heroImage: '',
     });
     await expectToast('success', 'Catálogo web actualizado');
+  });
+
+  it('usa un solo WhatsApp (catálogo web + pedidos) y lo guarda en ambos campos', async () => {
+    await renderPage(<CatalogWebPage />);
+    await screen.findByPlaceholderText('mi-negocio');
+    // Solo debe existir UN campo de WhatsApp (el estandarizado del catálogo).
+    const whatsappInputs = screen.queryAllByPlaceholderText(/573001234567/);
+    expect(whatsappInputs).toHaveLength(1);
+    expect(screen.queryByText('WhatsApp de contacto')).toBeNull();
+    expect(screen.getByText('WhatsApp del catálogo web')).toBeTruthy();
+
+    await typeInto(whatsappInputs[0], '3209998877');
+    await click(button('Guardar'));
+    const call = await waitForCall(api, 'PATCH', /^\/company\/booking-config$/);
+    expect(call.body.whatsapp).toBe('3209998877');
+    expect(call.body.orderWhatsapp).toBe('3209998877');
   });
 
   it('la vista previa aplica la tipografía en vivo al cambiarla', async () => {

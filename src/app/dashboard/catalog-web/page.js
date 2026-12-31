@@ -143,7 +143,6 @@ export default function CatalogWebPage() {
     subtitle: '',
     accent: '',
     whatsapp: '',
-    orderWhatsapp: '',
     catalogTheme: 'clean',
     catalogFont: 'system',
     heroImage: '',
@@ -159,8 +158,10 @@ export default function CatalogWebPage() {
         tagline: d.tagline || '',
         subtitle: d.subtitle || '',
         accent: d.accent || d.defaultAccent || '',
-        whatsapp: d.whatsapp || d.phone || '',
-        orderWhatsapp: d.orderWhatsapp || '',
+        // Un solo número para el catálogo web y la toma de pedidos. Tomamos el
+        // primero disponible por compatibilidad con configuraciones antiguas
+        // que tenían dos números separados.
+        whatsapp: d.whatsapp || d.orderWhatsapp || d.phone || '',
         catalogTheme: d.catalogTheme || 'clean',
         catalogFont: d.catalogFont || 'system',
         heroImage: d.heroImage || '',
@@ -212,8 +213,10 @@ export default function CatalogWebPage() {
         tagline: form.tagline,
         subtitle: form.subtitle,
         accent: form.accent,
+        // Un solo número estandarizado: lo enviamos en ambos campos para que el
+        // catálogo web (contacto) y la toma de pedidos usen el mismo WhatsApp.
         whatsapp: form.whatsapp.replace(/\D/g, ''),
-        orderWhatsapp: form.orderWhatsapp.replace(/\D/g, ''),
+        orderWhatsapp: form.whatsapp.replace(/\D/g, ''),
         catalogTheme: form.catalogTheme,
         catalogFont: form.catalogFont,
         heroImage: form.heroImage,
@@ -496,20 +499,21 @@ export default function CatalogWebPage() {
                 </select>
 
                 <p className="mb-1 mt-5 text-sm font-bold text-gray-800">
-                  WhatsApp para pedidos
+                  WhatsApp del catálogo web
                 </p>
                 <p className="mb-2 text-xs text-gray-500">
-                  A este número llegan los pedidos que arman tus clientes en el
-                  catálogo. Si lo dejas vacío, usamos tu WhatsApp de contacto.
+                  Un solo número para el catálogo web y la toma de pedidos: a
+                  este WhatsApp llegan los pedidos que arman tus clientes y es el
+                  contacto que se muestra en el catálogo.
                 </p>
                 <input
                   type="tel"
                   inputMode="numeric"
-                  value={form.orderWhatsapp}
+                  value={form.whatsapp}
                   onChange={(e) =>
-                    setForm((f) => ({ ...f, orderWhatsapp: e.target.value }))
+                    setForm((f) => ({ ...f, whatsapp: e.target.value }))
                   }
-                  placeholder="Ej. 3001234567"
+                  placeholder="Ej. 573001234567 (con indicativo del país)"
                   className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-500/20"
                 />
               </div>
@@ -573,9 +577,9 @@ export default function CatalogWebPage() {
                 <BrandFields
                   form={form}
                   setForm={setForm}
+                  showWhatsapp={false}
                   accentFallback={theme.accent}
                   taglinePlaceholder="Ej: Los mejores precios de la ciudad"
-                  whatsappPlaceholder="573001112233"
                 />
                 <p className="mt-3 text-[11px] text-gray-400">
                   El logo es el de tu negocio (Configuración). Las fotos, precios
