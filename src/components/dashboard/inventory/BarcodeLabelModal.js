@@ -12,7 +12,7 @@ import {
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/context/authContext';
 import { useToast } from '@/context/toastContext';
-import useProducts from '@/lib/api/hooks/useProducts';
+import { quickEditProduct } from '@/lib/api/routes/inventory';
 import { updateLabelConfig } from '@/lib/api/routes/company';
 import {
   generateInternalBarcode,
@@ -34,7 +34,6 @@ const FIELD_LABELS = { name: 'Nombre', barcode: 'Código', price: 'Precio' };
 // (Company.labelConfig) y llega en /auth/me, así que todos los terminales
 // imprimen con la misma plantilla sin pedir nada extra.
 export default function BarcodeLabelModal({ product, onClose, onSaved }) {
-  const { updateProduct } = useProducts();
   const { usuario, setUsuario } = useAuth();
   const toast = useToast();
 
@@ -82,7 +81,7 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
     setSaving(true);
     setError('');
     try {
-      await updateProduct(product.id, { barcode: value });
+      await quickEditProduct(product.id, { barcode: value });
       setSavedCode(value);
       onSaved?.();
     } catch (e) {

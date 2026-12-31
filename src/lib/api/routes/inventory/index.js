@@ -118,16 +118,32 @@ export async function updateProduct(id, dto) {
       }))
     : [];
 
+  // SEGURIDAD: solo se envía lo que REALMENTE viene en el dto. Si no, un update
+  // parcial (p. ej. solo { barcode }) mandaría variants:[] (vacía el stock) y
+  // pondría local/categoría/marca en null y minStock en 0. Para cambios de un
+  // solo campo usa quickEditProduct (PATCH); este PUT es la edición completa.
   const body = {
     ...cleanDto,
-    variants: cleanVariants,
-    features: cleanFeatures,
-    specifications: cleanSpecifications,
-    localId: Number(cleanDto.localId) || null,
-    providerId: Number(cleanDto.providerId) || null,
-    categoryId: Number(cleanDto.categoryId) || null,
-    brandId: Number(cleanDto.brandId) || null,
-    minStock: Number(cleanDto.minStock) || 0,
+    ...(Array.isArray(cleanDto.variants) ? { variants: cleanVariants } : {}),
+    ...(Array.isArray(cleanDto.features) ? { features: cleanFeatures } : {}),
+    ...(Array.isArray(cleanDto.specifications)
+      ? { specifications: cleanSpecifications }
+      : {}),
+    ...(cleanDto.localId !== undefined
+      ? { localId: Number(cleanDto.localId) || null }
+      : {}),
+    ...(cleanDto.providerId !== undefined
+      ? { providerId: Number(cleanDto.providerId) || null }
+      : {}),
+    ...(cleanDto.categoryId !== undefined
+      ? { categoryId: Number(cleanDto.categoryId) || null }
+      : {}),
+    ...(cleanDto.brandId !== undefined
+      ? { brandId: Number(cleanDto.brandId) || null }
+      : {}),
+    ...(cleanDto.minStock !== undefined
+      ? { minStock: Number(cleanDto.minStock) || 0 }
+      : {}),
   };
 
   return apiFetch(`/inventory/${id}`, {

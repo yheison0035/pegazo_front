@@ -12,6 +12,7 @@ import {
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/context/authContext';
 import useProducts from '@/lib/api/hooks/useProducts';
+import { quickEditProduct } from '@/lib/api/routes/inventory';
 import { useDebounce } from '@/components/dashboard/tables/hooks/useDebounce';
 import usePermissions from '@/hooks/usePermissions';
 import { generateInternalBarcode, isValidForFormat } from '@/utils/barcode';
@@ -29,7 +30,7 @@ import { formatCOP } from '@/lib/api/utils/utils';
 // impresión por columnas. El buscador evita el límite de la paginación de la
 // tabla: se busca y se agrega lo que haga falta, con cantidad por producto.
 export default function BatchLabelsModal({ onClose, onProductUpdated }) {
-  const { getProducts, updateProduct } = useProducts();
+  const { getProducts } = useProducts();
   const { usuario } = useAuth();
   const { can } = usePermissions();
   const canEdit = can('inventory', 'edit');
@@ -106,7 +107,7 @@ export default function BatchLabelsModal({ onClose, onProductUpdated }) {
     setGeneratingId(id);
     try {
       const code = generateInternalBarcode(id);
-      await updateProduct(id, { barcode: code });
+      await quickEditProduct(id, { barcode: code });
       setRows((prev) => prev.map((r) => (r.id === id ? { ...r, code } : r)));
       onProductUpdated?.();
     } catch {

@@ -100,15 +100,30 @@ export function labelCellHtml(label, tpl) {
   )}</div>`;
 }
 
+// Ancho de una FILA de etiquetas (columnas + separaciones). En un rollo de 2
+// columnas, esta fila es lo que el sensor de gap ve como una "etiqueta".
+export function rowWidthMm(tpl) {
+  const t = mergeTemplate(tpl);
+  const cols = t.columns || 1;
+  return cols * t.labelWidthMm + (cols - 1) * t.gapMm;
+}
+
 // CSS compartido (vista previa e impresión) para que coincidan 1 a 1.
+// IMPORTANTE: aquí NO va ninguna regla @page (este CSS también se inyecta en la
+// vista previa dentro del CRM; un @page cambiaría la impresión de todo el panel).
+// El @page vive solo en la hoja de impresión (labelSheetHtml), que es un iframe
+// aislado.
 export function labelStyles(tpl) {
   const t = mergeTemplate(tpl);
   return `
-    .label-grid {
-      display: grid;
-      grid-template-columns: repeat(${t.columns}, ${t.labelWidthMm}mm);
+    .label-row {
+      display: flex;
       gap: ${t.gapMm}mm;
-      justify-content: start;
+      width: ${rowWidthMm(t)}mm;
+      height: ${t.labelHeightMm}mm;
+      align-items: stretch;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .label {
       box-sizing: border-box;
@@ -137,24 +152,51 @@ export function labelStyles(tpl) {
   `;
 }
 
+// Agrupa las etiquetas en FILAS de `columns` (para 1 o 2 columnas del rollo).
+export function chunkRows(labels, columns) {
+  const cols = Math.max(1, columns || 1);
+  const rows = [];
+  for (let i = 0; i < (labels || []).length; i += cols) {
+    rows.push(labels.slice(i, i + cols));
+  }
+  return rows;
+}
+
 // Documento HTML completo de la hoja de etiquetas (se imprime solo).
+//
+// Modelo de impresión: UNA FILA POR PÁGINA, con el tamaño de página EXACTO de
+// la fila (ancho de las columnas × alto de la etiqueta). Así cada etiqueta cae
+// justo en su espacio físico y el sensor de gap de la térmica avanza una
+// etiqueta por página — sin que una etiqueta quede partida entre dos. Funciona
+// igual con una impresora de etiquetas de sobremesa cuyo driver tenga fijado el
+// tamaño de la etiqueta.
 export function labelSheetHtml(labels, tpl) {
   const t = mergeTemplate(tpl);
-  const cells = (labels || []).map((l) => labelCellHtml(l, t)).join('');
+  const rows = chunkRows(labels || [], t.columns);
+  const rowsHtml = rows
+    .map(
+      (row) =>
+        `<div class="label-row">${row.map((l) => labelCellHtml(l, t)).join('')}</div>`,
+    )
+    .join('');
+  const pageW = rowWidthMm(t);
+  const pageH = t.labelHeightMm;
   return `
   <html>
     <head>
       <title>Etiquetas</title>
       <style>
-        * { margin: 0; padding: 0; }
-        body { background: #fff; }
-        @page { margin: 0; }
-        @media print { body { margin: 0; } }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { background: #fff; }
+        /* Página = una fila de etiquetas, del tamaño exacto del papel. */
+        @page { size: ${pageW}mm ${pageH}mm; margin: 0; }
+        .label-row { page-break-after: always; break-after: page; }
+        .label-row:last-child { page-break-after: auto; break-after: auto; }
         ${labelStyles(t)}
       </style>
     </head>
     <body>
-      <div class="label-grid">${cells}</div>
+      ${rowsHtml}
       <script>
         function doPrint(){ window.focus(); window.print(); setTimeout(function(){ window.close(); }, 400); }
         window.onload = function(){ setTimeout(doPrint, 60); };

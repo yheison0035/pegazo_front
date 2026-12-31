@@ -5,6 +5,8 @@ import {
   labelCellHtml,
   labelSheetHtml,
   expandLabels,
+  rowWidthMm,
+  chunkRows,
 } from '@/utils/labels';
 import { formatCOP } from '@/lib/api/utils/utils';
 
@@ -70,13 +72,37 @@ describe('labelCellHtml', () => {
   });
 });
 
+describe('rowWidthMm', () => {
+  it('suma columnas y separaciones', () => {
+    // 2 col × 35mm + 1 separación × 2mm = 72mm
+    expect(rowWidthMm({ columns: 2, labelWidthMm: 35, gapMm: 2 })).toBe(72);
+    // 1 columna = ancho de una etiqueta (sin separaciones)
+    expect(rowWidthMm({ columns: 1, labelWidthMm: 50, gapMm: 2 })).toBe(50);
+  });
+});
+
+describe('chunkRows', () => {
+  it('agrupa las etiquetas en filas del número de columnas', () => {
+    const rows = chunkRows(['a', 'b', 'c', 'd', 'e'], 2);
+    expect(rows).toEqual([['a', 'b'], ['c', 'd'], ['e']]);
+  });
+});
+
 describe('labelSheetHtml', () => {
-  it('maqueta la grilla con el número de columnas', () => {
-    const html = labelSheetHtml([{ name: 'A', code: '', price: 0 }], {
-      columns: 2,
-      labelWidthMm: 35,
-    });
-    expect(html).toContain('repeat(2, 35mm)');
+  it('pagina una fila por página con el tamaño de página exacto', () => {
+    const html = labelSheetHtml(
+      [
+        { name: 'A', code: '', price: 0 },
+        { name: 'B', code: '', price: 0 },
+        { name: 'C', code: '', price: 0 },
+      ],
+      { columns: 2, labelWidthMm: 35, labelHeightMm: 25, gapMm: 2 },
+    );
+    // @page del tamaño exacto de la fila: 72mm × 25mm.
+    expect(html).toContain('@page { size: 72mm 25mm; margin: 0; }');
+    // Salto de página por fila (3 etiquetas, 2 columnas → 2 filas).
+    expect((html.match(/label-row/g) || []).length).toBeGreaterThanOrEqual(2);
+    expect(html).toContain('page-break-after: always');
     expect(html).toContain('window.print()');
   });
 });
