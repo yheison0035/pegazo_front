@@ -22,7 +22,7 @@ import {
 } from '@/lib/api/routes/company';
 import { uploadCompanyLogo } from '@/lib/api/routes/companies';
 import BrandFields from '@/components/public-page/BrandFields';
-import { CRM_FONTS } from '@/config/crmFonts';
+import { CRM_FONTS, CRM_FONTS_BY_ID, googleFontHref } from '@/config/crmFonts';
 
 // Temas visuales del catálogo/menú público. Deben coincidir con las claves de
 // CATALOG_THEMES de PublicCatalog.js (el backend valida este mismo conjunto).
@@ -197,6 +197,12 @@ export default function CatalogWebPage() {
   const theme =
     THEME_OPTIONS.find((t) => t.key === form.catalogTheme) || THEME_OPTIONS[0];
   const previewAccent = form.accent || theme.accent;
+  // Tipografía del catálogo aplicada a la vista previa EN VIVO: se carga la
+  // fuente de Google elegida (React 19 sube el <link> al <head>) y se aplica su
+  // font-family al contenedor del preview, igual que en la página pública.
+  const previewFontStack =
+    CRM_FONTS_BY_ID[form.catalogFont]?.stack || CRM_FONTS[0].stack;
+  const previewFontHref = googleFontHref(form.catalogFont);
 
   const save = async () => {
     setSaving(true);
@@ -589,7 +595,14 @@ export default function CatalogWebPage() {
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
                 Vista previa
               </p>
-              <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
+              {previewFontHref && (
+                <link rel="stylesheet" href={previewFontHref} />
+              )}
+              <div
+                data-testid="catalog-preview"
+                className="overflow-hidden rounded-2xl border border-gray-200 shadow-sm"
+                style={{ fontFamily: previewFontStack }}
+              >
                 {/* Portada */}
                 <div
                   className="relative flex h-44 flex-col items-center justify-center px-4 text-center"

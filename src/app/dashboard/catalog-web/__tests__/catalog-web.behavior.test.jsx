@@ -75,6 +75,20 @@ describe('Catálogo web', () => {
     await expectToast('success', 'Catálogo web actualizado');
   });
 
+  it('la vista previa aplica la tipografía en vivo al cambiarla', async () => {
+    await renderPage(<CatalogWebPage />);
+    await screen.findByPlaceholderText('mi-negocio');
+    const preview = screen.getByTestId('catalog-preview');
+    // Por defecto usa la fuente del sistema (no Poppins).
+    expect(preview.style.fontFamily).not.toContain('Poppins');
+    // Al elegir Poppins, el preview debe reflejarlo en el acto (sin guardar).
+    const fontSelect = screen.getByDisplayValue('Predeterminada');
+    await typeInto(fontSelect, 'poppins');
+    expect(screen.getByTestId('catalog-preview').style.fontFamily).toContain(
+      'Poppins',
+    );
+  });
+
   it('un error del backend al guardar se avisa', async () => {
     api.set('PATCH', /^\/company\/booking-config$/, fail(409, 'Ese enlace ya está en uso'));
     await renderPage(<CatalogWebPage />);
