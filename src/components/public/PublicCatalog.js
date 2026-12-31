@@ -316,6 +316,36 @@ export default function PublicCatalog({ slug, config = {} }) {
   // al stock disponible en productos con control de inventario.
   const [cart, setCart] = useState({});
   const [cartOpen, setCartOpen] = useState(false);
+  // Persistimos el carrito en el navegador del cliente, POR TIENDA (slug), para
+  // que NO se pierda al recargar la página. `cartHydrated` evita que el estado
+  // inicial vacío (antes de leer localStorage) borre un carrito ya guardado.
+  const cartStorageKey = `pegazo_catalog_cart:${slug}`;
+  const [cartHydrated, setCartHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(cartStorageKey);
+      setCart(raw ? JSON.parse(raw) : {});
+    } catch {
+      setCart({});
+    }
+    setCartHydrated(true);
+  }, [cartStorageKey]);
+
+  useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      if (Object.keys(cart).length) {
+        localStorage.setItem(cartStorageKey, JSON.stringify(cart));
+      } else {
+        localStorage.removeItem(cartStorageKey);
+      }
+    } catch {
+      // Navegador sin almacenamiento (p. ej. modo privado): el carrito sigue
+      // funcionando en memoria aunque no se pueda persistir.
+    }
+  }, [cart, cartHydrated, cartStorageKey]);
+
   const cartItems = useMemo(() => Object.values(cart), [cart]);
   const cartCount = useMemo(
     () => cartItems.reduce((n, it) => n + it.qty, 0),

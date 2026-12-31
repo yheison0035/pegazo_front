@@ -180,10 +180,12 @@ describe('Inventario · listado', () => {
     await renderPage(<InventoryPage />);
     await waitForCall(api, 'GET', /^\/inventory$/);
     await click(rowButton('CAMISETA BÁSICA', 'Ver detalle'));
-    const modal = screen.getByText('Detalles del Producto').closest('.fixed');
-    expect(within(modal).getByText('CAMISETA BÁSICA')).toBeInTheDocument();
-    await click(within(modal).getAllByRole('button')[0]);
-    expect(screen.queryByText('Detalles del Producto')).toBeNull();
+    const modal = screen.getByText('Detalle del producto').closest('.fixed');
+    expect(
+      within(modal).getByRole('heading', { name: 'CAMISETA BÁSICA' }),
+    ).toBeInTheDocument();
+    await click(within(modal).getByLabelText('Cerrar'));
+    expect(screen.queryByText('Detalle del producto')).toBeNull();
 
     await click(rowButton('CAMISETA BÁSICA', 'Variantes'));
     const vm = screen.getByRole('heading', { name: 'CAMISETA BÁSICA' }).closest('.fixed');
@@ -256,7 +258,7 @@ describe('Inventario · listado', () => {
     navState.search = 'open=1';
     await renderPage(<InventoryPage />);
     await waitForCall(api, 'GET', /^\/inventory\/1$/);
-    expect(await screen.findByText('Detalles del Producto')).toBeInTheDocument();
+    expect(await screen.findByText('Detalle del producto')).toBeInTheDocument();
     expect(router.replace).toHaveBeenCalledWith('/dashboard/inventory');
   });
 });

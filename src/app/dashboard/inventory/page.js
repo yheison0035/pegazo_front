@@ -26,16 +26,14 @@ import ViewModal from '../../viewModal';
 import ConfirmDeleteModal from '@/components/dashboard/tables/segments/confirmDeleteModal';
 import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import { useLocalScope } from '@/context/localScopeContext';
-import {
-  getHeaderTableInventory,
-  viewModalConfig,
-} from '@/lib/api/utils/inventory.config';
+import { getHeaderTableInventory } from '@/lib/api/utils/inventory.config';
 import useColumnFilters from '@/components/dashboard/tables/hooks/useColumnFilters';
 import { useDebounce } from '@/components/dashboard/tables/hooks/useDebounce';
 import usePermissions from '@/hooks/usePermissions';
 import LowStockBanner from '@/components/dashboard/inventory/LowStockBanner';
 import ExpiringBanner from '@/components/dashboard/inventory/ExpiringBanner';
 import ProductImagesModal from '@/components/dashboard/inventory/productImagesModal';
+import ProductDetailModal from '@/components/dashboard/inventory/ProductDetailModal';
 import BarcodeLabelModal from '@/components/dashboard/inventory/BarcodeLabelModal';
 import BatchLabelsModal from '@/components/dashboard/inventory/BatchLabelsModal';
 import useTerms from '@/hooks/useTerms';
@@ -339,11 +337,9 @@ export default function Inventory() {
       </div>
 
       {selectedProduct && (
-        <ViewModal
+        <ProductDetailModal
           data={selectedProduct}
-          type="inventory"
           onClose={() => setSelectedProduct(null)}
-          viewModalConfig={viewModalConfig(usuario)}
         />
       )}
       {selectedVariants && (
