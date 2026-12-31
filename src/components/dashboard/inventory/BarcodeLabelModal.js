@@ -8,6 +8,7 @@ import {
   ArrowUpIcon,
   ArrowDownIcon,
   CheckIcon,
+  ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/context/authContext';
@@ -26,6 +27,8 @@ import {
   labelCellHtml,
   expandLabels,
   printLabels,
+  downloadLabelPngFile,
+  downloadLabelSvgFile,
 } from '@/utils/labels';
 
 const FIELD_LABELS = { name: 'Nombre', barcode: 'Código', price: 'Precio' };
@@ -250,6 +253,49 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
   const printableColors = variants.filter((v) =>
     (variantCodes[v.id] || '').trim(),
   ).length;
+
+  // --- Descargar la etiqueta como archivo (para la otra plataforma) ---
+  // Nombre de archivo seguro: sin tildes ni símbolos, para cualquier sistema.
+  const safeFilename = (s) =>
+    String(s || 'etiqueta')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'etiqueta';
+
+  const currentLabel = () => ({
+    name: effName,
+    code: effCode.trim(),
+    price,
+  });
+  const currentFilename = () =>
+    safeFilename(`etiqueta-${name}-${effCode.trim()}`);
+
+  const handleDownloadPng = async () => {
+    if (!formatOk) return;
+    try {
+      await downloadLabelPngFile(currentLabel(), tpl, currentFilename());
+      toast.show({ type: 'success', message: 'Etiqueta descargada (PNG).' });
+    } catch {
+      // Si el navegador bloquea el PNG, cae al SVG (siempre funciona).
+      try {
+        downloadLabelSvgFile(currentLabel(), tpl, currentFilename());
+        toast.show({ type: 'success', message: 'Etiqueta descargada (SVG).' });
+      } catch {
+        toast.show({
+          type: 'error',
+          message: 'No se pudo descargar la etiqueta.',
+        });
+      }
+    }
+  };
+
+  const handleDownloadSvg = () => {
+    if (!formatOk) return;
+    downloadLabelSvgFile(currentLabel(), tpl, currentFilename());
+    toast.show({ type: 'success', message: 'Etiqueta descargada (SVG).' });
+  };
 
   const field = (label, child) => (
     <div>
@@ -684,32 +730,59 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
             )}
             <p className="text-center text-xs text-gray-400">
               La impresora va instalada en el sistema; el tamaño del rollo se
-              configura en su driver.
+              configura en su driver. También puedes{' '}
+              <span className="font-medium text-gray-500">
+                descargar el sticker (PNG o SVG)
+              </span>{' '}
+              para imprimirlo desde otro programa.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 px-6 py-4">
-          <Button variant="secondary" onClick={onClose}>
-            Cerrar
-          </Button>
-          {isMultiColor && printableColors > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-6 py-4">
+          {/* Descargar el sticker para llevarlo a otra plataforma de impresión */}
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
-              icon={PrinterIcon}
-              onClick={handlePrintAll}
+              icon={ArrowDownTrayIcon}
+              onClick={handleDownloadPng}
+              disabled={!formatOk}
+              title="Descarga la etiqueta como imagen (PNG) para importarla en otro programa de impresión"
             >
-              Imprimir todos los colores
+              Descargar PNG
             </Button>
-          )}
-          <Button
-            variant="primary"
-            icon={PrinterIcon}
-            onClick={handlePrint}
-            disabled={!formatOk}
-          >
-            {isMultiColor ? 'Imprimir este color' : 'Imprimir etiquetas'}
-          </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleDownloadSvg}
+              disabled={!formatOk}
+              title="Descarga la etiqueta en vectorial (SVG), escalable sin perder nitidez"
+            >
+              SVG
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" onClick={onClose}>
+              Cerrar
+            </Button>
+            {isMultiColor && printableColors > 1 && (
+              <Button
+                variant="outline"
+                icon={PrinterIcon}
+                onClick={handlePrintAll}
+              >
+                Imprimir todos los colores
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              icon={PrinterIcon}
+              onClick={handlePrint}
+              disabled={!formatOk}
+            >
+              {isMultiColor ? 'Imprimir este color' : 'Imprimir etiquetas'}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

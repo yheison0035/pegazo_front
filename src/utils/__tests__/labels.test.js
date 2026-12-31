@@ -4,6 +4,7 @@ import {
   mergeTemplate,
   labelCellHtml,
   labelSheetHtml,
+  labelStandaloneSvg,
   expandLabels,
   rowWidthMm,
   chunkRows,
@@ -85,6 +86,24 @@ describe('chunkRows', () => {
   it('agrupa las etiquetas en filas del número de columnas', () => {
     const rows = chunkRows(['a', 'b', 'c', 'd', 'e'], 2);
     expect(rows).toEqual([['a', 'b'], ['c', 'd'], ['e']]);
+  });
+});
+
+describe('labelStandaloneSvg', () => {
+  const label = { name: 'PELUCHE OSO', code: '201234567890', price: 25000 };
+
+  it('genera un SVG autonomo con foreignObject y el contenido de la etiqueta', () => {
+    const { svg, w, h } = labelStandaloneSvg(label, mergeTemplate());
+    expect(svg).toContain('<svg');
+    expect(svg).toContain('<foreignObject');
+    // El diseno real de la etiqueta va embebido (mismo render que la impresion).
+    expect(svg).toContain('PELUCHE OSO');
+    expect(svg).toContain('width:35mm');
+    // Lienzo en px a 96 dpi: 35mm ≈ 132px, 25mm ≈ 94px.
+    expect(w).toBe(Math.round((35 * 96) / 25.4));
+    expect(h).toBe(Math.round((25 * 96) / 25.4));
+    expect(svg).toContain(`width="${w}"`);
+    expect(svg).toContain(`height="${h}"`);
   });
 });
 

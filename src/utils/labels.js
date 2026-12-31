@@ -218,6 +218,91 @@ export function expandLabels(items) {
   return out;
 }
 
+// =====================================================================
+// DESCARGA de la etiqueta como ARCHIVO (para llevarla a otra plataforma
+// de impresión: software de la impresora, BarTender, NiceLabel, etc.).
+// Reutiliza EXACTAMENTE el mismo render que la vista previa / impresión,
+// así el sticker descargado se ve igual que lo que saldría impreso.
+// =====================================================================
+
+// SVG autónomo de UNA etiqueta: el diseño (HTML + CSS) va embebido en un
+// <foreignObject>. El lienzo se mide en px a 96 dpi a partir de los mm reales,
+// para que al importarlo mantenga su proporción. label = { name, code, price }.
+export function labelStandaloneSvg(label, tpl) {
+  const t = mergeTemplate(tpl);
+  const pxPerMm = 96 / 25.4;
+  const w = Math.max(1, Math.round(t.labelWidthMm * pxPerMm));
+  const h = Math.max(1, Math.round(t.labelHeightMm * pxPerMm));
+  const inner = `<style>${labelStyles(t)}</style>${labelCellHtml(label, t)}`;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" ` +
+    `viewBox="0 0 ${w} ${h}">` +
+    `<rect width="100%" height="100%" fill="#ffffff"/>` +
+    `<foreignObject x="0" y="0" width="${w}" height="${h}">` +
+    `<div xmlns="http://www.w3.org/1999/xhtml" ` +
+    `style="width:100%;height:100%;background:#fff">${inner}</div>` +
+    `</foreignObject></svg>`;
+  return { svg, w, h };
+}
+
+function triggerDownload(url, filename, revoke) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (revoke) setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// Descarga la etiqueta como SVG vectorial (escalable, ideal para reajustar el
+// tamaño en la otra plataforma sin perder nitidez).
+export function downloadLabelSvgFile(label, tpl, filename = 'etiqueta') {
+  if (typeof document === 'undefined') return false;
+  const { svg } = labelStandaloneSvg(label, tpl);
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  triggerDownload(url, `${filename}.svg`, true);
+  return true;
+}
+
+// Descarga la etiqueta como PNG de alta resolución (universal: lo importa
+// cualquier software de etiquetas). scale 4 ≈ 384 dpi, nítido para térmica.
+export function downloadLabelPngFile(label, tpl, filename = 'etiqueta', scale = 4) {
+  if (typeof document === 'undefined') return Promise.resolve(false);
+  return new Promise((resolve, reject) => {
+    const { svg, w, h } = labelStandaloneSvg(label, tpl);
+    const src =
+      'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.drawImage(img, 0, 0);
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            reject(new Error('no-blob'));
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          triggerDownload(url, `${filename}.png`, true);
+          resolve(true);
+        }, 'image/png');
+      } catch (e) {
+        reject(e);
+      }
+    };
+    img.onerror = () => reject(new Error('img-error'));
+    img.src = src;
+  });
+}
+
 // Dispara la impresión: crea un iframe oculto, escribe la hoja y esta se imprime
 // sola. Devuelve false si no hay etiquetas que imprimir.
 export function printLabels(labels, tpl) {
