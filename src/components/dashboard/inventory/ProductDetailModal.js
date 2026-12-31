@@ -114,21 +114,24 @@ export default function ProductDetailModal({ data, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl"
+        className="relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[90dvh] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
       >
-        {/* ===== Encabezado ===== */}
-        <div className="relative shrink-0 bg-gradient-to-r from-orange-600 to-[#111827] px-5 py-4 text-white sm:px-6 sm:py-5">
+        {/* ===== Encabezado =====
+            En movil el panel es una hoja desde abajo que puede llegar al borde
+            superior; se agrega el safe-area (notch / barra de estado) para que
+            el titulo nunca quede cortado por arriba. */}
+        <div className="relative shrink-0 bg-gradient-to-r from-orange-600 to-[#111827] px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] text-white sm:px-6 sm:py-5">
           <button
             onClick={onClose}
             aria-label="Cerrar"
-            className="absolute right-3 top-3 rounded-full p-1.5 text-white/90 transition hover:bg-white/15 hover:text-white"
+            className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] rounded-full p-1.5 text-white/90 transition hover:bg-white/15 hover:text-white"
           >
             <XMarkIcon className="h-6 w-6" />
           </button>
@@ -167,7 +170,7 @@ export default function ProductDetailModal({ data, onClose }) {
         </div>
 
         {/* ===== Cuerpo ===== */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
           <div className="p-4 sm:p-6">
             {/* Portada + métricas. En móvil la portada es una banda baja (no un
                 cuadrado a todo el ancho) para no empujar el precio fuera de
