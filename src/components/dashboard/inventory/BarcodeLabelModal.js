@@ -1,9 +1,19 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { XMarkIcon, TagIcon, PrinterIcon } from '@heroicons/react/24/outline';
+import {
+  XMarkIcon,
+  TagIcon,
+  PrinterIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  CheckIcon,
+} from '@heroicons/react/24/outline';
 import Button from '@/components/ui/Button';
+import { useAuth } from '@/context/authContext';
+import { useToast } from '@/context/toastContext';
 import useProducts from '@/lib/api/hooks/useProducts';
+import { updateLabelConfig } from '@/lib/api/routes/company';
 import {
   generateInternalBarcode,
   isValidForFormat,
@@ -17,25 +27,29 @@ import {
   printLabels,
 } from '@/utils/labels';
 
-// Modal para GENERAR el código de barras de un producto e IMPRIMIR su etiqueta
-// en la impresora térmica (1 o 2 columnas según el papel). El código se guarda
-// en el producto (Inventory.barcode): el POS ya lo lee al escanear, así que la
-// etiqueta impresa sirve para cobrar.
-//
-// El diseño de la etiqueta (posición de los campos, fuentes, nombre de tienda,
-// guardado por empresa) llega en la fase del diseñador; aquí va la plantilla por
-// defecto (nombre arriba, código al medio, precio abajo) con los ajustes de
-// impresión esenciales.
+const FIELD_LABELS = { name: 'Nombre', barcode: 'Código', price: 'Precio' };
+
+// Modal para generar el código de barras de un producto, DISEÑAR su etiqueta y
+// IMPRIMIRLA en la térmica (1 o 2 columnas). El diseño se guarda por empresa
+// (Company.labelConfig) y llega en /auth/me, así que todos los terminales
+// imprimen con la misma plantilla sin pedir nada extra.
 export default function BarcodeLabelModal({ product, onClose, onSaved }) {
   const { updateProduct } = useProducts();
+  const { usuario, setUsuario } = useAuth();
+  const toast = useToast();
+
+  const canDesign = ['SUPER_ADMIN', 'ADMIN'].includes(usuario?.role);
 
   const [code, setCode] = useState(product?.barcode || '');
   const [savedCode, setSavedCode] = useState(product?.barcode || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [savingTpl, setSavingTpl] = useState(false);
 
-  // Ajustes de impresión (plantilla por defecto + lo editable en esta fase).
-  const [tpl, setTpl] = useState(() => mergeTemplate());
+  // Plantilla: parte de la guardada por la empresa (o los defaults).
+  const [tpl, setTpl] = useState(() =>
+    mergeTemplate(usuario?.company?.labelConfig),
+  );
   const [copies, setCopies] = useState(1);
 
   const name = product?.name || '';
@@ -45,7 +59,18 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
 
   const set = (patch) => setTpl((p) => ({ ...p, ...patch }));
 
-  // Vista previa WYSIWYG: usa el MISMO builder que la impresión.
+  // Mueve un campo (name/barcode/price) en el orden vertical.
+  const moveField = (key, dir) => {
+    setTpl((p) => {
+      const order = [...(p.order || ['name', 'barcode', 'price'])];
+      const i = order.indexOf(key);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= order.length) return p;
+      [order[i], order[j]] = [order[j], order[i]];
+      return { ...p, order };
+    });
+  };
+
   const previewHtml = useMemo(() => {
     const label = { name, code: formatOk ? code.trim() : '', price };
     return `<style>${labelStyles(tpl)}</style>${labelCellHtml(label, tpl)}`;
@@ -82,21 +107,61 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
     await persist(value);
   };
 
+  // Guarda el DISEÑO como plantilla de la empresa y lo refleja en la sesión
+  // actual (contexto + localStorage) para no tener que volver a entrar.
+  const handleSaveDesign = async () => {
+    setSavingTpl(true);
+    try {
+      const res = await updateLabelConfig(tpl);
+      const saved = res?.data || tpl;
+      setTpl(mergeTemplate(saved));
+      if (usuario) {
+        const next = {
+          ...usuario,
+          company: { ...usuario.company, labelConfig: saved },
+        };
+        setUsuario(next);
+        try {
+          localStorage.setItem('usuario', JSON.stringify(next));
+        } catch {
+          /* sin persistencia local no pasa nada */
+        }
+      }
+      toast.show({ type: 'success', message: 'Diseño de etiqueta guardado.' });
+    } catch (e) {
+      toast.show({
+        type: 'error',
+        message: e?.message || 'No se pudo guardar el diseño.',
+      });
+    } finally {
+      setSavingTpl(false);
+    }
+  };
+
   const handlePrint = () => {
     if (!formatOk) return;
-    printLabels(
-      expandLabels([{ name, code: code.trim(), price, copies }]),
-      tpl,
-    );
+    printLabels(expandLabels([{ name, code: code.trim(), price, copies }]), tpl);
   };
+
+  const field = (label, child) => (
+    <div>
+      <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+        {label}
+      </label>
+      {child}
+    </div>
+  );
+
+  const inputCls =
+    'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-3 pt-[5vh] backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-3 pt-[4vh] backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-orange-600 to-[#111827] px-6 py-4 text-white">
@@ -111,39 +176,39 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
           </button>
         </div>
 
-        <div className="grid flex-1 grid-cols-1 gap-5 overflow-y-auto px-6 py-5 md:grid-cols-2">
-          {/* --- Columna de ajustes --- */}
-          <div className="flex flex-col gap-4">
+        <div className="grid flex-1 grid-cols-1 gap-6 overflow-y-auto px-6 py-5 md:grid-cols-5">
+          {/* --- Ajustes (3/5) --- */}
+          <div className="flex flex-col gap-5 md:col-span-3">
             {/* Código */}
-            <div>
-              <label className="mb-1 block text-sm font-semibold text-gray-700">
-                Código del producto
-              </label>
-              <div className="flex gap-2">
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="Sin código"
-                  className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none"
-                />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleGenerate}
-                  loading={saving}
-                >
-                  Generar
-                </Button>
-              </div>
-              <div className="mt-1.5 flex items-center justify-between gap-2">
+            <section className="flex flex-col gap-2">
+              {field(
+                'Código del producto',
+                <div className="flex gap-2">
+                  <input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="Sin código"
+                    className={`flex-1 ${inputCls}`}
+                  />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleGenerate}
+                    loading={saving}
+                  >
+                    Generar
+                  </Button>
+                </div>,
+              )}
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-gray-500">
                   {!code.trim()
                     ? 'Genera un código único o escribe el tuyo.'
                     : !formatOk
                       ? `Código no válido para ${tpl.format}.`
                       : isSaved
-                        ? 'Código guardado. El POS ya lo reconoce al escanear.'
-                        : 'Sin guardar: guárdalo para poder escanearlo en el POS.'}
+                        ? 'Código guardado. El POS lo reconoce al escanear.'
+                        : 'Sin guardar: guárdalo para escanearlo en el POS.'}
                 </span>
                 {code.trim() && formatOk && !isSaved && (
                   <Button
@@ -152,60 +217,50 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
                     onClick={handleSaveManual}
                     loading={saving}
                   >
-                    Guardar
+                    Guardar código
                   </Button>
                 )}
               </div>
-              {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-            </div>
+              {error && <p className="text-xs text-red-600">{error}</p>}
+            </section>
 
-            {/* Simbología */}
-            <div>
-              <label className="mb-1 block text-sm font-semibold text-gray-700">
-                Tipo de código
-              </label>
-              <select
-                value={tpl.format}
-                onChange={(e) => set({ format: e.target.value })}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none"
-              >
-                {BARCODE_FORMATS.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                    {f === 'CODE128' ? ' (recomendado)' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Columnas del papel */}
-            <div>
-              <label className="mb-1 block text-sm font-semibold text-gray-700">
-                Columnas del papel
-              </label>
-              <div className="flex gap-2">
-                {[1, 2].map((n) => (
-                  <button
-                    key={n}
-                    onClick={() => set({ columns: n })}
-                    className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition ${
-                      tpl.columns === n
-                        ? 'border-orange-500 bg-orange-50 text-orange-700'
-                        : 'border-gray-300 text-gray-600 hover:bg-gray-50'
-                    }`}
-                  >
-                    {n} columna{n > 1 ? 's' : ''}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Tamaño de etiqueta */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-sm font-semibold text-gray-700">
-                  Ancho (mm)
-                </label>
+            {/* Papel e impresión */}
+            <section className="grid grid-cols-2 gap-3">
+              {field(
+                'Columnas del papel',
+                <div className="flex gap-2">
+                  {[1, 2].map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => set({ columns: n })}
+                      className={`flex-1 rounded-lg border px-2 py-2 text-sm font-medium transition ${
+                        tpl.columns === n
+                          ? 'border-orange-500 bg-orange-50 text-orange-700'
+                          : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+                      }`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>,
+              )}
+              {field(
+                'Tipo de código',
+                <select
+                  value={tpl.format}
+                  onChange={(e) => set({ format: e.target.value })}
+                  className={inputCls}
+                >
+                  {BARCODE_FORMATS.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                      {f === 'CODE128' ? ' (recomendado)' : ''}
+                    </option>
+                  ))}
+                </select>,
+              )}
+              {field(
+                'Ancho (mm)',
                 <input
                   type="number"
                   min={10}
@@ -214,13 +269,11 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
                   onChange={(e) =>
                     set({ labelWidthMm: Number(e.target.value) || 0 })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-semibold text-gray-700">
-                  Alto (mm)
-                </label>
+                  className={inputCls}
+                />,
+              )}
+              {field(
+                'Alto (mm)',
                 <input
                   type="number"
                   min={10}
@@ -229,51 +282,193 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
                   onChange={(e) =>
                     set({ labelHeightMm: Number(e.target.value) || 0 })
                   }
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none"
-                />
-              </div>
-            </div>
+                  className={inputCls}
+                />,
+              )}
+              {field(
+                'Separación (mm)',
+                <input
+                  type="number"
+                  min={0}
+                  max={20}
+                  step={0.5}
+                  value={tpl.gapMm}
+                  onChange={(e) => set({ gapMm: Number(e.target.value) || 0 })}
+                  className={inputCls}
+                />,
+              )}
+              {field(
+                'Margen interno (mm)',
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  step={0.5}
+                  value={tpl.paddingMm}
+                  onChange={(e) =>
+                    set({ paddingMm: Number(e.target.value) || 0 })
+                  }
+                  className={inputCls}
+                />,
+              )}
+            </section>
 
-            {/* Copias */}
-            <div>
-              <label className="mb-1 block text-sm font-semibold text-gray-700">
-                Cantidad de etiquetas
+            {/* Contenido y orden */}
+            <section>
+              <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Contenido y orden
               </label>
-              <input
-                type="number"
-                min={1}
-                max={500}
-                value={copies}
-                onChange={(e) =>
-                  setCopies(
-                    Math.max(1, Math.min(500, Number(e.target.value) || 1)),
-                  )
-                }
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none"
-              />
-            </div>
+              <div className="flex flex-col gap-1.5">
+                {(tpl.order || ['name', 'barcode', 'price']).map((key, idx) => {
+                  const toggleKey =
+                    key === 'name'
+                      ? 'showName'
+                      : key === 'price'
+                        ? 'showPrice'
+                        : 'showBarcode';
+                  return (
+                    <div
+                      key={key}
+                      className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-1.5"
+                    >
+                      <label className="flex items-center gap-2 text-sm text-gray-700">
+                        <input
+                          type="checkbox"
+                          checked={tpl[toggleKey]}
+                          onChange={(e) =>
+                            set({ [toggleKey]: e.target.checked })
+                          }
+                        />
+                        {FIELD_LABELS[key]}
+                      </label>
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => moveField(key, -1)}
+                          disabled={idx === 0}
+                          className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30"
+                          aria-label="Subir"
+                        >
+                          <ArrowUpIcon className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => moveField(key, 1)}
+                          disabled={
+                            idx === (tpl.order || []).length - 1
+                          }
+                          className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30"
+                          aria-label="Bajar"
+                        >
+                          <ArrowDownIcon className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <label className="mt-2 flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={tpl.showValue}
+                  onChange={(e) => set({ showValue: e.target.checked })}
+                />
+                Mostrar el número bajo las barras
+              </label>
+            </section>
 
-            {/* Campos visibles */}
-            <div className="flex flex-wrap gap-3 text-sm text-gray-700">
-              {[
-                ['showName', 'Nombre'],
-                ['showValue', 'Número'],
-                ['showPrice', 'Precio'],
-              ].map(([key, lbl]) => (
-                <label key={key} className="flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={tpl[key]}
-                    onChange={(e) => set({ [key]: e.target.checked })}
-                  />
-                  {lbl}
-                </label>
-              ))}
-            </div>
+            {/* Tipografía */}
+            <section className="grid grid-cols-3 gap-3">
+              {field(
+                'Fuente nombre',
+                <input
+                  type="number"
+                  min={5}
+                  max={20}
+                  value={tpl.nameSize}
+                  onChange={(e) =>
+                    set({ nameSize: Number(e.target.value) || 0 })
+                  }
+                  className={inputCls}
+                />,
+              )}
+              {field(
+                'Alto barras',
+                <input
+                  type="number"
+                  min={10}
+                  max={80}
+                  value={tpl.barHeight}
+                  onChange={(e) =>
+                    set({ barHeight: Number(e.target.value) || 0 })
+                  }
+                  className={inputCls}
+                />,
+              )}
+              {field(
+                'Fuente precio',
+                <input
+                  type="number"
+                  min={5}
+                  max={24}
+                  value={tpl.priceSize}
+                  onChange={(e) =>
+                    set({ priceSize: Number(e.target.value) || 0 })
+                  }
+                  className={inputCls}
+                />,
+              )}
+            </section>
+
+            {/* Nombre de tienda */}
+            <section>
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={tpl.showStoreName}
+                  onChange={(e) =>
+                    set({
+                      showStoreName: e.target.checked,
+                      storeName:
+                        e.target.checked && !tpl.storeName
+                          ? usuario?.company?.name || ''
+                          : tpl.storeName,
+                    })
+                  }
+                />
+                Incluir nombre de la tienda (arriba)
+              </label>
+              {tpl.showStoreName && (
+                <input
+                  value={tpl.storeName}
+                  maxLength={40}
+                  onChange={(e) => set({ storeName: e.target.value })}
+                  placeholder="Nombre de la tienda"
+                  className={`mt-2 ${inputCls}`}
+                />
+              )}
+            </section>
+
+            {/* Cantidad */}
+            <section>
+              {field(
+                'Cantidad de etiquetas a imprimir',
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={copies}
+                  onChange={(e) =>
+                    setCopies(
+                      Math.max(1, Math.min(500, Number(e.target.value) || 1)),
+                    )
+                  }
+                  className={inputCls}
+                />,
+              )}
+            </section>
           </div>
 
-          {/* --- Columna de vista previa --- */}
-          <div className="flex flex-col items-center gap-3">
+          {/* --- Vista previa (2/5) --- */}
+          <div className="flex flex-col items-center gap-3 md:col-span-2">
             <p className="text-sm font-semibold text-gray-700">Vista previa</p>
             <div className="flex w-full flex-1 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-4">
               <div
@@ -281,10 +476,25 @@ export default function BarcodeLabelModal({ product, onClose, onSaved }) {
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
             </div>
+            {canDesign ? (
+              <Button
+                variant="outline"
+                icon={CheckIcon}
+                fullWidth
+                onClick={handleSaveDesign}
+                loading={savingTpl}
+              >
+                Guardar diseño para la empresa
+              </Button>
+            ) : (
+              <p className="text-center text-xs text-gray-400">
+                El diseño lo define el dueño o administrador; aquí puedes
+                ajustarlo solo para esta impresión.
+              </p>
+            )}
             <p className="text-center text-xs text-gray-400">
               La impresora va instalada en el sistema; el tamaño del rollo se
-              configura en su driver. Aquí maquetamos {tpl.columns} columna
-              {tpl.columns > 1 ? 's' : ''}.
+              configura en su driver.
             </p>
           </div>
         </div>

@@ -26,6 +26,18 @@ export async function updateBookingPageConfig(dto) {
   });
 }
 
+// Diseño de la etiqueta de producto (código de barras), por empresa.
+export async function getLabelConfig() {
+  return apiFetch('/company/label-config');
+}
+
+export async function updateLabelConfig(dto) {
+  return apiFetch('/company/label-config', {
+    method: 'PATCH',
+    body: JSON.stringify(dto),
+  });
+}
+
 // Actualiza la configuración de fidelización (tarjeta de sellos).
 export async function updateLoyalty(dto) {
   return apiFetch('/company/loyalty', {
