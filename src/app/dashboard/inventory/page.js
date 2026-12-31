@@ -7,6 +7,7 @@ import {
   ArrowUpTrayIcon,
   ArrowDownTrayIcon,
   CameraIcon,
+  TagIcon,
 } from '@heroicons/react/24/outline';
 import { exportInventory } from '@/lib/api/routes/inventory';
 import useLiveRefresh from '@/hooks/useLiveRefresh';
@@ -36,6 +37,7 @@ import LowStockBanner from '@/components/dashboard/inventory/LowStockBanner';
 import ExpiringBanner from '@/components/dashboard/inventory/ExpiringBanner';
 import ProductImagesModal from '@/components/dashboard/inventory/productImagesModal';
 import BarcodeLabelModal from '@/components/dashboard/inventory/BarcodeLabelModal';
+import BatchLabelsModal from '@/components/dashboard/inventory/BatchLabelsModal';
 import useTerms from '@/hooks/useTerms';
 
 export default function Inventory() {
@@ -54,6 +56,8 @@ export default function Inventory() {
   const [imagesTarget, setImagesTarget] = useState(null);
   // Producto cuyo modal de código de barras / etiqueta está abierto.
   const [barcodeTarget, setBarcodeTarget] = useState(null);
+  // Modal de impresión de etiquetas por lote (varios productos).
+  const [showBatchLabels, setShowBatchLabels] = useState(false);
 
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedVariants, setSelectedVariants] = useState(null);
@@ -247,6 +251,11 @@ export default function Inventory() {
               el header (sobre todo en móvil). "Agregar" queda siempre visible. */}
           <OptionsMenu
             items={[
+              can('inventory', 'view') && {
+                label: 'Imprimir etiquetas (lote)',
+                icon: TagIcon,
+                onClick: () => setShowBatchLabels(true),
+              },
               hasDriveContent && {
                 label: onlyNoImages
                   ? 'Mostrando: faltan fotos'
@@ -369,6 +378,13 @@ export default function Inventory() {
           product={barcodeTarget}
           onClose={() => setBarcodeTarget(null)}
           onSaved={fetchProducts}
+        />
+      )}
+
+      {showBatchLabels && (
+        <BatchLabelsModal
+          onClose={() => setShowBatchLabels(false)}
+          onProductUpdated={fetchProducts}
         />
       )}
 
