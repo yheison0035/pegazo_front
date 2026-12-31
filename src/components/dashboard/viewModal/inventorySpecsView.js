@@ -10,8 +10,10 @@ export default function InventorySpecsView({ title, data }) {
   if (entries.length === 0) return null;
 
   return (
-    <section className="m-8">
-      <h3 className="text-xl font-semibold text-gray-900 mb-4">{title}</h3>
+    <section className="mx-4 my-6 sm:m-8">
+      <h3 className="text-lg font-semibold text-gray-900 mb-4 sm:text-xl">
+        {title}
+      </h3>
 
       <div className="border border-gray-200 rounded-lg overflow-hidden">
         <div className="divide-y divide-gray-200">
@@ -25,10 +27,12 @@ export default function InventorySpecsView({ title, data }) {
             return (
               <div
                 key={idx}
-                className="flex justify-between gap-4 px-6 py-4 bg-white hover:bg-gray-50 transition"
+                className="flex flex-col gap-0.5 px-4 py-3 bg-white transition hover:bg-gray-50 sm:flex-row sm:justify-between sm:gap-4 sm:px-6 sm:py-4"
               >
-                <span className="text-sm text-gray-700">{label}</span>
-                <span className="text-sm font-medium text-gray-900">
+                <span className="text-sm text-gray-500 sm:text-gray-700">
+                  {label}
+                </span>
+                <span className="text-sm font-medium text-gray-900 sm:text-right">
                   {value}
                 </span>
               </div>

@@ -13,12 +13,12 @@ export default function ImageGallery({ images = [] }) {
 
   return (
     <>
-      <div className="border-t p-6 border-gray-200 mt-2">
-        <h3 className="text-lg font-semibold text-gray-800 mb-3">
+      <div className="mt-2 border-t border-gray-200 p-4 sm:p-6">
+        <h3 className="mb-3 text-base font-semibold text-gray-800 sm:text-lg">
           Imágenes del Producto
         </h3>
 
-        <div className="flex gap-3 overflow-x-auto">
+        <div className="flex gap-3 overflow-x-auto pb-1">
           {images
             .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
             .map((img) => (
