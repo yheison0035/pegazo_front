@@ -44,23 +44,32 @@ function Row({ label, children }) {
   );
 }
 
-function StatTile({ label, value, tone }) {
+function StatTile({ label, value, tone, sub }) {
   return (
     <div
-      className={`rounded-xl p-3 ring-1 ${
+      className={`min-w-0 rounded-xl p-3 ring-1 ${
         tone ? `${tone.bg} ${tone.ring}` : 'bg-gray-50 ring-gray-100'
       }`}
     >
-      <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+      <p className="truncate text-[11px] font-medium uppercase tracking-wide text-gray-400">
         {label}
       </p>
       <p
-        className={`mt-0.5 text-lg font-bold leading-tight ${
+        className={`mt-0.5 truncate text-lg font-bold leading-tight ${
           tone ? tone.text : 'text-gray-900'
         }`}
       >
         {value}
       </p>
+      {sub && (
+        <p
+          className={`truncate text-[11px] font-semibold ${
+            tone ? tone.text : 'text-gray-400'
+          }`}
+        >
+          {sub}
+        </p>
+      )}
     </div>
   );
 }
@@ -159,11 +168,13 @@ export default function ProductDetailModal({ data, onClose }) {
 
         {/* ===== Cuerpo ===== */}
         <div className="flex-1 overflow-y-auto">
-          <div className="p-5 sm:p-6">
-            {/* Portada + métricas */}
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-[200px_1fr]">
+          <div className="p-4 sm:p-6">
+            {/* Portada + métricas. En móvil la portada es una banda baja (no un
+                cuadrado a todo el ancho) para no empujar el precio fuera de
+                vista; en escritorio es cuadrada en la columna izquierda. */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-[200px_1fr] md:gap-5">
               <div className="overflow-hidden rounded-2xl border border-gray-200 bg-gradient-to-br from-gray-50 to-gray-100">
-                <div className="aspect-square w-full">
+                <div className="h-40 w-full sm:h-48 md:h-auto md:aspect-square">
                   {hero ? (
                     isVideoUrl(hero) ? (
                       <video
@@ -191,23 +202,24 @@ export default function ProductDetailModal({ data, onClose }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 self-start lg:grid-cols-2">
-                <div className="col-span-2 rounded-xl bg-orange-50 p-3 ring-1 ring-orange-100 sm:col-span-1">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-orange-500/80">
+              <div className="grid grid-cols-2 gap-2.5 self-start sm:gap-3">
+                <div className="col-span-2 min-w-0 rounded-xl bg-orange-50 p-3 ring-1 ring-orange-100">
+                  <p className="truncate text-[11px] font-medium uppercase tracking-wide text-orange-500/80">
                     Precio de venta
                   </p>
-                  <p className="mt-0.5 text-2xl font-extrabold leading-tight text-orange-700">
+                  <p className="mt-0.5 truncate text-2xl font-extrabold leading-tight text-orange-700">
                     {formatCOP(data.salePrice)}
                   </p>
                   {showOldPrice && (
-                    <p className="text-xs text-gray-400 line-through">
+                    <p className="truncate text-xs text-gray-400 line-through">
                       {formatCOP(data.oldPrice)}
                     </p>
                   )}
                 </div>
                 <StatTile
                   label="Cantidad total"
-                  value={`${Number(data.stock ?? 0)} · ${tone.label}`}
+                  value={Number(data.stock ?? 0)}
+                  sub={tone.label}
                   tone={tone}
                 />
                 {data.unit && (
@@ -244,7 +256,10 @@ export default function ProductDetailModal({ data, onClose }) {
                 <Row label="Código de barras">
                   <span className="font-mono">{data.barcode || '—'}</span>
                 </Row>
-                <Row label="SKU">{data.sku || '—'}</Row>
+                {/* El SKU vive a nivel de variante; solo se muestra si el
+                    producto trae uno a nivel de producto (si no, no se pinta
+                    una fila vacía). Los SKU por variante salen en "Variantes". */}
+                {data.sku ? <Row label="SKU">{data.sku}</Row> : null}
                 <Row label="Creado">{formatDateTime(data.createdAt)}</Row>
                 <Row label="Última actualización">
                   {formatDateTime(data.updatedAt)}
