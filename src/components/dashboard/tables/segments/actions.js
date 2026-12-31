@@ -28,6 +28,7 @@ export default function Actions({
   view,
   setSelected,
   setSelectedVariants,
+  onBarcode,
   handleDelete,
   handleToggle,
   setPrinterInvoice,
@@ -157,6 +158,29 @@ export default function Actions({
           disabled={isLocked}
           onClick={() => setSelectedVariants(info)}
         />
+      )}
+
+      {view === 'inventory' && canView && onBarcode && (
+        <TableActionButton
+          label="Código de barras / etiqueta"
+          variant="info"
+          disabled={isLocked}
+          onClick={() => onBarcode(info)}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            className="h-[18px] w-[18px]"
+          >
+            <rect x="3" y="5" width="1.5" height="14" />
+            <rect x="6" y="5" width="1" height="14" />
+            <rect x="9" y="5" width="2" height="14" />
+            <rect x="13" y="5" width="1" height="14" />
+            <rect x="16" y="5" width="2.5" height="14" />
+            <rect x="20" y="5" width="1" height="14" />
+          </svg>
+        </TableActionButton>
       )}
 
       {view === 'delivered_sales' && canView && (

@@ -24,6 +24,7 @@ const Table = ({
   handleFilterChange,
   setSelected,
   setSelectedVariants,
+  onBarcode,
   handleDeleteClick,
   onEditImages,
   onEditAvatar,
@@ -234,6 +235,7 @@ const Table = ({
                 rol={rol}
                 setSelected={setSelected}
                 setSelectedVariants={setSelectedVariants}
+                onBarcode={onBarcode}
                 handleDeleteClick={handleDeleteClick}
                 handleToggleStatus={handleToggleStatus}
                 setPrinterInvoice={setPrinterInvoice}
@@ -310,6 +312,7 @@ const Table = ({
                   view={view}
                   setSelected={setSelected}
                   setSelectedVariants={setSelectedVariants}
+                  onBarcode={onBarcode}
                   handleDeleteClick={handleDeleteClick}
                   handleToggleStatus={handleToggleStatus}
                   setPrinterInvoice={setPrinterInvoice}

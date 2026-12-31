@@ -56,6 +56,7 @@ export default function ContentData({
   view,
   setSelected,
   setSelectedVariants,
+  onBarcode,
   handleDeleteClick,
   handleToggleStatus,
   setPrinterInvoice,
@@ -103,6 +104,7 @@ export default function ContentData({
                 view={view}
                 setSelected={setSelected}
                 setSelectedVariants={setSelectedVariants}
+                onBarcode={onBarcode}
                 setPrinterInvoice={setPrinterInvoice}
                 onSendInvoice={onSendInvoice}
                 handleDelete={() =>

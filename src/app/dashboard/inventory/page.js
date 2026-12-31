@@ -35,6 +35,7 @@ import usePermissions from '@/hooks/usePermissions';
 import LowStockBanner from '@/components/dashboard/inventory/LowStockBanner';
 import ExpiringBanner from '@/components/dashboard/inventory/ExpiringBanner';
 import ProductImagesModal from '@/components/dashboard/inventory/productImagesModal';
+import BarcodeLabelModal from '@/components/dashboard/inventory/BarcodeLabelModal';
 import useTerms from '@/hooks/useTerms';
 
 export default function Inventory() {
@@ -51,6 +52,8 @@ export default function Inventory() {
   const [limit, setLimit] = useState(10);
   // Producto cuyo modal de imágenes está abierto (editar foto desde la lista).
   const [imagesTarget, setImagesTarget] = useState(null);
+  // Producto cuyo modal de código de barras / etiqueta está abierto.
+  const [barcodeTarget, setBarcodeTarget] = useState(null);
 
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedVariants, setSelectedVariants] = useState(null);
@@ -294,6 +297,7 @@ export default function Inventory() {
           handleFilterChange={handleFilterChange}
           setSelected={setSelectedProduct}
           setSelectedVariants={setSelectedVariants}
+          onBarcode={setBarcodeTarget}
           handleDeleteClick={handleDeleteClick}
           onEditImages={setImagesTarget}
           onRename={(id, name) =>
@@ -356,6 +360,14 @@ export default function Inventory() {
         <ProductImagesModal
           product={imagesTarget}
           onClose={() => setImagesTarget(null)}
+          onSaved={fetchProducts}
+        />
+      )}
+
+      {barcodeTarget && (
+        <BarcodeLabelModal
+          product={barcodeTarget}
+          onClose={() => setBarcodeTarget(null)}
           onSaved={fetchProducts}
         />
       )}

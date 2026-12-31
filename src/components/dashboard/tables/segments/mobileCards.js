@@ -34,6 +34,7 @@ export default function MobileCards({
   rol,
   setSelected,
   setSelectedVariants,
+  onBarcode,
   handleDeleteClick,
   handleToggleStatus,
   setPrinterInvoice,
@@ -65,6 +66,7 @@ export default function MobileCards({
       view={view}
       setSelected={setSelected}
       setSelectedVariants={setSelectedVariants}
+      onBarcode={onBarcode}
       setPrinterInvoice={setPrinterInvoice}
       onSendInvoice={onSendInvoice}
       handleDelete={() =>
